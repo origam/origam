@@ -8,6 +8,7 @@
   xmlns:dcr="http://schemas.origam.com/Origam.Schema.EntityModel.DataConstantReference/6.0.0"
   xmlns:df="http://schemas.origam.com/Origam.Schema.EntityModel.DetachedField/6.0.0"
   xmlns:dp="http://schemas.origam.com/Origam.Schema.EntityModel.DatabaseParameter/6.0.0"
+  xmlns:ecf="http://schemas.origam.com/Origam.Schema.EntityModel.EntityConditionalFormatting/6.0.0"
   xmlns:ecr="http://schemas.origam.com/Origam.Schema.EntityModel.EntityColumnReference/6.0.0"
   xmlns:ef="http://schemas.origam.com/Origam.Schema.EntityModel.EntityFilter/6.0.0"
   xmlns:ema="http://schemas.origam.com/Origam.Schema.MenuModel.EntityMenuAction/6.0.0"
@@ -104,6 +105,15 @@
       sip:dataType="String"
       x:id="daafcc1e-46db-44bd-9bf1-732e4a2d1387"
       asi:name="parText1" />
+    <ecf:EntityConditionalFormatting
+      asi:abstract="false"
+      ecf:backgroundColor="-14169138"
+      ecf:foregroundColor="-8423669"
+      x:id="2600275a-d47e-4654-adb4-6bccb7297761"
+      ecf:level="100"
+      asi:name="100_Color [A=255, R=39, G=203, B=206]_IsDateInThePast_*"
+      ecf:roles="*"
+      ecf:rule="Widgets/Rule/Widgets/IsDateInThePast.origam#IsDateInThePast/ead1413b-31d6-4169-a520-a8326faf8315" />
     <ef:EntityFilter
       asi:abstract="false"
       x:id="03face00-af56-42c7-a9e4-ce9a2016f68a"
