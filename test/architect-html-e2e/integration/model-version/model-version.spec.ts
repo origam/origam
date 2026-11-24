@@ -32,7 +32,6 @@ import { modelDirectory } from '@support/resetBackend';
 const TRANSFORMATION_FILE = 'Api/Transformation/Api/ApiMasterDetailTest.origam';
 const CURRENT_VERSION = 'Origam.Schema.EntityModel.XslTransformation/6.0.1';
 const OLDER_VERSION = 'Origam.Schema.EntityModel.XslTransformation/6.0.0';
-const NEWER_VERSION = 'Origam.Schema.EntityModel.XslTransformation/99.0.0';
 const NAME_ATTRIBUTE = 'asi:name="ApiMasterDetailTest"';
 
 function copyModel(rewriteTransformation: (content: string) => string): string {
@@ -45,6 +44,10 @@ function copyModel(rewriteTransformation: (content: string) => string): string {
   );
   return modelCopy;
 }
+
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
 
 test.describe('Model saved by an older version (real backend)', () => {
   let modelCopy: string;
@@ -77,41 +80,54 @@ test.describe('Model saved by an older version (real backend)', () => {
   });
 });
 
-test.describe('Model saved by a newer version (real backend)', () => {
-  let modelCopy: string;
-  let server: ArchitectServer;
+const NEWER_MODELS = [
+  {
+    name: 'a newer class version',
+    persistedClass: 'Origam.Schema.EntityModel.XslTransformation/99.0.0',
+  },
+  {
+    name: 'a class this version does not know',
+    persistedClass: 'Origam.Schema.EntityModel.NewerTransformation/1.0.0',
+  },
+];
 
-  test.beforeAll(async () => {
-    test.setTimeout(300_000);
-    modelCopy = copyModel(content => content.replace(CURRENT_VERSION, NEWER_VERSION));
-    server = await startArchitectServer(modelCopy);
-  });
+for (const newerModel of NEWER_MODELS) {
+  test.describe(`Model with ${newerModel.name} (real backend)`, () => {
+    let modelCopy: string;
+    let server: ArchitectServer;
 
-  test.afterAll(async () => {
-    await server?.stop();
-    removeTemporaryDirectory(modelCopy);
-  });
-
-  test('the server refuses requests and the frontend says why', async ({ page }) => {
-    const packagesResponse = await server.request.get('/Package/GetAll');
-    expect(packagesResponse.status()).toBe(503);
-    expect(fs.readFileSync(path.join(modelCopy, TRANSFORMATION_FILE), 'utf8')).toContain(
-      NEWER_VERSION,
-    );
-
-    const apiRequests: string[] = [];
-    page.on('request', request => {
-      const requestUrl = new URL(request.url());
-      if (isApiRequest(requestUrl)) {
-        apiRequests.push(requestUrl.pathname);
-      }
+    test.beforeAll(async () => {
+      test.setTimeout(300_000);
+      modelCopy = copyModel(content => content.replace(CURRENT_VERSION, newerModel.persistedClass));
+      server = await startArchitectServer(modelCopy);
     });
-    await server.routePage(page);
-    await page.goto('/');
 
-    await expect(page.getByTestId('newer-model-screen')).toContainText(
-      'The model was saved by a newer version of the Architect.',
-    );
-    expect(apiRequests).toEqual(['/ModelVersion/GetStatus']);
+    test.afterAll(async () => {
+      await server?.stop();
+      removeTemporaryDirectory(modelCopy);
+    });
+
+    test('the server refuses requests and the frontend says why', async ({ page }) => {
+      const packagesResponse = await server.request.get('/Package/GetAll');
+      expect(packagesResponse.status()).toBe(503);
+      expect(fs.readFileSync(path.join(modelCopy, TRANSFORMATION_FILE), 'utf8')).toContain(
+        newerModel.persistedClass,
+      );
+
+      const apiRequests: string[] = [];
+      page.on('request', request => {
+        const requestUrl = new URL(request.url());
+        if (isApiRequest(requestUrl)) {
+          apiRequests.push(requestUrl.pathname);
+        }
+      });
+      await server.routePage(page);
+      await page.goto('/');
+
+      await expect(page.getByTestId('newer-model-screen')).toContainText(
+        'The model was saved by a newer version of the Architect.',
+      );
+      expect(apiRequests).toEqual(['/ModelVersion/GetStatus']);
+    });
   });
-});
+}

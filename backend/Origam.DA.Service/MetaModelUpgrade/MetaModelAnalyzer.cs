@@ -138,7 +138,7 @@ public class MetaModelAnalyzer
             }
             if (persistedClassVersions[className] > currentVersion)
             {
-                throw new NewerClassVersionException(
+                throw new NewerModelException(
                     ResourceUtils.GetString(
                         "NewerClassVersion",
                         documentContainer.File.FullName,

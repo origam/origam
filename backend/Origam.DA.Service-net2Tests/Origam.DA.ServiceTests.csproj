@@ -130,6 +130,9 @@
     <Content Include="MetaModelUpgraderTests\TestFiles\TestPersistedClassV6.0.3_Newer.origam">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
+    <Content Include="MetaModelUpgraderTests\TestFiles\TestUnknownClassV6.0.0.origam">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
     <Content Include="MetaModelUpgraderTests\TestFiles\TestPersistedClassV6.0.2_WithDeadBaseClass.origam">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>

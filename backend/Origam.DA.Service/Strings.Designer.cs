@@ -589,7 +589,7 @@ namespace Origam.DA.Service {
                 return ResourceManager.GetString("ModelCheckerCouldNotFinish", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Error when processing file &quot;{0}&quot;. The persisted object &quot;{1}&quot; has a newer version of the class &quot;{2}&quot; (version: {3}) than is the current version of the class: {4}. Are you trying to open a model with an older Architect/Server?.
         /// </summary>
@@ -598,7 +598,7 @@ namespace Origam.DA.Service {
                 return ResourceManager.GetString("NewerClassVersion", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to No changes in dataset.
         /// </summary>
@@ -794,6 +794,15 @@ namespace Origam.DA.Service {
         internal static string TypeNotSupportedByMS {
             get {
                 return ResourceManager.GetString("TypeNotSupportedByMS", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Error when processing file &quot;{0}&quot;. The persisted object &quot;{1}&quot; uses the class &quot;{2}&quot;, which this version does not know and has no upgrade scripts for. Are you trying to open a model with an older Architect/Server? If the class belongs to this version, it may be missing its ClassMetaVersion attribute..
+        /// </summary>
+        internal static string UnknownClass {
+            get {
+                return ResourceManager.GetString("UnknownClass", resourceCulture);
             }
         }
         

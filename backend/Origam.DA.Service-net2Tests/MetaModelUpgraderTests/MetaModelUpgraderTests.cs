@@ -370,10 +370,26 @@ public class MetaModelUpgraderTests : ClassUpgradeTestBase
             new MetaModelUpgrader(GetType().Assembly)
         );
 
-        var exception = Assert.Throws<NewerClassVersionException>(() => sut.TryUpgrade(xFileData));
+        var exception = Assert.Throws<NewerModelException>(() => sut.TryUpgrade(xFileData));
         Assert.That(
             exception.Message,
             Does.Contain("class \"Origam.DA.ServiceTests.TestPersistedClass\" (version: 6.0.3)")
+        );
+    }
+
+    [Test]
+    public void ShouldThrowIfClassIsUnknown()
+    {
+        XFileData xFileData = LoadFile("TestUnknownClassV6.0.0.origam");
+        var sut = new MetaModelAnalyzer(
+            new NullFileWriter(),
+            new MetaModelUpgrader(GetType().Assembly)
+        );
+
+        var exception = Assert.Throws<NewerModelException>(() => sut.TryUpgrade(xFileData));
+        Assert.That(
+            exception.Message,
+            Does.Contain("uses the class \"Origam.DA.ServiceTests.TestUnknownClass\"")
         );
     }
 

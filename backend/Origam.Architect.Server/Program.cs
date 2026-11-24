@@ -57,7 +57,7 @@ public class Program
         {
             workbench.Connect();
         }
-        catch (Exception exception) when (IsNewerClassVersion(exception))
+        catch (Exception exception) when (IsNewerModel(exception))
         {
             RunWithNewerModel(args, exception);
             return;
@@ -187,14 +187,14 @@ public class Program
         SecurityManager.SetDIServiceProvider(((IApplicationBuilder)app).ApplicationServices);
     }
 
-    private static bool IsNewerClassVersion(Exception exception) =>
+    private static bool IsNewerModel(Exception exception) =>
         exception switch
         {
-            NewerClassVersionException => true,
+            NewerModelException => true,
             AggregateException aggregateException => aggregateException.InnerExceptions.Any(
-                IsNewerClassVersion
+                IsNewerModel
             ),
-            _ => exception.InnerException != null && IsNewerClassVersion(exception.InnerException),
+            _ => exception.InnerException != null && IsNewerModel(exception.InnerException),
         };
 
     private static void RunWithNewerModel(string[] args, Exception exception)

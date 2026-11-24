@@ -25,8 +25,8 @@ using System;
 
 namespace Origam.DA.Service.MetaModelUpgrade;
 
-public class NewerClassVersionException : Exception
+public class NewerModelException : Exception
 {
-    public NewerClassVersionException(string message)
+    public NewerModelException(string message)
         : base(message) { }
 }
