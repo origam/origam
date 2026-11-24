@@ -21,11 +21,13 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 using System.Reflection;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.FileProviders;
 using Origam.AI.Agent;
 using Origam.Architect.Server.ArchitectLogic;
 using Origam.Architect.Server.Configuration;
 using Origam.Architect.Server.ControlAdapter;
+using Origam.Architect.Server.Controllers;
 using Origam.Architect.Server.Interfaces.Services;
 using Origam.Architect.Server.ReturnModels;
 using Origam.Architect.Server.Services;
@@ -34,6 +36,7 @@ using Origam.Architect.Server.Services.ScreenEditor;
 using Origam.Architect.Server.Services.SectionEditor;
 using Origam.Architect.Server.Services.Wizards;
 using Origam.Architect.Server.Services.Xslt;
+using Origam.DA.Service.MetaModelUpgrade;
 using Origam.Extensions;
 using Origam.Workbench.Services;
 
@@ -50,7 +53,15 @@ public class Program
         var schema = new SchemaService();
         var workbench = new Workbench(schema, settings);
         workbench.InitializeDefaultServices();
-        workbench.Connect();
+        try
+        {
+            workbench.Connect();
+        }
+        catch (Exception exception) when (IsNewerClassVersion(exception))
+        {
+            RunWithNewerModel(args, exception);
+            return;
+        }
 
         var deploymentService = ServiceManager.Services.GetService<IDeploymentService>();
         var persistence = ServiceManager.Services.GetService<IPersistenceService>();
@@ -60,6 +71,14 @@ public class Program
 
         var builder = WebApplication.CreateBuilder(args);
         builder.Services.AddSingleton(settings);
+        builder.Services.AddSingleton(
+            new ModelVersionStatus(
+                UpgradedFileCount: ServiceManager
+                    .Services.GetService<MetaModelUpgradeService>()
+                    .UpgradedFileCount,
+                IsNewerThanArchitect: false
+            )
+        );
         builder.Services.AddSingleton(deploymentService);
         builder.Services.AddSingleton<GitNodeStatusService>();
         builder.Services.AddSingleton<ModelTransactionRunner>();
@@ -166,5 +185,60 @@ public class Program
         });
         app.Run();
         SecurityManager.SetDIServiceProvider(((IApplicationBuilder)app).ApplicationServices);
+    }
+
+    private static bool IsNewerClassVersion(Exception exception) =>
+        exception switch
+        {
+            NewerClassVersionException => true,
+            AggregateException aggregateException => aggregateException.InnerExceptions.Any(
+                IsNewerClassVersion
+            ),
+            _ => exception.InnerException != null && IsNewerClassVersion(exception.InnerException),
+        };
+
+    private static void RunWithNewerModel(string[] args, Exception exception)
+    {
+        var builder = WebApplication.CreateBuilder(args);
+        builder.Services.AddSingleton(
+            new ModelVersionStatus(UpgradedFileCount: 0, IsNewerThanArchitect: true)
+        );
+        builder.Services.AddControllers();
+        builder.Services.AddLogging(logging =>
+        {
+            logging.AddLog4Net();
+        });
+        var spaConfig = builder.Configuration.GetSectionOrThrow("SpaConfig").Get<SpaConfig>();
+        builder.Services.AddSpaStaticFiles(configuration =>
+        {
+            configuration.RootPath = spaConfig.PathToClientApplication;
+        });
+
+        var app = builder.Build();
+        app.Logger.LogOrigamError(exception, exception.Message);
+        app.Use(
+            async (context, next) =>
+            {
+                var action = context
+                    .GetEndpoint()
+                    ?.Metadata.GetMetadata<ControllerActionDescriptor>();
+                if (action == null || action.ControllerTypeInfo == typeof(ModelVersionController))
+                {
+                    await next(context);
+                    return;
+                }
+                context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                await context.Response.WriteAsJsonAsync(
+                    new { message = Strings.ModelVersion_NewerThanArchitect }
+                );
+            }
+        );
+        app.UseSpaStaticFiles();
+        app.MapControllers();
+        app.UseSpa(spa =>
+        {
+            spa.Options.SourcePath = spaConfig.PathToClientApplication;
+        });
+        app.Run();
     }
 }

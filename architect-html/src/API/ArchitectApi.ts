@@ -35,6 +35,7 @@ import {
   IModelCheckResult,
   IMoveNodeResult,
   IMoveTargetsResult,
+  IModelVersionStatus,
   IMoveVerdict,
   INodeLoadData,
   IPackage,
@@ -66,6 +67,10 @@ export class ArchitectApi implements IArchitectApi {
 
   async setActivePackage(packageId: string): Promise<void> {
     await this.http.post('/Package/SetActive', { id: packageId });
+  }
+
+  async getModelVersionStatus(): Promise<IModelVersionStatus> {
+    return (await this.http.get('/ModelVersion/GetStatus')).data;
   }
 
   async getPackages(): Promise<IPackagesInfo> {

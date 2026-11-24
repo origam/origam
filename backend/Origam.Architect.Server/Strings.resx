@@ -303,6 +303,9 @@
     <data name="ModelCheck_NoActivePackage" xml:space="preserve">
         <value>Load a package before running the model validation.</value>
     </data>
+    <data name="ModelVersion_NewerThanArchitect" xml:space="preserve">
+        <value>The model was saved by a newer version of the Architect. Open it in a newer version of the HTML Architect.</value>
+    </data>
     <data name="ScreenEditor_WidgetNotFound" xml:space="preserve">
         <value>Found {1} screen widgets named "{0}". Pass in controlName the name of a screen section, TabPage, or one of: {2}</value>
     </data>

@@ -1,0 +1,117 @@
+/*
+Copyright 2005 - 2026 Advantage Solutions, s. r. o.
+
+This file is part of ORIGAM (http://www.origam.org).
+
+ORIGAM is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+ORIGAM is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
+*/
+
+import { expect, test } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  createTemporaryDirectory,
+  isApiRequest,
+  removeTemporaryDirectory,
+  startArchitectServer,
+  type ArchitectServer,
+} from '@support/architectServer';
+import { modelDirectory } from '@support/resetBackend';
+
+const TRANSFORMATION_FILE = 'Api/Transformation/Api/ApiMasterDetailTest.origam';
+const CURRENT_VERSION = 'Origam.Schema.EntityModel.XslTransformation/6.0.1';
+const OLDER_VERSION = 'Origam.Schema.EntityModel.XslTransformation/6.0.0';
+const NEWER_VERSION = 'Origam.Schema.EntityModel.XslTransformation/99.0.0';
+const NAME_ATTRIBUTE = 'asi:name="ApiMasterDetailTest"';
+
+function copyModel(rewriteTransformation: (content: string) => string): string {
+  const modelCopy = createTemporaryDirectory('origam-model-');
+  fs.cpSync(modelDirectory, modelCopy, { recursive: true });
+  const transformationPath = path.join(modelCopy, TRANSFORMATION_FILE);
+  fs.writeFileSync(
+    transformationPath,
+    rewriteTransformation(fs.readFileSync(transformationPath, 'utf8')),
+  );
+  return modelCopy;
+}
+
+test.describe('Model saved by an older version (real backend)', () => {
+  let modelCopy: string;
+  let server: ArchitectServer;
+
+  test.beforeAll(async () => {
+    test.setTimeout(300_000);
+    modelCopy = copyModel(content =>
+      content
+        .replace(CURRENT_VERSION, OLDER_VERSION)
+        .replace(NAME_ATTRIBUTE, `${NAME_ATTRIBUTE} xt:engineType="0"`),
+    );
+    server = await startArchitectServer(modelCopy);
+  });
+
+  test.afterAll(async () => {
+    await server?.stop();
+    removeTemporaryDirectory(modelCopy);
+  });
+
+  test('is upgraded at startup and the start screen says so', async ({ page }) => {
+    const transformation = fs.readFileSync(path.join(modelCopy, TRANSFORMATION_FILE), 'utf8');
+    expect(transformation).toContain(CURRENT_VERSION);
+    expect(transformation).not.toContain('engineType');
+
+    await server.routePage(page);
+    await page.goto('/');
+
+    await expect(page.getByTestId('model-upgraded-message')).toContainText('Changed files: 1.');
+  });
+});
+
+test.describe('Model saved by a newer version (real backend)', () => {
+  let modelCopy: string;
+  let server: ArchitectServer;
+
+  test.beforeAll(async () => {
+    test.setTimeout(300_000);
+    modelCopy = copyModel(content => content.replace(CURRENT_VERSION, NEWER_VERSION));
+    server = await startArchitectServer(modelCopy);
+  });
+
+  test.afterAll(async () => {
+    await server?.stop();
+    removeTemporaryDirectory(modelCopy);
+  });
+
+  test('the server refuses requests and the frontend says why', async ({ page }) => {
+    const packagesResponse = await server.request.get('/Package/GetAll');
+    expect(packagesResponse.status()).toBe(503);
+    expect(fs.readFileSync(path.join(modelCopy, TRANSFORMATION_FILE), 'utf8')).toContain(
+      NEWER_VERSION,
+    );
+
+    const apiRequests: string[] = [];
+    page.on('request', request => {
+      const requestUrl = new URL(request.url());
+      if (isApiRequest(requestUrl)) {
+        apiRequests.push(requestUrl.pathname);
+      }
+    });
+    await server.routePage(page);
+    await page.goto('/');
+
+    await expect(page.getByTestId('newer-model-screen')).toContainText(
+      'The model was saved by a newer version of the Architect.',
+    );
+    expect(apiRequests).toEqual(['/ModelVersion/GetStatus']);
+  });
+});

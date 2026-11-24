@@ -362,6 +362,22 @@ public class MetaModelUpgraderTests : ClassUpgradeTestBase
     }
 
     [Test]
+    public void ShouldThrowIfClassVersionIsNewer()
+    {
+        XFileData xFileData = LoadFile("TestPersistedClassV6.0.3_Newer.origam");
+        var sut = new MetaModelAnalyzer(
+            new NullFileWriter(),
+            new MetaModelUpgrader(GetType().Assembly)
+        );
+
+        var exception = Assert.Throws<NewerClassVersionException>(() => sut.TryUpgrade(xFileData));
+        Assert.That(
+            exception.Message,
+            Does.Contain("class \"Origam.DA.ServiceTests.TestPersistedClass\" (version: 6.0.3)")
+        );
+    }
+
+    [Test]
     public void ShouldThrowIfAttributeIsAlreadyPresent()
     {
         Assert.Throws<ClassUpgradeException>(() =>

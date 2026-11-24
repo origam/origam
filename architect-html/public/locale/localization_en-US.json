@@ -411,5 +411,9 @@
   "packages_error_name_empty": "Package name cannot be empty.",
   "packages_error_name_invalid_chars": "Package name contains invalid characters.",
   "packages_error_name_reserved": "Package name is reserved or not allowed.",
-  "packages_error_name_duplicate": "A package with this name already exists."
+  "packages_error_name_duplicate": "A package with this name already exists.",
+  "model_newer_title": "The model cannot be opened",
+  "model_newer_message": "The model was saved by a newer version of the Architect. Open it in a newer version of the HTML Architect.",
+  "model_upgraded_title": "The model was upgraded",
+  "model_upgraded_message": "The model was saved by an older version of the Architect and was upgraded to the current version when the server started. Changed files: {0}."
 }

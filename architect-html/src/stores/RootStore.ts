@@ -19,7 +19,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 import { AiToolSectionsState } from '@/ai/AiToolSectionsState';
 import { ArchitectApi } from '@api/ArchitectApi';
-import { IArchitectApi } from '@api/IArchitectApi';
+import { IArchitectApi, IModelVersionStatus } from '@api/IArchitectApi';
 import { EditorTabViewState } from '@components/editorTabView/EditorTabViewState';
 import { ModelCheckState } from '@components/modelCheck/ModelCheckState';
 import { ModelTreeState } from '@components/modelTree/ModelTreeState';
@@ -52,6 +52,7 @@ export class RootStore {
   );
   public translations = new TranslationsStore();
   public aiToolSectionsState = new AiToolSectionsState();
+  public modelVersionStatus: IModelVersionStatus | undefined;
   @observable public accessor output: string = '';
 
   constructor() {

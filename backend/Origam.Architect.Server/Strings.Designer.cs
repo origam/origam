@@ -244,6 +244,15 @@ namespace Origam.Architect.Server {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to The model was saved by a newer version of the Architect. Open it in a newer version of the HTML Architect..
+        /// </summary>
+        internal static string ModelVersion_NewerThanArchitect {
+            get {
+                return ResourceManager.GetString("ModelVersion_NewerThanArchitect", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to &apos;{0}&apos; is not an item type that can be created here. Available types: {1}.
         /// </summary>
         internal static string NewItemTypeNotFound {

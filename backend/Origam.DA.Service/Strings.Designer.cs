@@ -589,7 +589,16 @@ namespace Origam.DA.Service {
                 return ResourceManager.GetString("ModelCheckerCouldNotFinish", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Error when processing file &quot;{0}&quot;. The persisted object &quot;{1}&quot; has a newer version of the class &quot;{2}&quot; (version: {3}) than is the current version of the class: {4}. Are you trying to open a model with an older Architect/Server?.
+        /// </summary>
+        internal static string NewerClassVersion {
+            get {
+                return ResourceManager.GetString("NewerClassVersion", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to No changes in dataset.
         /// </summary>

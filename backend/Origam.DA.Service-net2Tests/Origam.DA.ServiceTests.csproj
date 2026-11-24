@@ -127,6 +127,9 @@
     <Content Include="MetaModelUpgraderTests\TestFiles\TestPersistedClassV6.0.1_WrongVersion.origam">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
+    <Content Include="MetaModelUpgraderTests\TestFiles\TestPersistedClassV6.0.3_Newer.origam">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
     <Content Include="MetaModelUpgraderTests\TestFiles\TestPersistedClassV6.0.2_WithDeadBaseClass.origam">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>

@@ -19,6 +19,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 import App from '@/App';
 import { AiAgentApp } from '@/ai/AiAgentApp';
+import { NewerModelScreen } from '@components/modelVersion/NewerModelScreen';
 import '@/fonts/ibmPlexSans.css';
 import '@/index.css';
 import { runInFlowWithHandler } from '@errors/runInFlowWithHandler';
@@ -41,16 +42,22 @@ async function main() {
   initLocaleCookie();
   const locale = getLocaleFromCookie();
   await run({ generator: rootStore.translations.setLocale(locale) });
-
-  const isAiAgentRoute = window.location.pathname.startsWith('/ai');
+  rootStore.modelVersionStatus = await rootStore.architectApi
+    .getModelVersionStatus()
+    .catch(() => undefined);
 
   root.render(
     <React.StrictMode>
-      <RootStoreContext.Provider value={rootStore}>
-        {isAiAgentRoute ? <AiAgentApp /> : <App />}
-      </RootStoreContext.Provider>
+      <RootStoreContext.Provider value={rootStore}>{getApplication()}</RootStoreContext.Provider>
     </React.StrictMode>,
   );
+}
+
+function getApplication() {
+  if (rootStore.modelVersionStatus?.isNewerThanArchitect) {
+    return <NewerModelScreen />;
+  }
+  return window.location.pathname.startsWith('/ai') ? <AiAgentApp /> : <App />;
 }
 
 main();

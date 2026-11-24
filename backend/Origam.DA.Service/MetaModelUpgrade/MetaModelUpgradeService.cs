@@ -25,6 +25,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using Origam.Workbench.Services;
 
 namespace Origam.DA.Service.MetaModelUpgrade;
@@ -72,6 +73,8 @@ public class MetaModelUpgradeService : IMetaModelUpgradeService
     public event EventHandler UpgradeFinished;
     private bool canceled;
     private int filesProcessed;
+    private int upgradedFileCount;
+    public int UpgradedFileCount => upgradedFileCount;
 
     public List<XmlFileData> Upgrade(List<XmlFileData> xmlFileData, MetaModelUpgradeMode mode)
     {
@@ -101,6 +104,7 @@ public class MetaModelUpgradeService : IMetaModelUpgradeService
         }
         metaModelAnalyzer = new MetaModelAnalyzer(metaModelUpgrader);
         filesProcessed = 0;
+        upgradedFileCount = 0;
         UpgradeStarted?.Invoke(null, EventArgs.Empty);
         List<XmlFileData> upgradedData = xmlFileData
             .AsParallel()
@@ -140,6 +144,10 @@ public class MetaModelUpgradeService : IMetaModelUpgradeService
                 $"An error has occured when processing file: {fileData.FileInfo.FullName}",
                 ex
             );
+        }
+        if (wasUpgraded)
+        {
+            Interlocked.Increment(ref upgradedFileCount);
         }
         filesProcessed += 1;
         if (DateTime.Now - lastProgressCalled > minProgressCallInterval)
