@@ -45,6 +45,14 @@ async function main() {
   rootStore.modelVersionStatus = await rootStore.architectApi
     .getModelVersionStatus()
     .catch(() => undefined);
+  const upgradedFileCount = rootStore.modelVersionStatus?.upgradedFileCount;
+  if (upgradedFileCount) {
+    rootStore.notificationState.pushActionResult({
+      kind: 'info',
+      title: T('The model was upgraded', 'model_upgraded_title'),
+      subtitle: T('Changed files: {0}', 'model_upgraded_message', upgradedFileCount),
+    });
+  }
 
   root.render(
     <React.StrictMode>

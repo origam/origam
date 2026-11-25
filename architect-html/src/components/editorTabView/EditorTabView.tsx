@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { RootStoreContext, T } from '@/main';
+import { RootStoreContext } from '@/main';
 import S from '@components/editorTabView/EditorTabView.module.scss';
 import { TabHeader } from '@components/editorTabView/TabHeader';
 import { runInFlowWithHandler } from '@errors/runInFlowWithHandler';
@@ -38,24 +38,7 @@ export const EditorTabView = observer(() => {
   }, []);
 
   if (editors.length === 0) {
-    const upgradedFileCount = rootStore.modelVersionStatus?.upgradedFileCount;
-    if (!upgradedFileCount) {
-      return null;
-    }
-    return (
-      <div className={S.modelUpgraded} data-test-id="model-upgraded-message">
-        <h2 className={S.modelUpgradedTitle}>
-          {T('The model was upgraded', 'model_upgraded_title')}
-        </h2>
-        <p className={S.modelUpgradedText}>
-          {T(
-            'The model was saved by an older version of the Architect and was upgraded to the current version when the server started. Changed files: {0}.',
-            'model_upgraded_message',
-            upgradedFileCount,
-          )}
-        </p>
-      </div>
-    );
+    return null;
   }
 
   return (

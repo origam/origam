@@ -418,5 +418,5 @@
   "model_unknown_class": "The model uses the class {0}, which this HTML Architect does not know.",
   "model_newer_file": "File: {0}",
   "model_upgraded_title": "The model was upgraded",
-  "model_upgraded_message": "The model was saved by an older version of the Architect and was upgraded to the current version when the server started. Changed files: {0}."
+  "model_upgraded_message": "Changed files: {0}"
 }

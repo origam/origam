@@ -68,7 +68,7 @@ test.describe('Model saved by an older version (real backend)', () => {
     removeTemporaryDirectory(modelCopy);
   });
 
-  test('is upgraded at startup and the start screen says so', async ({ page }) => {
+  test('is upgraded at startup and a notification says so', async ({ page }) => {
     const transformation = fs.readFileSync(path.join(modelCopy, TRANSFORMATION_FILE), 'utf8');
     expect(transformation).toContain(CURRENT_VERSION);
     expect(transformation).not.toContain('engineType');
@@ -76,7 +76,9 @@ test.describe('Model saved by an older version (real backend)', () => {
     await server.routePage(page);
     await page.goto('/');
 
-    await expect(page.getByTestId('model-upgraded-message')).toContainText('Changed files: 1.');
+    await expect(
+      page.getByRole('status').filter({ hasText: 'The model was upgraded' }),
+    ).toContainText('Changed files: 1');
   });
 });
 
