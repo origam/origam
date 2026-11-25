@@ -71,7 +71,11 @@ public class MetaModelUpgrader : IMetaModelUpgrader
                         documentContainer.File.FullName,
                         classNode.Name.LocalName,
                         className
-                    )
+                    ),
+                    documentContainer.File.FullName,
+                    className,
+                    persistedClassVersion,
+                    supportedVersion: null
                 );
             }
             throw new ClassUpgradeException(

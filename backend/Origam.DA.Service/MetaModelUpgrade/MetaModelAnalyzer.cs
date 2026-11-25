@@ -146,7 +146,11 @@ public class MetaModelAnalyzer
                         className,
                         persistedClassVersions[className],
                         currentVersion
-                    )
+                    ),
+                    documentContainer.File.FullName,
+                    className,
+                    persistedClassVersions[className],
+                    currentVersion
                 );
             }
             if (persistedClassVersions[className] < currentVersion)

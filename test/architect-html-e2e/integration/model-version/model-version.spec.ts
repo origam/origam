@@ -84,10 +84,14 @@ const NEWER_MODELS = [
   {
     name: 'a newer class version',
     persistedClass: 'Origam.Schema.EntityModel.XslTransformation/99.0.0',
+    classMessage:
+      'In the model, the class Origam.Schema.EntityModel.XslTransformation has version 99.0.0; this HTML Architect supports version 6.0.1.',
   },
   {
     name: 'a class this version does not know',
     persistedClass: 'Origam.Schema.EntityModel.NewerTransformation/1.0.0',
+    classMessage:
+      'The model uses the class Origam.Schema.EntityModel.NewerTransformation, which this HTML Architect does not know.',
   },
 ];
 
@@ -108,8 +112,17 @@ for (const newerModel of NEWER_MODELS) {
     });
 
     test('the server refuses requests and the frontend says why', async ({ page }) => {
+      const status = await (await server.request.get('/ModelVersion/GetStatus')).json();
+      expect(status.architectVersion).toMatch(/^\d+\.\d+\.\d+\.\d+$/);
+      const versionMessage = `This HTML Architect is version ${status.architectVersion},`;
+      const transformationFileName = path.basename(TRANSFORMATION_FILE);
+
       const packagesResponse = await server.request.get('/Package/GetAll');
       expect(packagesResponse.status()).toBe(503);
+      const refusal = await packagesResponse.json();
+      expect(refusal.message).toContain(versionMessage);
+      expect(refusal.message).toContain(newerModel.classMessage);
+      expect(refusal.message).toContain(transformationFileName);
       expect(fs.readFileSync(path.join(modelCopy, TRANSFORMATION_FILE), 'utf8')).toContain(
         newerModel.persistedClass,
       );
@@ -124,9 +137,9 @@ for (const newerModel of NEWER_MODELS) {
       await server.routePage(page);
       await page.goto('/');
 
-      await expect(page.getByTestId('newer-model-screen')).toContainText(
-        'The model was saved by a newer version of the Architect.',
-      );
+      await expect(page.getByTestId('newer-model-screen')).toContainText(versionMessage);
+      await expect(page.getByTestId('newer-model-class')).toContainText(newerModel.classMessage);
+      await expect(page.getByTestId('newer-model-class')).toContainText(transformationFileName);
       expect(apiRequests).toEqual(['/ModelVersion/GetStatus']);
     });
   });

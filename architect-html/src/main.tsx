@@ -55,7 +55,7 @@ async function main() {
 
 function getApplication() {
   if (rootStore.modelVersionStatus?.isNewerThanArchitect) {
-    return <NewerModelScreen />;
+    return <NewerModelScreen status={rootStore.modelVersionStatus} />;
   }
   return window.location.pathname.startsWith('/ai') ? <AiAgentApp /> : <App />;
 }

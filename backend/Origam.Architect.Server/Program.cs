@@ -57,9 +57,10 @@ public class Program
         {
             workbench.Connect();
         }
-        catch (Exception exception) when (IsNewerModel(exception))
+        catch (Exception exception)
+            when (FindNewerModelException(exception) is NewerModelException newerModelException)
         {
-            RunWithNewerModel(args, exception);
+            RunWithNewerModel(args, settings, exception, newerModelException);
             return;
         }
 
@@ -76,7 +77,9 @@ public class Program
                 UpgradedFileCount: ServiceManager
                     .Services.GetService<MetaModelUpgradeService>()
                     .UpgradedFileCount,
-                IsNewerThanArchitect: false
+                IsNewerThanArchitect: false,
+                ArchitectVersion: GetArchitectVersion(),
+                NewerModelClass: null
             )
         );
         builder.Services.AddSingleton(deploymentService);
@@ -187,21 +190,64 @@ public class Program
         SecurityManager.SetDIServiceProvider(((IApplicationBuilder)app).ApplicationServices);
     }
 
-    private static bool IsNewerModel(Exception exception) =>
+    private static NewerModelException FindNewerModelException(Exception exception) =>
         exception switch
         {
-            NewerModelException => true,
-            AggregateException aggregateException => aggregateException.InnerExceptions.Any(
-                IsNewerModel
-            ),
-            _ => exception.InnerException != null && IsNewerModel(exception.InnerException),
+            NewerModelException newerModelException => newerModelException,
+            AggregateException aggregateException => aggregateException
+                .InnerExceptions.Select(FindNewerModelException)
+                .FirstOrDefault(innerException => innerException != null),
+            _ => exception.InnerException == null
+                ? null
+                : FindNewerModelException(exception.InnerException),
         };
 
-    private static void RunWithNewerModel(string[] args, Exception exception)
+    private static string GetArchitectVersion() =>
+        typeof(MetaModelUpgradeService).Assembly.GetName().Version.ToString();
+
+    private static void RunWithNewerModel(
+        string[] args,
+        OrigamSettings settings,
+        Exception exception,
+        NewerModelException newerModelException
+    )
     {
+        var architectVersion = GetArchitectVersion();
+        var newerModelClass = new NewerModelClass(
+            ClassName: newerModelException.ClassName,
+            ModelVersion: newerModelException.ModelVersion.ToString(),
+            SupportedVersion: newerModelException.SupportedVersion?.ToString(),
+            FilePath: Path.GetRelativePath(
+                settings.ModelSourceControlLocation,
+                newerModelException.FilePath
+            )
+        );
+        var classMessage =
+            newerModelClass.SupportedVersion == null
+                ? string.Format(
+                    Strings.ModelVersion_UnknownClass,
+                    newerModelClass.ClassName,
+                    newerModelClass.FilePath
+                )
+                : string.Format(
+                    Strings.ModelVersion_NewerClass,
+                    newerModelClass.ClassName,
+                    newerModelClass.ModelVersion,
+                    newerModelClass.SupportedVersion,
+                    newerModelClass.FilePath
+                );
+        var refusalMessage =
+            string.Format(Strings.ModelVersion_NewerThanArchitect, architectVersion)
+            + " "
+            + classMessage;
         var builder = WebApplication.CreateBuilder(args);
         builder.Services.AddSingleton(
-            new ModelVersionStatus(UpgradedFileCount: 0, IsNewerThanArchitect: true)
+            new ModelVersionStatus(
+                UpgradedFileCount: 0,
+                IsNewerThanArchitect: true,
+                ArchitectVersion: architectVersion,
+                NewerModelClass: newerModelClass
+            )
         );
         builder.Services.AddControllers();
         builder.Services.AddLogging(logging =>
@@ -228,9 +274,7 @@ public class Program
                     return;
                 }
                 context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
-                await context.Response.WriteAsJsonAsync(
-                    new { message = Strings.ModelVersion_NewerThanArchitect }
-                );
+                await context.Response.WriteAsJsonAsync(new { message = refusalMessage });
             }
         );
         app.UseSpaStaticFiles();

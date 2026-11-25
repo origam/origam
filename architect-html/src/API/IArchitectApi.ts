@@ -657,6 +657,15 @@ export interface IMoveTargetsResult {
 export interface IModelVersionStatus {
   upgradedFileCount: number;
   isNewerThanArchitect: boolean;
+  architectVersion: string;
+  newerModelClass: INewerModelClass | null;
+}
+
+export interface INewerModelClass {
+  className: string;
+  modelVersion: string;
+  supportedVersion: string | null;
+  filePath: string;
 }
 
 export interface IPackagesInfo {

@@ -27,6 +27,23 @@ namespace Origam.DA.Service.MetaModelUpgrade;
 
 public class NewerModelException : Exception
 {
-    public NewerModelException(string message)
-        : base(message) { }
+    public NewerModelException(
+        string message,
+        string filePath,
+        string className,
+        Version modelVersion,
+        Version supportedVersion
+    )
+        : base(message)
+    {
+        FilePath = filePath;
+        ClassName = className;
+        ModelVersion = modelVersion;
+        SupportedVersion = supportedVersion;
+    }
+
+    public string FilePath { get; }
+    public string ClassName { get; }
+    public Version ModelVersion { get; }
+    public Version SupportedVersion { get; }
 }

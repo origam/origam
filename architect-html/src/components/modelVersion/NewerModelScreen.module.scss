@@ -36,4 +36,11 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
     margin: 0;
     max-width: 32rem;
   }
+
+  .details {
+    margin: 1.5rem 0 0;
+    max-width: 40rem;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
 }

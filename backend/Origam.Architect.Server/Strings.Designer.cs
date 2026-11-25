@@ -244,11 +244,29 @@ namespace Origam.Architect.Server {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to The model was saved by a newer version of the Architect. Open it in a newer version of the HTML Architect..
+        ///   Looks up a localized string similar to In the model, the class {0} has version {1}; this HTML Architect supports version {2}. File: {3}.
+        /// </summary>
+        internal static string ModelVersion_NewerClass {
+            get {
+                return ResourceManager.GetString("ModelVersion_NewerClass", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This HTML Architect is version {0}, and the model was saved by a newer version. Open the model in a newer version of the HTML Architect..
         /// </summary>
         internal static string ModelVersion_NewerThanArchitect {
             get {
                 return ResourceManager.GetString("ModelVersion_NewerThanArchitect", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The model uses the class {0}, which this HTML Architect does not know. File: {1}.
+        /// </summary>
+        internal static string ModelVersion_UnknownClass {
+            get {
+                return ResourceManager.GetString("ModelVersion_UnknownClass", resourceCulture);
             }
         }
 

@@ -21,4 +21,9 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 namespace Origam.Architect.Server.ReturnModels;
 
-public record ModelVersionStatus(int UpgradedFileCount, bool IsNewerThanArchitect);
+public record ModelVersionStatus(
+    int UpgradedFileCount,
+    bool IsNewerThanArchitect,
+    string ArchitectVersion,
+    NewerModelClass NewerModelClass
+);

@@ -21,6 +21,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 #endregion
 
+using System;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
@@ -375,6 +376,10 @@ public class MetaModelUpgraderTests : ClassUpgradeTestBase
             exception.Message,
             Does.Contain("class \"Origam.DA.ServiceTests.TestPersistedClass\" (version: 6.0.3)")
         );
+        Assert.That(exception.ClassName, Is.EqualTo("Origam.DA.ServiceTests.TestPersistedClass"));
+        Assert.That(exception.ModelVersion, Is.EqualTo(new Version(6, 0, 3)));
+        Assert.That(exception.SupportedVersion, Is.EqualTo(new Version(6, 0, 2)));
+        Assert.That(exception.FilePath, Does.EndWith("TestPersistedClassV6.0.3_Newer.origam"));
     }
 
     [Test]
@@ -391,6 +396,9 @@ public class MetaModelUpgraderTests : ClassUpgradeTestBase
             exception.Message,
             Does.Contain("uses the class \"Origam.DA.ServiceTests.TestUnknownClass\"")
         );
+        Assert.That(exception.ClassName, Is.EqualTo("Origam.DA.ServiceTests.TestUnknownClass"));
+        Assert.That(exception.ModelVersion, Is.EqualTo(new Version(6, 0, 0)));
+        Assert.That(exception.SupportedVersion, Is.Null);
     }
 
     [Test]

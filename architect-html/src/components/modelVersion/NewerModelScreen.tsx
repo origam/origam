@@ -18,20 +18,46 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { T } from '@/main';
+import { IModelVersionStatus } from '@api/IArchitectApi';
 import Logo from '@components/logo/Logo';
 import S from '@components/modelVersion/NewerModelScreen.module.scss';
 
-export const NewerModelScreen = () => {
+interface NewerModelScreenProps {
+  status: IModelVersionStatus;
+}
+
+export const NewerModelScreen = (props: NewerModelScreenProps) => {
+  const newerModelClass = props.status.newerModelClass;
   return (
     <div className={S.root} data-test-id="newer-model-screen">
       <Logo />
       <h1 className={S.title}>{T('The model cannot be opened', 'model_newer_title')}</h1>
       <p className={S.message}>
         {T(
-          'The model was saved by a newer version of the Architect. Open it in a newer version of the HTML Architect.',
+          'This HTML Architect is version {0}, and the model was saved by a newer version. Open the model in a newer version of the HTML Architect.',
           'model_newer_message',
+          props.status.architectVersion,
         )}
       </p>
+      {newerModelClass && (
+        <p className={S.details} data-test-id="newer-model-class">
+          {newerModelClass.supportedVersion
+            ? T(
+                'In the model, the class {0} has version {1}; this HTML Architect supports version {2}.',
+                'model_newer_class',
+                newerModelClass.className,
+                newerModelClass.modelVersion,
+                newerModelClass.supportedVersion,
+              )
+            : T(
+                'The model uses the class {0}, which this HTML Architect does not know.',
+                'model_unknown_class',
+                newerModelClass.className,
+              )}
+          <br />
+          {T('File: {0}', 'model_newer_file', newerModelClass.filePath)}
+        </p>
+      )}
     </div>
   );
 };
