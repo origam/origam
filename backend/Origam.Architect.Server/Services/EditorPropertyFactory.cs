@@ -81,15 +81,18 @@ public class EditorPropertyFactory
         }
         catch (Exception exception)
         {
-            dropDownValues = value is ISchemaItem currentItem
-                ? [new DropDownValue(currentItem.Name, currentItem.Id)]
-                : [];
+            dropDownValues = value switch
+            {
+                ISchemaItem currentItem => [new DropDownValue(currentItem.Name, currentItem.Id)],
+                string currentText => [new DropDownValue(currentText, currentText)],
+                _ => [],
+            };
             dropDownError = exception.GetMessageWithCauses();
         }
 
         bool untyped = PropertyUtils.IsUntyped(property);
         // An untyped property is edited in its converter's text space.
-        bool editedAsText = untyped && dropDownValues.Length > 0;
+        bool editedAsText = untyped && converter != null && dropDownValues.Length > 0;
         bool stringLookup = property.PropertyType == typeof(string) && dropDownValues.Length > 0;
 
         string propertyType = property switch
