@@ -24,14 +24,16 @@ using System.Reflection;
 using Origam.Architect.Server.ReturnModels;
 using Origam.Architect.Server.Utils;
 using Origam.DA;
-using Origam.Extensions;
 using Origam.Schema;
 using Origam.Schema.EntityModel;
 using Origam.Schema.RuleModel;
 
 namespace Origam.Architect.Server.Services;
 
-public class PropertyEditorService(EditorPropertyFactory propertyFactory)
+public class PropertyEditorService(
+    EditorPropertyFactory propertyFactory,
+    ILogger<PropertyEditorService> logger
+)
 {
     private IEnumerable<EditorProperty> GetEditorPropertiesByName(ISchemaItem item, string[] names)
     {
@@ -42,18 +44,31 @@ public class PropertyEditorService(EditorPropertyFactory propertyFactory)
         return properties;
     }
 
-    public List<string> GetRuleErrors(PropertyInfo property, ISchemaItem item)
+    private List<string> GetRuleErrors(PropertyInfo property, ISchemaItem item)
     {
         List<string> ruleErrors = property
             .GetCustomAttributes()
             .OfType<IModelElementRule>()
-            .Select(rule => rule.CheckRule(item, property.Name)?.Message)
+            .Select(rule => GetRuleError(rule, property, item))
             .Where(message => message != null)
             .ToList();
         return ruleErrors.Count == 0 ? null : ruleErrors;
     }
 
-    public IEnumerable<EditorProperty> GetEditorProperties(ISchemaItem item)
+    private string GetRuleError(IModelElementRule rule, PropertyInfo property, ISchemaItem item)
+    {
+        try
+        {
+            return rule.CheckRule(item, property.Name)?.Message;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, PropertyUtils.GetErrorMessage(exception));
+            return null;
+        }
+    }
+
+    private IEnumerable<EditorProperty> GetEditorProperties(ISchemaItem item)
     {
         if (item is XslTransformation xsltTransformation)
         {
@@ -99,17 +114,17 @@ public class PropertyEditorService(EditorPropertyFactory propertyFactory)
         return propertyFactory.ToCollectionMembers((IEnumerable)property.GetValue(item));
     }
 
-    public IEnumerable<EditorProperty> GetEditorPropertiesWithErrors(ISchemaItem item)
+    public List<EditorProperty> GetEditorPropertiesWithErrors(ISchemaItem item)
     {
-        var editorProperties = GetEditorProperties(item)
-            .Peek(property =>
-            {
-                property.Errors = GetRuleErrorsIfExist(property, item);
-            });
+        List<EditorProperty> editorProperties = GetEditorProperties(item).ToList();
+        foreach (EditorProperty property in editorProperties)
+        {
+            property.Errors ??= GetRuleErrorsIfExist(property, item);
+        }
         return editorProperties;
     }
 
-    public List<string> GetRuleErrorsIfExist(EditorProperty editorProperty, ISchemaItem item)
+    private List<string> GetRuleErrorsIfExist(EditorProperty editorProperty, ISchemaItem item)
     {
         PropertyInfo propertyInfo = PropertyUtils
             .GetVisibleProperties(item.GetType())

@@ -562,8 +562,10 @@ export interface IPropertyUpdate {
   propertyName: string;
   type: PropertyType;
   value: PropertyValue;
+  readOnly: boolean;
   errors: string[];
   dropDownValues: IDropDownValue[];
+  dropDownError: string | null;
 }
 
 export interface IMenuItemInfo {
@@ -728,6 +730,7 @@ export interface IApiEditorProperty {
   type: PropertyType;
   value: PropertyValue;
   dropDownValues: IDropDownValue[];
+  dropDownError: string | null;
   category: string | null;
   description: string;
   readOnly: boolean;

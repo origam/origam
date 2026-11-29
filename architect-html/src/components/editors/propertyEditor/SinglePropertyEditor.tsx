@@ -137,6 +137,7 @@ const SinglePropertyEditor = observer(
         const select = (
           <FilterableSelect
             options={property.dropDownValues}
+            error={property.dropDownError}
             selectedValue={selectedValue}
             allowCustomValue={property.type === 'fieldBinding'}
             disabled={property.readOnly}

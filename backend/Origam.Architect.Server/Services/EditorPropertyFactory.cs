@@ -62,15 +62,30 @@ public class EditorPropertyFactory
             return CreateReadOnly(property, CollectionTypeName, value: null);
         }
 
+        return CreateOrShowError(property, () => CreateReadable(property, instance));
+    }
+
+    private EditorProperty CreateReadable(PropertyInfo property, object instance)
+    {
         string category = property.GetAttribute<CategoryAttribute>()?.Category;
         string description = property.GetAttribute<DescriptionAttribute>()?.Description;
 
         var context = new Context(instance);
-        (DropDownValue[] dropDownValues, TypeConverter converter) = GetAvailableValues(
-            property,
-            context
-        );
         object value = property.GetValue(instance);
+        DropDownValue[] dropDownValues;
+        TypeConverter converter = null;
+        string dropDownError = null;
+        try
+        {
+            (dropDownValues, converter) = GetAvailableValues(property, context);
+        }
+        catch (Exception exception)
+        {
+            dropDownValues = value is ISchemaItem currentItem
+                ? [new DropDownValue(currentItem.Name, currentItem.Id)]
+                : [];
+            dropDownError = PropertyUtils.GetErrorMessage(exception);
+        }
 
         bool untyped = PropertyUtils.IsUntyped(property);
         // An untyped property is edited in its converter's text space.
@@ -105,7 +120,10 @@ public class EditorPropertyFactory
             category: category,
             description: description,
             readOnly: property.GetSetMethod() == null
-        );
+        )
+        {
+            DropDownError = dropDownError,
+        };
     }
 
     public EditorProperty CreateBoundProperty(
@@ -204,6 +222,28 @@ public class EditorPropertyFactory
         );
     }
 
+    private static EditorProperty CreateOrShowError(
+        PropertyInfo property,
+        Func<EditorProperty> create
+    )
+    {
+        try
+        {
+            return create();
+        }
+        catch (Exception exception)
+        {
+            string message = PropertyUtils.GetErrorMessage(exception);
+            EditorProperty editorProperty = CreateReadOnly(
+                property,
+                type: "string",
+                value: message
+            );
+            editorProperty.Errors = [message];
+            return editorProperty;
+        }
+    }
+
     public List<CollectionMember> ToCollectionMembers(IEnumerable collection)
     {
         if (collection == null)
@@ -224,7 +264,9 @@ public class EditorPropertyFactory
         List<EditorProperty> properties = PropertyUtils
             .GetVisibleProperties(member.GetType())
             .Where(PropertyUtils.CanBeEdited)
-            .Select(property => CreateMemberProperty(property, member))
+            .Select(property =>
+                CreateOrShowError(property, () => CreateMemberProperty(property, member))
+            )
             .ToList();
         return new CollectionMember(Name: GetMemberName(member), Properties: properties);
     }
