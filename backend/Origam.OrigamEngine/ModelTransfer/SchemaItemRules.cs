@@ -22,6 +22,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Xml.Serialization;
 using Origam.DA.ObjectPersistence;
 using Origam.DA.Service;
 using Origam.Extensions;
@@ -60,24 +61,32 @@ public static class SchemaItemRules
     {
         try
         {
-            foreach (
-                MemberAttributeInfo reference in Reflector.FindMembers(
-                    item.GetType(),
-                    typeof(XmlReferenceAttribute)
-                )
-            )
-            {
-                if (Reflector.GetValue(reference.MemberInfo, item) is IFilePersistent target)
-                {
-                    _ = target.Path;
-                    _ = target.RelativeFilePath;
-                }
-            }
+            ReadWrittenMembers(item);
             return RuleTools.GetExceptions(item).FirstOrDefault()?.Message;
         }
         catch (Exception exception)
         {
             return exception.GetMessageWithCauses();
+        }
+    }
+
+    private static void ReadWrittenMembers(ISchemaItem item)
+    {
+        List<MemberAttributeInfo> writtenMembers = Reflector.FindMembers(
+            item.GetType(),
+            [
+                typeof(XmlAttributeAttribute),
+                typeof(XmlReferenceAttribute),
+                typeof(XmlExternalFileReference),
+            ]
+        );
+        foreach (MemberAttributeInfo writtenMember in writtenMembers)
+        {
+            if (Reflector.GetValue(writtenMember.MemberInfo, item) is IFilePersistent target)
+            {
+                _ = target.Path;
+                _ = target.RelativeFilePath;
+            }
         }
     }
 
