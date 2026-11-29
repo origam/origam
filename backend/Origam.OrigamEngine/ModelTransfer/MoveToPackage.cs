@@ -134,11 +134,13 @@ public class MoveToPackage(SchemaService schema, IPersistenceService persistence
         {
             throw new UserOrigamException(refusal);
         }
+        var placement = new PlacementSnapshot(activeNode);
         try
         {
             ModelTransaction.Run(
                 persistenceService.SchemaProvider,
-                () =>
+                prepare: () => GetTopLevelItems(activeNode).ForEach(ModelRules.Check),
+                save: () =>
                 {
                     if (activeNode is SchemaItemGroup activeGroup)
                     {
@@ -148,7 +150,8 @@ public class MoveToPackage(SchemaService schema, IPersistenceService persistence
                     {
                         MoveSchemaItem(targetPackage, targetGroup, activeItem);
                     }
-                }
+                },
+                undo: placement.Restore
             );
         }
         catch
@@ -194,6 +197,7 @@ public class MoveToPackage(SchemaService schema, IPersistenceService persistence
     private static void MoveSchemaItem(ISchemaItem item, Package targetPackage)
     {
         item.SetExtensionRecursive(targetPackage);
+        ModelRules.Check(item);
         if (item is PanelControlSet { PanelControl: { } panelControl })
         {
             panelControl.SetExtensionRecursive(targetPackage);
@@ -302,7 +306,7 @@ public class MoveToPackage(SchemaService schema, IPersistenceService persistence
             + string.Join("\n", lines);
     }
 
-    private static string GetPath(ISchemaItem item)
+    internal static string GetPath(ISchemaItem item)
     {
         try
         {

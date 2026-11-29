@@ -40,7 +40,8 @@ public class TabService(
     SchemaService schemaService,
     IPersistenceService persistenceService,
     PropertyParser propertyParser,
-    GitNodeStatusService gitNodeStatusService
+    GitNodeStatusService gitNodeStatusService,
+    SchemaNodeRetriever schemaNodeRetriever
 )
 {
     private readonly IPersistenceProvider persistenceProvider = persistenceService.SchemaProvider;
@@ -142,10 +143,7 @@ public class TabService(
                 return unsavedParentFactory;
             }
 
-            IBrowserNode2 parentItem = persistenceProvider.RetrieveInstance<IBrowserNode2>(
-                parentGuid
-            );
-            return (ISchemaItemFactory)parentItem;
+            return (ISchemaItemFactory)schemaNodeRetriever.Retrieve<IBrowserNode2>(parentGuid);
         }
 
         ISchemaItemProvider provider = schemaService.Providers.FirstOrDefault(provider =>
@@ -241,7 +239,7 @@ public class TabService(
 
     private ISchemaItem RetrieveSchemaItem(Guid schemaItemId)
     {
-        ISchemaItem item = persistenceService.SchemaProvider.RetrieveInstance<ISchemaItem>(
+        ISchemaItem item = schemaNodeRetriever.Retrieve<ISchemaItem>(
             schemaItemId,
             useCache: false,
             throwNotFoundException: false

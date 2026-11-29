@@ -44,7 +44,8 @@ public class ModelController(
     ModelTransactionRunner modelTransactionRunner,
     TabService tabService,
     ModelGroupService modelGroupService,
-    MenuItemService menuItemService
+    MenuItemService menuItemService,
+    SchemaNodeRetriever schemaNodeRetriever
 ) : ControllerBase
 {
     private readonly IPersistenceProvider persistenceProvider = persistenceService.SchemaProvider;
@@ -111,7 +112,7 @@ public class ModelController(
 
     private List<TreeNode> GetChildren(Guid id, bool isNonPersistentItem, string nodeText)
     {
-        IBrowserNode2 provider = persistenceProvider.RetrieveInstance<IBrowserNode2>(id);
+        IBrowserNode2 provider = schemaNodeRetriever.Retrieve<IBrowserNode2>(id);
         if (isNonPersistentItem)
         {
             provider = new NonpersistentSchemaItemNode
@@ -228,7 +229,7 @@ public class ModelController(
 
         if (Guid.TryParse(id, out var guidId))
         {
-            IBrowserNode2 node = persistenceProvider.RetrieveInstance<IBrowserNode2>(guidId);
+            IBrowserNode2 node = schemaNodeRetriever.Retrieve<IBrowserNode2>(guidId);
             if (node == null)
             {
                 return NotFound();

@@ -52,7 +52,7 @@ import {
 } from '@/utils/keyShortcuts';
 import { hasInvalidFileNameChars, isReservedOrUnsafeFileName } from '@/utils/fileNameRules';
 import { observer } from 'mobx-react-lite';
-import { DragEvent as ReactDragEvent, useContext, useEffect, useRef } from 'react';
+import { DragEvent as ReactDragEvent, useContext, useEffect, useMemo, useRef } from 'react';
 import {
   Item,
   Menu,
@@ -117,7 +117,10 @@ const ModelTreeNode = observer(({ node, level }: { node: TreeNode; level: number
   const highlightedNodeId = modelTreeState.highlightedNodeId;
   const highlightToken = modelTreeState.highlightToken;
   const menuId = 'SideMenu' + node.id;
-  const run = runInFlowWithHandler(rootStore.errorDialogController);
+  const run = useMemo(
+    () => runInFlowWithHandler(rootStore.errorDialogController),
+    [rootStore.errorDialogController],
+  );
   const nodeRef = useRef<HTMLDivElement | null>(null);
   const autoExpandTimer = useRef<number | null>(null);
 

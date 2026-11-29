@@ -59,25 +59,41 @@ public class SchemaItemDragDrop(
         {
             return null;
         }
-        ISchemaItem item = null;
+        ISchemaItem item = isCopy ? null : originalItem;
+        Action undo = isCopy
+            ? () => DiscardCopy(item)
+            : new PlacementSnapshot(originalItem).Restore;
         try
         {
             ModelTransaction.Run(
                 persistenceService.SchemaProvider,
-                () =>
+                prepare: () =>
                 {
-                    item = isCopy ? (ISchemaItem)originalItem.Clone() : originalItem;
+                    if (isCopy)
+                    {
+                        ModelRules.CheckSaved(originalItem);
+                        item = (ISchemaItem)originalItem.Clone();
+                    }
                     Place(item, dropTarget, isCopy);
-                }
+                    ModelRules.Check(item);
+                },
+                save: () =>
+                {
+                    if (isCopy)
+                    {
+                        SaveCopy(item);
+                    }
+                    else
+                    {
+                        item.Persist();
+                    }
+                },
+                undo: undo
             );
         }
         catch
         {
             originalItem.RootProvider?.ClearCache();
-            if (isCopy && item != null)
-            {
-                DiscardCopy(item);
-            }
             throw;
         }
         return item;
@@ -116,17 +132,12 @@ public class SchemaItemDragDrop(
             {
                 item.Name = GetItemText(item);
             }
-            SaveCopy(item);
-        }
-        else
-        {
-            item.Persist();
         }
     }
 
     private static void DiscardCopy(ISchemaItem copy)
     {
-        ISchemaItemProvider provider = (ISchemaItemProvider)copy.ParentItem ?? copy.RootProvider;
+        ISchemaItemProvider provider = (ISchemaItemProvider)copy?.ParentItem ?? copy?.RootProvider;
         if (provider != null && provider.ChildItems.Contains(copy))
         {
             provider.ChildItems.Remove(copy);

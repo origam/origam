@@ -19,10 +19,8 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
-using Origam.Architect.Server.Exceptions;
 using Origam.Architect.Server.Models;
 using Origam.Architect.Server.ReturnModels;
-using Origam.DA.ObjectPersistence;
 using Origam.Schema;
 using Origam.UI;
 using Origam.Workbench.Services;
@@ -31,12 +29,10 @@ namespace Origam.Architect.Server.Services.Move;
 
 public class MoveNodeResolver(
     SchemaService schemaService,
-    IPersistenceService persistenceService,
-    TreeNodeFactory treeNodeFactory
+    TreeNodeFactory treeNodeFactory,
+    SchemaNodeRetriever schemaNodeRetriever
 )
 {
-    private IPersistenceProvider PersistenceProvider => persistenceService.SchemaProvider;
-
     private ISchemaItemProvider GetRootProviderById(string id)
     {
         return schemaService.ActiveExtension == null ? null : treeNodeFactory.FindRootProvider(id);
@@ -51,12 +47,11 @@ public class MoveNodeResolver(
 
         if (Guid.TryParse(reference.Id, out Guid id))
         {
-            var node = PersistenceProvider.RetrieveInstance<IBrowserNode2>(
+            var node = schemaNodeRetriever.Retrieve<IBrowserNode2>(
                 id,
                 useCache: true,
                 throwNotFoundException: false
             );
-            RestoreRootProvider(node);
             if (node == null || !reference.IsNonPersistentItem)
             {
                 return node;
@@ -70,38 +65,5 @@ public class MoveNodeResolver(
         }
 
         return GetRootProviderById(reference.Id) as IBrowserNode2;
-    }
-
-    private void RestoreRootProvider(IBrowserNode2 node)
-    {
-        if (node is SchemaItemGroup { RootProvider: null, ParentItem: null } group)
-        {
-            group.RootProvider = FindProvider(group.RootItemType);
-            return;
-        }
-
-        if (node is not ISchemaItem { RootProvider: null } item)
-        {
-            return;
-        }
-
-        ISchemaItem root;
-        try
-        {
-            root = SchemaItemTreePath.GetRoot(item);
-        }
-        catch (OrphanedSchemaReferenceException)
-        {
-            return;
-        }
-
-        item.RootProvider = FindProvider(root.ItemType);
-    }
-
-    private AbstractSchemaItemProvider FindProvider(string rootItemType)
-    {
-        return schemaService
-            .Providers.OfType<AbstractSchemaItemProvider>()
-            .FirstOrDefault(provider => provider.RootItemType == rootItemType);
     }
 }

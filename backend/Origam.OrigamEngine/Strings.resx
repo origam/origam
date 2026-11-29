@@ -144,6 +144,12 @@
   <data name="ErrorUsagesInPackagesWhichDontDependOnTargetPackage" xml:space="preserve">
     <value>"{0}" cannot be moved to package "{1}" because it is used by items of packages that do not reference "{1}" ({2}):</value>
   </data>
+  <data name="ErrorItemCannotBeSaved" xml:space="preserve">
+    <value>{0} "{1}" cannot be saved: {2}</value>
+  </data>
+  <data name="ErrorItemNotSaved" xml:space="preserve">
+    <value>{0} "{1}" is not saved yet. Save it or close its editor first.</value>
+  </data>
   <data name="ItemInPackage" xml:space="preserve">
     <value>{0} "{1}" ({2})</value>
   </data>

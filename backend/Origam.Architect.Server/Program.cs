@@ -75,6 +75,7 @@ public class Program
         builder.Services.AddSingleton<ModelCheckService>();
         builder.Services.AddSingleton<LocalizationService>();
         builder.Services.AddSingleton<PanelControlFactory>();
+        builder.Services.AddSingleton<SchemaNodeRetriever>();
         builder.Services.AddSingleton<MoveNodeResolver>();
         builder.Services.AddSingleton<SchemaItemDragDrop>();
         builder.Services.AddSingleton<MoveToPackage>();

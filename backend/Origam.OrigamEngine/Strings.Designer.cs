@@ -124,6 +124,24 @@ namespace Origam.OrigamEngine {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to {0} &quot;{1}&quot; cannot be saved: {2}.
+        /// </summary>
+        internal static string ErrorItemCannotBeSaved {
+            get {
+                return ResourceManager.GetString("ErrorItemCannotBeSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} &quot;{1}&quot; is not saved yet. Save it or close its editor first..
+        /// </summary>
+        internal static string ErrorItemNotSaved {
+            get {
+                return ResourceManager.GetString("ErrorItemNotSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} &quot;{1}&quot; ({2}).
         /// </summary>
         internal static string ItemInPackage {

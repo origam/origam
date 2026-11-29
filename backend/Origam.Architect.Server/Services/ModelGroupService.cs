@@ -22,7 +22,6 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 using Origam.Architect.Server.Models;
 using Origam.Architect.Server.ReturnModels;
 using Origam.Architect.Server.Utils;
-using Origam.DA.ObjectPersistence;
 using Origam.Schema;
 using Origam.UI;
 using Origam.Workbench.Services;
@@ -31,13 +30,11 @@ namespace Origam.Architect.Server.Services;
 
 public class ModelGroupService(
     SchemaService schemaService,
-    IPersistenceService persistenceService,
     TreeNodeFactory treeNodeFactory,
-    ModelTransactionRunner transactionRunner
+    ModelTransactionRunner transactionRunner,
+    SchemaNodeRetriever schemaNodeRetriever
 )
 {
-    private readonly IPersistenceProvider persistenceProvider = persistenceService.SchemaProvider;
-
     public TreeNode Create(CreateGroupModel input)
     {
         RequireActiveExtension();
@@ -136,28 +133,16 @@ public class ModelGroupService(
     {
         if (Guid.TryParse(nodeId, out Guid schemaItemId))
         {
-            return persistenceProvider.RetrieveInstance<IBrowserNode2>(schemaItemId)
-                as ISchemaItemFactory;
+            return schemaNodeRetriever.Retrieve<IBrowserNode2>(schemaItemId) as ISchemaItemFactory;
         }
         return treeNodeFactory.FindRootProvider(nodeId) as ISchemaItemFactory;
     }
 
     private SchemaItemGroup ResolveGroup(Guid groupId)
     {
-        if (
-            persistenceProvider.RetrieveInstance<IBrowserNode2>(groupId)
-            is not SchemaItemGroup group
-        )
+        if (schemaNodeRetriever.Retrieve<IBrowserNode2>(groupId) is not SchemaItemGroup group)
         {
             throw new UserOrigamException(Strings.Group_NotFound);
-        }
-
-        // A group fetched by id has no provider wiring; restore RootProvider so ChildItems works.
-        if (group.RootProvider == null && group.ParentItem == null)
-        {
-            group.RootProvider = schemaService
-                .Providers.OfType<AbstractSchemaItemProvider>()
-                .FirstOrDefault(provider => provider.RootItemType == group.RootItemType);
         }
 
         return group;

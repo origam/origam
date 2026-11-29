@@ -26,13 +26,27 @@ namespace Origam.OrigamEngine.ModelTransfer;
 
 internal static class ModelTransaction
 {
-    public static void Run(IPersistenceProvider persistenceProvider, Action action)
+    public static void Run(
+        IPersistenceProvider persistenceProvider,
+        Action prepare,
+        Action save,
+        Action undo
+    )
     {
+        try
+        {
+            prepare();
+        }
+        catch
+        {
+            undo();
+            throw;
+        }
         persistenceProvider.BeginTransaction();
         bool committed = false;
         try
         {
-            action();
+            save();
             persistenceProvider.EndTransaction();
             committed = true;
         }
@@ -40,7 +54,14 @@ internal static class ModelTransaction
         {
             if (!committed)
             {
-                persistenceProvider.EndTransactionDontSave();
+                try
+                {
+                    undo();
+                }
+                finally
+                {
+                    persistenceProvider.EndTransactionDontSave();
+                }
             }
             throw;
         }

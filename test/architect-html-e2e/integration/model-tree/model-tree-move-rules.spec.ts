@@ -18,9 +18,10 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { expect, test, type APIRequestContext, type APIResponse } from '@playwright/test';
+import fs from 'node:fs';
 import { activatePackage } from '@support/activatePackage';
 import { expectModelFile } from '@support/modelTree';
-import { readModelFile, resetBackend } from '@support/resetBackend';
+import { modelFilePath, readModelFile, resetBackend } from '@support/resetBackend';
 
 const PACKAGE = 'AutomaticTests';
 const CONSTANTS_DIR = 'AutomaticTests/DataConstant';
@@ -67,6 +68,22 @@ const LOOKUP_FILE = 'Widgets/DataLookup/Widgets/AllDataTypes.origam';
 const LOOKUP_GROUP = ref('d685fdb1-6fc7-45ed-b5f8-aedee76ad905', 'Widgets');
 const ROOT_LOOKUP_GROUP = ref('4a317fd6-56da-4d3d-8f2f-6022d4ce83f5', 'Synchronization');
 const LISTED_ITEMS_LIMIT = 10;
+const TAKEN_NAME_FIELD = ref('8954ae10-e0db-49b8-b04c-351e03249c36', 'Text1');
+const TAKEN_NAME_ENTITY = ref('4d5590aa-a5d2-44f2-9481-13ee53f827d1', 'WidgetSectionTestMaster');
+const TAKEN_NAME_ENTITY_FILE = 'Widgets/DataEntity/Widgets/WidgetSectionTestMaster.origam';
+const FREE_NAME_ENTITY = ref('c28f9bbe-76a1-4149-8141-680e7653086f', 'TagInputSource');
+const FREE_NAME_ENTITY_FILE = 'Widgets/DataEntity/Widgets/TagInputSource.origam';
+const DEPLOYMENT_VERSION = ref('0b6a387d-ed50-4bd7-973d-97ad301d847c', '1.5.9');
+const DEPLOYMENT_GROUP = ref('d070777b-526d-42e7-96db-3780fe38c902', 'Widgets');
+const MOVED_ENTITY = ref('9d79364b-8f71-4906-8e53-42a932c5c35e', 'UserName');
+const MOVED_ENTITY_FILE = 'Widgets/DataEntity/Widgets/UserName.origam';
+const SECURITY_ENTITY_GROUP = ref('ae125b88-18d3-4436-a942-48a446bb300c', 'Security');
+const INTERFACE_FILTER = ref('36ed6c6a-b628-4f3f-9634-f5cdb2032681', 'GetDimensionTypeId_Sales');
+const SECOND_INTERFACE_FILTER = ref(
+  'd764fbb0-bd98-48af-aca6-3687c5303a47',
+  'GetDimensionTypeId_Purchase',
+);
+const INTERFACE_EXPRESSION = ref('93d6540e-0b6d-4255-9014-c61ca7fa9e18', 'In');
 
 test.describe('Model tree move rules (real backend)', () => {
   test.describe.configure({ mode: 'default', timeout: 45_000 });
@@ -556,6 +573,164 @@ test.describe('Model tree move rules (real backend)', () => {
     await expectModelFile('AutomaticTests/Control/Copy of DimensionEntityRelation.origam', true);
   });
 
+  test('A move that breaks a model rule is refused with the reason', async ({ request }) => {
+    await activatePackage(request, FIELD_PACKAGE);
+    const sourceFile = readModelFile(FIELD_ENTITY_FILE);
+    const targetFile = readModelFile(TAKEN_NAME_ENTITY_FILE);
+
+    const response = await request.post('/Model/MoveNode', {
+      data: { source: TAKEN_NAME_FIELD, target: TAKEN_NAME_ENTITY, isCopy: false },
+    });
+
+    expect(response.status()).toBe(420);
+    expect(await response.json()).toEqual({
+      message:
+        'Database Field "WidgetSectionTestMaster/Text1" cannot be saved: WidgetSectionTestMaster contains duplicate child names: Text1',
+    });
+    expect(readModelFile(FIELD_ENTITY_FILE)).toBe(sourceFile);
+    expect(readModelFile(TAKEN_NAME_ENTITY_FILE)).toBe(targetFile);
+
+    const secondResponse = await request.post('/Model/MoveNode', {
+      data: { source: TAKEN_NAME_FIELD, target: FREE_NAME_ENTITY, isCopy: false },
+    });
+    expect(secondResponse.ok(), await secondResponse.text()).toBeTruthy();
+    expect(readModelFile(FREE_NAME_ENTITY_FILE)).toContain(TAKEN_NAME_FIELD.id);
+    expect(readModelFile(TAKEN_NAME_ENTITY_FILE)).toBe(targetFile);
+  });
+
+  test('A move whose file cannot be written leaves the item where it was', async ({ request }) => {
+    await activatePackage(request, FIELD_PACKAGE);
+    const sourceFile = readModelFile(FIELD_ENTITY_FILE);
+    const targetFile = readModelFile(FREE_NAME_ENTITY_FILE);
+
+    fs.chmodSync(modelFilePath(FIELD_ENTITY_FILE), 0o444);
+    try {
+      const response = await request.post('/Model/MoveNode', {
+        data: { source: TAKEN_NAME_FIELD, target: FREE_NAME_ENTITY, isCopy: false },
+      });
+      expect(response.ok()).toBeFalsy();
+    } finally {
+      fs.chmodSync(modelFilePath(FIELD_ENTITY_FILE), 0o666);
+    }
+    expect(readModelFile(FIELD_ENTITY_FILE)).toBe(sourceFile);
+    expect(readModelFile(FREE_NAME_ENTITY_FILE)).toBe(targetFile);
+    const fields = { ...FIELD_ENTITY, nodeText: 'Fields', isNonPersistentItem: true };
+    expect(await getChildNames(request, fields)).toContain(TAKEN_NAME_FIELD.nodeText);
+
+    const secondResponse = await request.post('/Model/MoveNode', {
+      data: { source: TAKEN_NAME_FIELD, target: FREE_NAME_ENTITY, isCopy: false },
+    });
+    expect(secondResponse.ok(), await secondResponse.text()).toBeTruthy();
+    expect(readModelFile(FREE_NAME_ENTITY_FILE)).toContain(TAKEN_NAME_FIELD.id);
+    expect(readModelFile(FIELD_ENTITY_FILE)).not.toContain(`x:id="${TAKEN_NAME_FIELD.id}"`);
+  });
+
+  test('A copy that breaks a model rule is refused with the reason', async ({ request }) => {
+    await activatePackage(request, FIELD_PACKAGE);
+
+    const response = await request.post('/Model/MoveNode', {
+      data: { source: DEPLOYMENT_VERSION, target: DEPLOYMENT_GROUP, isCopy: true },
+    });
+
+    expect(response.status()).toBe(420);
+    expect(await response.json()).toEqual({
+      message:
+        'Deployment Version "Copy of 1.5.9" cannot be saved: Another deployment version in this package already uses \'1.5.9\'. Choose a unique value.',
+    });
+    await expectModelFile('Widgets/DeploymentVersion/Widgets/Copy of 1.5.9.origam', false);
+    expect(await getChildNames(request, DEPLOYMENT_GROUP)).not.toContain('Copy of 1.5.9');
+  });
+
+  test('A nested item of an inheritable entity is copied and moved', async ({ request }) => {
+    await activatePackage(request, ROOT_PACKAGE);
+
+    const copied = await request.post('/Model/MoveNode', {
+      data: { source: INTERFACE_EXPRESSION, target: INTERFACE_FILTER, isCopy: true },
+    });
+    expect(copied.ok(), await copied.text()).toBeTruthy();
+
+    const moved = await request.post('/Model/MoveNode', {
+      data: { source: INTERFACE_EXPRESSION, target: SECOND_INTERFACE_FILTER, isCopy: false },
+    });
+    expect(moved.ok(), await moved.text()).toBeTruthy();
+  });
+
+  test('A new field that is not saved yet stays with an entity that cannot be moved', async ({
+    request,
+  }) => {
+    await activatePackage(request, FIELD_PACKAGE);
+    const created = await request.post('/Tab/CreateNode', {
+      data: {
+        nodeId: MOVED_ENTITY.id,
+        newTypeName: 'Origam.Schema.EntityModel.DetachedField',
+      },
+    });
+    expect(created.ok(), await created.text()).toBeTruthy();
+    const { node } = (await created.json()) as { node: { origamId: string } };
+
+    const response = await request.post('/Model/MoveNode', {
+      data: { source: MOVED_ENTITY, target: SECURITY_ENTITY_GROUP, isCopy: false },
+    });
+    expect(response.status()).toBe(420);
+    const { message } = (await response.json()) as { message: string };
+    expect(message).toContain('Virtual Field "UserName/" cannot be saved');
+
+    const copied = await request.post('/Model/MoveNode', {
+      data: { source: MOVED_ENTITY, target: FIELD_ENTITY_GROUP, isCopy: true },
+    });
+    expect(copied.status()).toBe(420);
+    expect(await copied.json()).toEqual({
+      message:
+        'Virtual Field "UserName/" is not saved yet. Save it or close its editor first.',
+    });
+    const { targets } = await getMoveTargets(request, TAKEN_NAME_FIELD);
+    expect(
+      [...targets.values()].filter(target => target.nodeText === MOVED_ENTITY.nodeText),
+    ).toHaveLength(1);
+
+    const updated = await request.post('/PropertyEditor/Update', {
+      data: {
+        schemaItemId: node.origamId,
+        parentSchemaItemId: MOVED_ENTITY.id,
+        changes: [{ name: 'Name', value: 'BrandNewField' }],
+      },
+    });
+    expect(updated.ok(), await updated.text()).toBeTruthy();
+    const saved = await request.post('/Tab/PersistChanges', {
+      data: { schemaItemId: node.origamId },
+    });
+    expect(saved.ok(), await saved.text()).toBeTruthy();
+
+    expect(readModelFile(MOVED_ENTITY_FILE)).toContain('BrandNewField');
+    await expectModelFile('Widgets/DataEntity/Security/UserName.origam', false);
+  });
+
+  test('A folder works right after the model was loaded again', async ({ request }) => {
+    expect(await getChildNames(request, CONSTANT_GROUP)).toContain('GroupedConstant');
+
+    await reloadModel(request);
+    const menu = await request.get('/Model/GetMenuItems', { params: { ...CONSTANT_GROUP } });
+    expect(menu.ok(), await menu.text()).toBeTruthy();
+
+    await reloadModel(request);
+    const details = await request.get('/Model/GetSchemaNodeDetails', {
+      params: { id: CONSTANT_GROUP.id },
+    });
+    expect(details.ok(), await details.text()).toBeTruthy();
+
+    await reloadModel(request);
+    const folder = await request.post('/Model/CreateGroup', {
+      data: { nodeId: CONSTANT_GROUP.id, name: 'NestedGroup' },
+    });
+    expect(folder.ok(), await folder.text()).toBeTruthy();
+
+    await reloadModel(request);
+    const constant = await request.post('/Tab/CreateNode', {
+      data: { nodeId: CONSTANT_GROUP.id, newTypeName: 'Origam.Schema.EntityModel.DataConstant' },
+    });
+    expect(constant.ok(), await constant.text()).toBeTruthy();
+  });
+
   test('A repeated copy gets another Copy of', async ({ request }) => {
     await copyIntoGroup(request);
     const second = await copyIntoGroup(request);
@@ -611,6 +786,18 @@ async function loadProviderItems(request: APIRequestContext, providerId: string)
     params: { id: providerId, isNonPersistentItem: false, nodeText: '' },
   });
   expect(response.ok(), await response.text()).toBeTruthy();
+}
+
+async function reloadModel(request: APIRequestContext): Promise<void> {
+  await resetBackend(request);
+  await activatePackage(request, PACKAGE);
+}
+
+async function getChildNames(request: APIRequestContext, node: NodeRef): Promise<string[]> {
+  const response = await request.get('/Model/GetChildren', { params: { ...node } });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const children = (await response.json()) as { nodeText: string }[];
+  return children.map(child => child.nodeText);
 }
 
 function key(node: NodeRef): string {
