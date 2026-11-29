@@ -45,7 +45,8 @@ public class ModelController(
     TabService tabService,
     ModelGroupService modelGroupService,
     MenuItemService menuItemService,
-    SchemaNodeRetriever schemaNodeRetriever
+    SchemaNodeRetriever schemaNodeRetriever,
+    NodeIconService nodeIconService
 ) : ControllerBase
 {
     private readonly IPersistenceProvider persistenceProvider = persistenceService.SchemaProvider;
@@ -67,6 +68,7 @@ public class ModelController(
                 Id = x.NodeId + x.NodeText,
                 NodeText = x.NodeText,
                 HasChildNodes = x.HasChildNodes,
+                IconUrl = nodeIconService.GetIconUrl(x),
                 NodeLevelType = NodeLevelType.Category,
                 Children = x.ChildNodes()
                     .Cast<ISchemaItemProvider>()
