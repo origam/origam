@@ -71,11 +71,11 @@ public class SchemaItemDragDrop(
                 {
                     if (isCopy)
                     {
-                        ModelRules.CheckSaved(originalItem);
+                        SchemaItemRules.CheckSaved(originalItem);
                         item = (ISchemaItem)originalItem.Clone();
                     }
                     Place(item, dropTarget, isCopy);
-                    ModelRules.Check(item);
+                    SchemaItemRules.Check(item);
                 },
                 save: () =>
                 {

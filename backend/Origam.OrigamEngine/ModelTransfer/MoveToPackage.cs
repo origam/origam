@@ -139,7 +139,7 @@ public class MoveToPackage(SchemaService schema, IPersistenceService persistence
         {
             ModelTransaction.Run(
                 persistenceService.SchemaProvider,
-                prepare: () => GetTopLevelItems(activeNode).ForEach(ModelRules.Check),
+                prepare: () => GetTopLevelItems(activeNode).ForEach(SchemaItemRules.Check),
                 save: () =>
                 {
                     if (activeNode is SchemaItemGroup activeGroup)
@@ -197,7 +197,7 @@ public class MoveToPackage(SchemaService schema, IPersistenceService persistence
     private static void MoveSchemaItem(ISchemaItem item, Package targetPackage)
     {
         item.SetExtensionRecursive(targetPackage);
-        ModelRules.Check(item);
+        SchemaItemRules.Check(item);
         if (item is PanelControlSet { PanelControl: { } panelControl })
         {
             panelControl.SetExtensionRecursive(targetPackage);

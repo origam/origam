@@ -19,21 +19,25 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using Origam.DA.ObjectPersistence;
 using Origam.DA.Service;
 using Origam.Schema;
 
 namespace Origam.OrigamEngine.ModelTransfer;
 
-internal static class ModelRules
+public static class SchemaItemRules
 {
     public static void Check(ISchemaItem item)
     {
-        RuleTools.DoOnFirstViolation(
-            item,
-            violation => throw GetRefusal(Strings.ErrorItemCannotBeSaved, item, violation.Message)
-        );
+        string violation = FindViolation(item);
+        if (violation != null)
+        {
+            throw GetRefusal(Strings.ErrorItemCannotBeSaved, item, violation);
+        }
         foreach (ISchemaItem child in GetOwnChildren(item))
         {
             Check(child);
@@ -52,9 +56,38 @@ internal static class ModelRules
         }
     }
 
+    private static string FindViolation(ISchemaItem item)
+    {
+        try
+        {
+            foreach (
+                MemberAttributeInfo reference in Reflector.FindMembers(
+                    item.GetType(),
+                    typeof(XmlReferenceAttribute)
+                )
+            )
+            {
+                if (Reflector.GetValue(reference.MemberInfo, item) is IFilePersistent target)
+                {
+                    _ = target.Path;
+                    _ = target.RelativeFilePath;
+                }
+            }
+            return RuleTools.GetExceptions(item).FirstOrDefault()?.Message;
+        }
+        catch (TargetInvocationException exception)
+        {
+            return exception.InnerException.Message;
+        }
+        catch (Exception exception)
+        {
+            return exception.Message;
+        }
+    }
+
     private static IEnumerable<ISchemaItem> GetOwnChildren(ISchemaItem item)
     {
-        return item.ChildItems.Where(child => child.DerivedFrom == null);
+        return item.ChildItems.Where(child => child.DerivedFrom == null && !child.IsDeleted);
     }
 
     private static UserOrigamException GetRefusal(string template, ISchemaItem item, string reason)

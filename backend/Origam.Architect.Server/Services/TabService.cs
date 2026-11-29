@@ -27,6 +27,7 @@ using Origam.Architect.Server.Models;
 using Origam.Architect.Server.Services.Xslt;
 using Origam.Architect.Server.Utils;
 using Origam.DA.ObjectPersistence;
+using Origam.OrigamEngine.ModelTransfer;
 using Origam.Schema;
 using Origam.Schema.EntityModel;
 using Origam.Schema.GuiModel;
@@ -201,6 +202,7 @@ public class TabService(
             persistTarget = persistTarget.ParentItem;
         }
 
+        SchemaItemRules.Check(persistTarget);
         try
         {
             persistenceProvider.BeginTransaction();
