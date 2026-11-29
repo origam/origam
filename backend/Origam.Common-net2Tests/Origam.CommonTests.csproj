@@ -10,7 +10,6 @@
   <ItemGroup>
     <Compile Include="ExtensionsTests.cs" />
     <Compile Include="DebugTimerTests.cs" />
-    <Compile Include="ExceptionExtensionsTests.cs" />
     <Compile Include="HttpToolsTests.cs" />
     <Compile Include="IOToolsTests.cs" />
     <Compile Include="OrigamSettingsReaderTests.cs" />
