@@ -176,6 +176,12 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
   }, [open]);
 
   useEffect(() => {
+    if (!open) {
+      setScrollTop(0);
+    }
+  }, [open]);
+
+  useEffect(() => {
     return () => {
       if (scrollEndTimeoutRef.current != null) {
         window.clearTimeout(scrollEndTimeoutRef.current);

@@ -218,6 +218,25 @@ test.describe('Model tree move to dialog (real backend)', () => {
     await expect(page.locator('body > ul > li', { hasText: 'No matches' })).toBeVisible();
   });
 
+  test('The target list of another package is complete after the first one was scrolled', async ({
+    page,
+  }) => {
+    await openConstants(page);
+    await openMoveToDialog(page, 'UngroupedConstant');
+
+    const target = page.getByTestId('move-to-target').locator('input');
+    await target.click();
+    const provider = dropdownOptions(page).filter({ hasText: /^\s*Constants\s*$/ });
+    await provider.hover();
+    await page.mouse.wheel(0, 2000);
+    await expect(provider).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
+    await awaitMoveTargets(page, () => selectOption(page, 'move-to-package', 'Chat'));
+    await target.click();
+    await expect(dropdownOptions(page).filter({ hasText: /^\s*Chat\s*$/ })).toBeVisible();
+  });
+
   test('Move to leaves a pending cut alone', async ({ page }) => {
     await openConstants(page);
 
