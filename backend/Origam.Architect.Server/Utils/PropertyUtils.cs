@@ -127,13 +127,6 @@ public static class PropertyUtils
         }
     }
 
-    public static string GetErrorMessage(Exception exception)
-    {
-        return exception is TargetInvocationException { InnerException: { } cause }
-            ? cause.Message
-            : exception.Message;
-    }
-
     public static bool IsRejectedValueException(Exception exception)
     {
         return exception

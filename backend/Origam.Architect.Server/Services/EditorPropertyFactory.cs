@@ -84,7 +84,7 @@ public class EditorPropertyFactory
             dropDownValues = value is ISchemaItem currentItem
                 ? [new DropDownValue(currentItem.Name, currentItem.Id)]
                 : [];
-            dropDownError = PropertyUtils.GetErrorMessage(exception);
+            dropDownError = exception.GetMessageWithCauses();
         }
 
         bool untyped = PropertyUtils.IsUntyped(property);
@@ -233,7 +233,7 @@ public class EditorPropertyFactory
         }
         catch (Exception exception)
         {
-            string message = PropertyUtils.GetErrorMessage(exception);
+            string message = exception.GetMessageWithCauses();
             EditorProperty editorProperty = CreateReadOnly(
                 property,
                 type: "string",

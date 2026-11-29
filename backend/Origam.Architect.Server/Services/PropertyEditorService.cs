@@ -24,6 +24,7 @@ using System.Reflection;
 using Origam.Architect.Server.ReturnModels;
 using Origam.Architect.Server.Utils;
 using Origam.DA;
+using Origam.Extensions;
 using Origam.Schema;
 using Origam.Schema.EntityModel;
 using Origam.Schema.RuleModel;
@@ -63,7 +64,7 @@ public class PropertyEditorService(
         }
         catch (Exception exception)
         {
-            logger.LogWarning(exception, PropertyUtils.GetErrorMessage(exception));
+            logger.LogWarning(exception, exception.GetMessageWithCauses());
             return null;
         }
     }

@@ -24,6 +24,7 @@ import {
   type APIResponse,
   type Page,
 } from '@playwright/test';
+import fs from 'node:fs';
 import { activatePackage } from '@support/activatePackage';
 import { closeAiPanel } from '@support/aiPanel';
 import { expectModelFile } from '@support/modelTree';
@@ -34,7 +35,7 @@ import {
   fillProperty,
   save,
 } from '@support/propertyEditor';
-import { readModelFile, resetBackend } from '@support/resetBackend';
+import { modelFilePath, readModelFile, reloadBackend, resetBackend } from '@support/resetBackend';
 
 const ROOT_PACKAGE_ID = '147fa70d-6519-4393-b5d0-87931f9fd609';
 const CHAT_ENTITY = ref('478da4a8-dc69-42bb-b10a-7fab3eaa8d6d', 'OrigamChatMessage');
@@ -43,11 +44,23 @@ const ROOT_GROUP = ref('016bee9c-18e5-47bd-97cb-76eebabeb911', 'Dimensions');
 const COPY_NAME = 'Copy of OrigamChatMessage';
 const ROOT_GROUP_DIR = 'Root/DataEntity/Dimensions';
 const COPY_FILE = `${ROOT_GROUP_DIR}/${COPY_NAME}.origam`;
-const ENTITY_NOT_FOUND = 'Could not find instance with id: f0d1ff00-2bab-4f75-9cde-eb795e604f4b';
-const FIELD_NOT_FOUND = 'Could not find instance with id: 7ccb6016-26bc-4197-aa03-88476e60f50a';
-const FOREIGN_ENTITY_NOT_FOUND = 'Referenced Foreign Entity not found in the model';
+const LOST_FIELD_ID = '7ccb6016-26bc-4197-aa03-88476e60f50a';
+const CHAT_NOT_LOADED = 'The package Chat is not loaded. Could not find instance with id:';
+const ENTITY_NOT_FOUND = `${CHAT_NOT_LOADED} f0d1ff00-2bab-4f75-9cde-eb795e604f4b`;
+const FIELD_NOT_FOUND = `${CHAT_NOT_LOADED} ${LOST_FIELD_ID}`;
+const FOREIGN_ENTITY_NOT_FOUND = `Referenced Foreign Entity not found in the model: ${ENTITY_NOT_FOUND}`;
 const ENTITY_TYPE = 'Origam.Schema.EntityModel.TableMappingItem';
 const VIRTUAL_FIELD_TYPE = 'Origam.Schema.EntityModel.DetachedField';
+const MISSING_ID = '00000000-0000-0000-0000-00000000dead';
+const RULE_NAME = 'WorkQueue_FillRetryValues';
+const RULE_FILE = `Root/Rule/Work Queue/${RULE_NAME}.origam`;
+const RULE_STRUCTURE_ID = '132fc504-ec51-4a2f-95d3-8c7c775b224c';
+const STATE_MACHINES = 'Origam.Schema.WorkflowModel.StateMachineSchemaItemProvider';
+const STATE_MACHINE_TYPE = 'Origam.Schema.WorkflowModel.StateMachine';
+const STATE_TYPE = 'Origam.Schema.WorkflowModel.StateMachineState';
+const STATE_MACHINE_FILE = 'Widgets/WorkflowStateMachine/AllDataTypes.origam';
+const ALL_DATA_TYPES_ID = '7a2338f2-7290-4cec-b0ad-2c0ee6386885';
+const BOOLEAN_FIELD_ID = 'f5997d8d-384f-4a20-9dc3-490bdc05f791';
 
 interface NodeRef {
   id: string;
@@ -107,7 +120,49 @@ test.describe('Reference that cannot be found (real backend)', () => {
     );
     await selectInput(page, 'ForeignKeyField').click();
     await expect(dropdownOptions(page)).toHaveText([FOREIGN_ENTITY_NOT_FOUND, 'Id']);
+    const reasonOverflow = await dropdownOptions(page)
+      .first()
+      .evaluate(row => row.scrollHeight - row.clientHeight);
+    expect(reasonOverflow).toBe(0);
     await expectNoServerErrors(page, serverErrors);
+  });
+
+  test('A reference to an item that does not exist names no package', async ({ page, request }) => {
+    replaceInModelFile(COPY_FILE, LOST_FIELD_ID, MISSING_ID);
+    await reloadBackend(request, 'Root');
+    await openCopiedEntity(page);
+    await page.getByTestId('tree-toggle-Fields').click();
+
+    await page.getByTestId('tree-node-Mentions').dblclick();
+
+    await expect(page.getByTestId('property-input-ArrayValueField')).toHaveValue(
+      `Could not find instance with id: ${MISSING_ID}`,
+    );
+  });
+
+  test('A rule whose structure cannot be found is validated without it', async ({
+    page,
+    request,
+  }) => {
+    replaceInModelFile(RULE_FILE, RULE_STRUCTURE_ID, MISSING_ID);
+    await reloadBackend(request, 'Root');
+    await page.goto('/');
+    await closeAiPanel(page);
+    await page.getByTestId('tree-toggle-Business Logic').click();
+    await page.getByTestId('tree-toggle-Rules').click();
+    await page.getByTestId('tree-toggle-Work Queue').click();
+    await page.getByTestId(`tree-node-${RULE_NAME}`).dblclick();
+    await expect(page.getByTestId('save-button-disabled').first()).toContainText(
+      'Errors: Structure',
+    );
+
+    const pendingResponse = page.waitForResponse(response =>
+      response.url().includes('/Xslt/Validate'),
+    );
+    await page.getByText('Validate', { exact: true }).filter({ visible: true }).click();
+    const response = await pendingResponse;
+
+    expect(response.status(), await response.text()).toBe(200);
   });
 
   test('A relationship shows the reason at the property', async ({ page }) => {
@@ -159,7 +214,7 @@ test.describe('Reference that cannot be found (real backend)', () => {
   test('A save that fails leaves the model as it was', async ({ request }) => {
     const savedFile = readModelFile(COPY_FILE);
 
-    await updateName(request, entityId, 'RenamedChatMessage');
+    await update(request, entityId, { Name: 'RenamedChatMessage' });
     const failed = await persist(request, entityId);
 
     expect(failed.status()).toBe(420);
@@ -170,9 +225,27 @@ test.describe('Reference that cannot be found (real backend)', () => {
     await expectModelFile(`${ROOT_GROUP_DIR}/RenamedChatMessage.origam`, false);
   });
 
+  test('A save is refused when a nested item cannot be written', async ({ request }) => {
+    await activatePackage(request, 'Widgets');
+    const machineId = await createNode(request, STATE_MACHINES, STATE_MACHINE_TYPE);
+    await update(request, machineId, { Entity: ALL_DATA_TYPES_ID });
+    await expectSaved(request, machineId);
+    const stateId = await createNode(request, machineId, STATE_TYPE);
+    await update(request, stateId, { Name: 'Group1', Type: 'Group' });
+    await expectSaved(request, stateId);
+    const savedFile = readModelFile(STATE_MACHINE_FILE);
+
+    await update(request, machineId, { Field: BOOLEAN_FIELD_ID });
+    const failed = await persist(request, machineId);
+
+    expect(failed.status()).toBe(420);
+    expect(await failed.text()).toContain('Default substate not set');
+    expect(readModelFile(STATE_MACHINE_FILE)).toBe(savedFile);
+  });
+
   test('A new entity is saved once its new field is valid', async ({ request }) => {
     const newEntityId = await createNode(request, ROOT_GROUP.id, ENTITY_TYPE);
-    await updateName(request, newEntityId, 'BrandNewEntity');
+    await update(request, newEntityId, { Name: 'BrandNewEntity' });
     const newFieldId = await createNode(request, newEntityId, VIRTUAL_FIELD_TYPE);
 
     const failed = await persist(request, newFieldId);
@@ -182,9 +255,8 @@ test.describe('Reference that cannot be found (real backend)', () => {
     });
     await expectModelFile(`${ROOT_GROUP_DIR}/BrandNewEntity.origam`, false);
 
-    await updateName(request, newFieldId, 'BrandNewField');
-    const saved = await persist(request, newFieldId);
-    expect(saved.ok(), await saved.text()).toBeTruthy();
+    await update(request, newFieldId, { Name: 'BrandNewField' });
+    await expectSaved(request, newFieldId);
     const savedFile = readModelFile(`${ROOT_GROUP_DIR}/BrandNewEntity.origam`);
     expect(savedFile).toContain(newEntityId);
     expect(savedFile).toContain('BrandNewField');
@@ -211,6 +283,10 @@ async function moveEntityAwayFromItsReferences(request: APIRequestContext): Prom
 
   await activatePackage(request, 'Root');
   return node.origamId;
+}
+
+function replaceInModelFile(file: string, original: string, replacement: string): void {
+  fs.writeFileSync(modelFilePath(file), readModelFile(file).replace(original, replacement));
 }
 
 async function openCopiedEntity(page: Page): Promise<void> {
@@ -241,14 +317,20 @@ async function createNode(
   return node.origamId;
 }
 
-async function updateName(
+async function update(
   request: APIRequestContext,
   schemaItemId: string,
-  name: string,
+  values: Record<string, string>,
 ): Promise<void> {
+  const changes = Object.entries(values).map(([name, value]) => ({ name, value }));
   const response = await request.post('/PropertyEditor/Update', {
-    data: { schemaItemId, changes: [{ name: 'Name', value: name }] },
+    data: { schemaItemId, changes },
   });
+  expect(response.ok(), await response.text()).toBeTruthy();
+}
+
+async function expectSaved(request: APIRequestContext, schemaItemId: string): Promise<void> {
+  const response = await persist(request, schemaItemId);
   expect(response.ok(), await response.text()).toBeTruthy();
 }
 

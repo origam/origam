@@ -22,9 +22,9 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using Origam.DA.ObjectPersistence;
 using Origam.DA.Service;
+using Origam.Extensions;
 using Origam.Schema;
 
 namespace Origam.OrigamEngine.ModelTransfer;
@@ -75,13 +75,9 @@ public static class SchemaItemRules
             }
             return RuleTools.GetExceptions(item).FirstOrDefault()?.Message;
         }
-        catch (TargetInvocationException exception)
-        {
-            return exception.InnerException.Message;
-        }
         catch (Exception exception)
         {
-            return exception.Message;
+            return exception.GetMessageWithCauses();
         }
     }
 

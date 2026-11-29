@@ -128,10 +128,11 @@ public class DataStructureColumn : AbstractSchemaItem
                     );
                 return _column;
             }
-            catch
+            catch (Exception exception)
             {
                 throw new InvalidOperationException(
-                    ResourceUtils.GetString("ErrorColumnNotFound", this.Path)
+                    ResourceUtils.GetString("ErrorColumnNotFound", this.Path),
+                    exception
                 );
             }
         }
