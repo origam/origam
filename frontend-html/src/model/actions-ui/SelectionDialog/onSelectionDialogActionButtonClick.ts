@@ -44,7 +44,10 @@ export function onSelectionDialogActionButtonClick(ctx: any) {
           const entity = getEntity(ctx);
           const rowId = getSelectedRowId(ctx);
           const dataView = getDataView(ctx);
-          if (action.mode === IActionMode.MultipleCheckboxes && dataView.isSelectionValid === false) {
+          if (
+            !action.isEnabled
+            || (action.mode === IActionMode.MultipleCheckboxes && dataView.isSelectionValid === false)
+          ) {
             return;
           }
           if (rowId) {

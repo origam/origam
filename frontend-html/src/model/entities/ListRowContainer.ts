@@ -31,6 +31,7 @@ import { FlowBusyMonitor } from "utils/flow";
 import { T } from "utils/translation";
 
 export class ListRowContainer implements IRowsContainer {
+  revision = 0;
   private orderingConfiguration: IOrderingConfiguration;
   private filterConfiguration: IFilterConfiguration;
   private reactionDisposer: IReactionDisposer | undefined;
@@ -125,25 +126,30 @@ export class ListRowContainer implements IRowsContainer {
 
   @action
   async updateSortAndFilter(data?: { retainPreviousSelection?: boolean }) {
+    this.revision++;
     const self = this;
-    await flow(
-      function*() {
-        yield*self.preloadLookups();
-        let rows = self.allRows;
-        if (self.filterConfiguration.filteringFunction()) {
-          rows = rows.filter((row) => self.filterConfiguration.filteringFunction()(row, self.forcedLastRowId));
+    try {
+      await flow(
+        function*() {
+          yield*self.preloadLookups();
+          let rows = self.allRows;
+          if (self.filterConfiguration.filteringFunction()) {
+            rows = rows.filter((row) => self.filterConfiguration.filteringFunction()(row, self.forcedLastRowId));
+          }
+          if (self.orderingConfiguration.orderings.length !== 0) {
+            rows = rows.sort((row1: any[], row2: any[]) => self.internalRowOrderingFunc(row1, row2));
+          }
+          self.sortedIds = rows.map(row => self.rowIdGetter(row));
+          const dataView = getDataView(self);
+          dataView.updateSelectedIds();
+          if (!data?.retainPreviousSelection) {
+            yield*dataView.reselectOrSelectFirst();
+          }
         }
-        if (self.orderingConfiguration.orderings.length !== 0) {
-          rows = rows.sort((row1: any[], row2: any[]) => self.internalRowOrderingFunc(row1, row2));
-        }
-        self.sortedIds = rows.map(row => self.rowIdGetter(row));
-        const dataView = getDataView(self);
-        dataView.updateSelectedIds();
-        if (!data?.retainPreviousSelection) {
-          yield*dataView.reselectOrSelectFirst();
-        }
-      }
-    )();
+      )();
+    } finally {
+      this.revision++;
+    }
   }
 
   getFilteredRows(args: { propertyFilterIdToExclude: string }) {
@@ -177,10 +183,12 @@ export class ListRowContainer implements IRowsContainer {
   }
 
   clear(): void {
+    this.revision++;
     this.allRows.length = 0;
   }
 
   delete(row: any[]): void {
+    this.revision++;
     const rowId = this.rowIdGetter(row);
     const idx = this.allRows.findIndex((r) => this.rowIdGetter(r) === rowId);
     if (idx > -1) {
@@ -193,6 +201,7 @@ export class ListRowContainer implements IRowsContainer {
   }
 
   async insert(index: number, row: any[], shouldLockNewRowPosition?: boolean): Promise<any> {
+    this.revision++;
     const dataTable = getDataTable(this);
     row = fixRowIdentifier(row, dataTable.identifierDataIndex);
     const newRowId = dataTable.getRowId(row);
@@ -227,6 +236,7 @@ export class ListRowContainer implements IRowsContainer {
   }
 
   substituteRows(rows: any[][]): void {
+    this.revision++;
     const entries = this.allRows.map((row, i) => [this.rowIdGetter(row), i] as [any, number]);
     let rowToIndex = new Map<any, number>(entries);
     for (let row of rows) {

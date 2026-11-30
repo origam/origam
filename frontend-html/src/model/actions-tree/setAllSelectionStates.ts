@@ -23,7 +23,7 @@ import { getDataTable } from "model/selectors/DataView/getDataTable";
 import { getSelectionMember } from "model/selectors/DataView/getSelectionMember";
 import { getDataSourceFieldByName } from "model/selectors/DataSources/getDataSourceFieldByName";
 import { getFormScreenLifecycle } from "model/selectors/FormScreen/getFormScreenLifecycle";
-import { setSelectedStateRowId } from "model/actions-tree/selectionCheckboxes";
+import { resetInvalidSelection, setSelectedStateRowId } from "model/actions-tree/selectionCheckboxes";
 import { handleError } from "model/actions/handleError";
 import { getRowStates } from "model/selectors/RowState/getRowStates";
 import { getDataView } from "model/selectors/DataView/getDataView";
@@ -31,6 +31,7 @@ import { getDataView } from "model/selectors/DataView/getDataView";
 export function setAllSelectionStates(ctx: any, selectionState: boolean) {
   const dataView = getDataView(ctx);
   const dataTable = getDataTable(ctx);
+  const revision = dataTable.revision;
   const rowIds = dataTable.rows.map(row => dataTable.getRowId(row));
   return flow(function*() {
     try {
@@ -39,9 +40,18 @@ export function setAllSelectionStates(ctx: any, selectionState: boolean) {
         // A refresh or filter may replace the rows while their states are loading.
         if (
           getDataTable(ctx) !== dataTable
+          || dataTable.revision !== revision
           || dataTable.rows.length !== rowIds.length
           || dataTable.rows.some((row, index) => dataTable.getRowId(row) !== rowIds[index])
         ) {
+          dataView.isSelectionValid = false;
+          return;
+        }
+        if (!(yield*resetInvalidSelection(ctx))) return;
+        // Recovery may flush field-backed selection changes. Re-read rows by ID afterwards.
+        if (getDataTable(ctx) !== dataTable
+          || dataTable.rows.length !== rowIds.length
+          || dataTable.rows.some((row, index) => dataTable.getRowId(row) !== rowIds[index])) {
           dataView.isSelectionValid = false;
           return;
         }
@@ -58,10 +68,13 @@ export function setAllSelectionStates(ctx: any, selectionState: boolean) {
           yield*getFormScreenLifecycle(ctx).onFlushData();
           for (const rowId of rowIds) {
             const row = dataTable.getRowById(rowId);
-            if (row) {
-              const newSelectionState = dataTable.getCellValueByDataSourceField(row, dataSourceField);
-              yield*setSelectedStateRowId(ctx)(rowId, newSelectionState);
+            if (getDataTable(ctx) !== dataTable || !row
+              || dataTable.getDirtyValues(row).has(selectionMember)) {
+              dataView.isSelectionValid = false;
+              return;
             }
+            const newSelectionState = dataTable.getCellValueByDataSourceField(row, dataSourceField);
+            yield*setSelectedStateRowId(ctx)(rowId, newSelectionState);
           }
         } else {
           for (const rowId of rowIds) {

@@ -56,7 +56,7 @@ import { getOpenedScreen } from "model/selectors/getOpenedScreen";
 import { getSelectionMember } from "model/selectors/DataView/getSelectionMember";
 import { getDataSourceFieldByName } from "model/selectors/DataSources/getDataSourceFieldByName";
 import { getFormScreenLifecycle } from "model/selectors/FormScreen/getFormScreenLifecycle";
-import { hasSelectedRowId, setSelectedStateRowId } from "model/actions-tree/selectionCheckboxes";
+import { hasSelectedRowId, resetInvalidSelection, setSelectedStateRowId } from "model/actions-tree/selectionCheckboxes";
 import { isLazyLoading } from "model/selectors/isLazyLoading";
 
 export class TablePanelView implements ITablePanelView {
@@ -322,13 +322,13 @@ export class TablePanelView implements ITablePanelView {
     return yield*crs_fieldBlur_ActionClick.runGenerator(function*() {
       const dataView = getDataView(self);
       try {
+        if (!(yield*resetInvalidSelection(self))) return;
         const currentRow = getDataTable(self).getRowById(rowId);
         if (!currentRow) {
           dataView.isSelectionValid = false;
           return;
         }
-        yield*self.applySelectionCellClick(event, currentRow, rowId);
-        dataView.isSelectionValid = true;
+        dataView.isSelectionValid = yield*self.applySelectionCellClick(event, currentRow, rowId);
       } catch (error) {
         dataView.isSelectionValid = false;
         throw error;
@@ -336,7 +336,7 @@ export class TablePanelView implements ITablePanelView {
     });
   }
 
-  private *applySelectionCellClick(event: any, row: any[], rowId: any) {
+  private *applySelectionCellClick(event: any, row: any[], rowId: any): Generator<any, boolean, any> {
     const dataTable = getDataTable(this);
     const rowsToSelect: {id: any, row: any[]}[] = [];
     if(this.isMultiSelectEnabled && event.shiftKey && this.lastSelectedRowId !== undefined) {
@@ -359,9 +359,9 @@ export class TablePanelView implements ITablePanelView {
       rowsToSelect.push({row, id: rowId});
     }
 
-    if(rowsToSelect.length > 0) {
-      this.lastSelectedRowId = rowsToSelect.slice(-1)[0].id;
-    }
+    if (rowsToSelect.length === 0) return false;
+
+    this.lastSelectedRowId = rowsToSelect.slice(-1)[0].id;
 
     const newSelectionState = rowsToSelect.length === 1 
       ? !this.getIsRowSelected(rowId, row) 
@@ -374,22 +374,24 @@ export class TablePanelView implements ITablePanelView {
     const selectionMember = getSelectionMember(this);
     if (!!selectionMember) {
       const dataSourceField = getDataSourceFieldByName(this, selectionMember);
-      if (dataSourceField) {
-        for (let rowToSelect of rowsToSelect) {
-          dataTable.setDirtyValue(rowToSelect.row, selectionMember, newSelectionState);
-        }
-        yield*getFormScreenLifecycle(this).onFlushData();
-        for (let rowToSelect of rowsToSelect) {
-          const updatedRow = dataTable.getRowById(rowToSelect.id)!;
-          const updatedSelectionState = dataTable.getCellValueByDataSourceField(updatedRow, dataSourceField);
-          yield*setSelectedStateRowId(this)(rowToSelect.id, updatedSelectionState);
-        }
+      if (!dataSourceField) return false;
+      for (let rowToSelect of rowsToSelect) {
+        dataTable.setDirtyValue(rowToSelect.row, selectionMember, newSelectionState);
+      }
+      yield*getFormScreenLifecycle(this).onFlushData();
+      for (let rowToSelect of rowsToSelect) {
+        const updatedRow = dataTable.getRowById(rowToSelect.id);
+        if (getDataTable(this) !== dataTable || !updatedRow
+          || dataTable.getDirtyValues(updatedRow).has(selectionMember)) return false;
+        const updatedSelectionState = dataTable.getCellValueByDataSourceField(updatedRow, dataSourceField);
+        yield*setSelectedStateRowId(this)(rowToSelect.id, updatedSelectionState);
       }
     } else {
       for (let rowToSelect of rowsToSelect) {
         yield*setSelectedStateRowId(this)(rowToSelect.id, newSelectionState);
       }
     }
+    return true;
   }
 
 

@@ -24,12 +24,15 @@ import actions from "model/actions-ui-tree/actions";
 import { onSelectionDialogActionButtonClick } from "model/actions-ui/SelectionDialog/onSelectionDialogActionButtonClick";
 import { IActionMode } from "model/entities/types/IAction";
 import { crs_fieldBlur_ActionClick } from "model/actions/actionSync";
+import { DataTable } from "model/entities/DataTable";
+import { ScrollRowContainer } from "model/entities/ScrollRowContainer";
+import { ListRowContainer } from "model/entities/ListRowContainer";
 import { TablePanelView } from "model/entities/TablePanelView/TablePanelView";
 
 jest.mock("uuid", () => ({ v4: () => "test-id" }));
 jest.mock("xmlInterpreters/screenXml", () => ({}));
-jest.mock("model/selectors/DataView/getDataView", () => ({ getDataView: (ctx: any) => ctx }));
-jest.mock("model/selectors/DataView/getDataTable", () => ({ getDataTable: (ctx: any) => ctx.dataTable }));
+jest.mock("model/selectors/DataView/getDataView", () => ({ getDataView: (ctx: any) => ctx.selectedRowIds ? ctx : ctx.parent }));
+jest.mock("model/selectors/DataView/getDataTable", () => ({ getDataTable: (ctx: any) => ctx.dataTable ?? ctx.parent?.dataTable }));
 jest.mock("model/selectors/DataView/getSelectionMember", () => ({ getSelectionMember: (ctx: any) => ctx.selectionMember }));
 jest.mock("model/selectors/RowState/getRowStates", () => ({ getRowStates: (ctx: any) => ctx.rowStates }));
 jest.mock("model/selectors/FormScreen/getFormScreenLifecycle", () => ({ getFormScreenLifecycle: (ctx: any) => ctx.lifecycle }));
@@ -41,12 +44,9 @@ jest.mock("model/selectors-tree", () => ({
   default: { selectionCheckboxes: { getSelectedRowIds: (ctx: any) => ctx.selectedRowIds } },
 }));
 jest.mock("model/actions/handleError", () => ({ handleError: () => function*() {} }));
-jest.mock("model/actions-tree/selectionCheckboxes", () => ({
-  hasSelectedRowId: (ctx: any, id: string) => ctx.selectedRowIds.has(id),
-  setSelectedStateRowId: (ctx: any) => function*(id: string, state: boolean) {
-    if (state) ctx.selectedRowIds.add(id);
-    else ctx.selectedRowIds.delete(id);
-  },
+jest.mock("model/selectors/getRowContainer", () => ({ getRowContainer: () => ({}) }));
+jest.mock("model/selectors/DataSources/getDataSourceFieldByName", () => ({
+  getDataSourceFieldByName: (ctx: any) => ctx.selectionField,
 }));
 
 function deferred() {
@@ -58,25 +58,88 @@ function deferred() {
 function createContext() {
   const selectedRowIds = new Set<string>();
   const execute = jest.fn();
+  const dirtyValues = new Map<string, Map<string, any>>();
   const ctx: any = {
     selectedRowIds,
     isSelectionValid: true,
     selectAllCheckboxChecked: false,
-    isSelected: (id: string) => selectedRowIds.has(id),
+    isSelected: (id: string) => ctx.selectionMember
+      ? ctx.dataTable.getCellValueByDataSourceField(ctx.dataTable.getRowById(id), ctx.selectionField)
+      : selectedRowIds.has(id),
+    hasSelectedRowId: (id: string) => selectedRowIds.has(id),
+    setSelectedState: jest.fn((id: string, state: boolean) => {
+      if (state) selectedRowIds.add(id);
+      else selectedRowIds.delete(id);
+    }),
+    updateSelectedIds() {},
+    *reselectOrSelectFirst() {},
     formFocusManager: { stopAutoFocus: jest.fn() },
     rowStates: { loadValues: jest.fn().mockResolvedValue(undefined) },
     lifecycle: {
       *onExecuteAction(...args: any[]) { execute(...args); },
-      *onFlushData() {},
+      *onFlushData() {
+        for (const row of ctx.dataTable.allRows) {
+          const dirty = ctx.dataTable.getDirtyValues(row);
+          if (dirty.has(ctx.selectionMember)) row[1] = dirty.get(ctx.selectionMember);
+          dirty.clear();
+        }
+      },
     },
     dataTable: {
+      revision: 0,
       rows: [["A"], ["B"]],
+      get allRows() { return this.rows; },
+      setDirtyValue: jest.fn((row: string[], field: string, value: any) => {
+        if (!dirtyValues.has(row[0])) dirtyValues.set(row[0], new Map());
+        dirtyValues.get(row[0])!.set(field, value);
+      }),
+      deleteAdditionalCellData(row: string[], field: string) { dirtyValues.get(row[0])?.delete(field); },
+      getDirtyValues(row: string[]) { return dirtyValues.get(row[0]) ?? new Map(); },
+      getCellValueByDataSourceField(row: any[], field: any) {
+        const dirty = dirtyValues.get(row[0]);
+        return dirty?.has(field.name) ? dirty.get(field.name) : row[field.index];
+      },
       getRowId: (row: string[]) => row[0],
       getRowById(id: string) { return this.rows.find((row: string[]) => row[0] === id); },
     },
   };
   const action: any = { isEnabled: true, mode: IActionMode.MultipleCheckboxes };
   return { ctx, action, execute };
+}
+
+function enableIndividualSelection(ctx: any) {
+  ctx.applySelectionCellClick = (TablePanelView.prototype as any).applySelectionCellClick;
+  ctx.isMultiSelectEnabled = true;
+  ctx.getIsRowSelected = TablePanelView.prototype.getIsRowSelected;
+}
+
+function clickCheckbox(ctx: any, id: string) {
+  return flow(() => TablePanelView.prototype.onSelectionCellClick.call(ctx, {}, ctx.dataTable.getRowById(id), id))();
+}
+
+function enableFieldSelection(ctx: any) {
+  ctx.selectionMember = "Selected";
+  ctx.selectionField = { name: "Selected", index: 1 };
+  ctx.dataTable.rows = [["A", false], ["B", false]];
+}
+
+function createRealTable(ctx: any, kind: string) {
+  const table = new DataTable({} as any);
+  Object.defineProperty(table, "identifierDataIndex", { value: 0 });
+  table.parent = ctx;
+  ctx.dataTable = table;
+  if (kind === "scroll") {
+    table.rowsContainer = new ScrollRowContainer(row => row[0], ctx);
+  } else {
+    const container = new ListRowContainer(
+      { orderings: [] } as any,
+      { filteringFunction: () => undefined } as any,
+      row => row[0], ctx
+    );
+    container.preloadLookups = function*() {};
+    table.rowsContainer = container;
+  }
+  return table;
 }
 
 afterEach(() => {
@@ -208,4 +271,137 @@ test("a new checkbox choice restores validity after cancelled Select All", async
   await flow(() => TablePanelView.prototype.onSelectionCellClick.call(ctx, {}, ["A"], "A"))();
   expect(ctx.isSelectionValid).toBe(true);
   expect(Array.from(ctx.selectedRowIds)).toEqual(["A"]);
+});
+
+
+test.each([true, false])("missing selection field never restores validity (initially valid: %s)", async valid => {
+  const { ctx } = createContext();
+  enableIndividualSelection(ctx);
+  ctx.isSelectionValid = valid;
+  ctx.selectionMember = "MissingField";
+  await clickCheckbox(ctx, "A");
+  expect(ctx.isSelectionValid).toBe(false);
+  expect(ctx.setSelectedState).not.toHaveBeenCalled();
+});
+
+test.each(["regular", "dialog"])("%s action rechecks enablement after acquiring the lock", async handler => {
+  const { ctx, action, execute } = createContext();
+  ctx.selectedRowIds.add("A");
+  const loading = deferred();
+  ctx.rowStates.loadValues.mockReturnValue(loading.promise);
+  const selection = setAllSelectionStates(ctx, true);
+  const execution = handler === "regular"
+    ? actions.onActionClick(ctx)({}, action)
+    : onSelectionDialogActionButtonClick(ctx)({}, action);
+  action.isEnabled = false;
+  loading.resolve();
+  await Promise.all([selection, execution]);
+  expect(execute).not.toHaveBeenCalled();
+});
+
+test.each(["list", "scroll"])("Select All detects same-ID refresh in the same %s table", async kind => {
+  const { ctx, action, execute } = createContext();
+  const table = createRealTable(ctx, kind);
+  await table.setRecords([["A"], ["B"]]);
+  const loading = deferred();
+  ctx.rowStates.loadValues.mockReturnValue(loading.promise);
+  const selection = setAllSelectionStates(ctx, true);
+  const execution = actions.onActionClick(ctx)({}, action);
+  // Lazy loaders can replace the row container directly, bypassing DataTable.setRecords.
+  await table.rowsContainer.set([["A"], ["B"]], 0, undefined);
+  loading.resolve();
+  await Promise.all([selection, execution]);
+  expect(ctx.isSelectionValid).toBe(false);
+  expect(execute).not.toHaveBeenCalled();
+  expect([...ctx.selectedRowIds]).toEqual([]);
+});
+
+test("individual recovery clears partial checkbox changes before applying the new choice", async () => {
+  const { ctx } = createContext();
+  const error = new Error("second checkbox failed");
+  const setState = ctx.setSelectedState.getMockImplementation();
+  ctx.setSelectedState.mockImplementationOnce(setState).mockImplementationOnce(() => { throw error; });
+  await expect(setAllSelectionStates(ctx, true)).rejects.toThrow(error);
+  expect([...ctx.selectedRowIds]).toEqual(["A"]);
+  expect(ctx.isSelectionValid).toBe(false);
+  enableIndividualSelection(ctx);
+  await clickCheckbox(ctx, "B");
+  expect(ctx.isSelectionValid).toBe(true);
+  expect([...ctx.selectedRowIds]).toEqual(["B"]);
+});
+
+test("field-backed recovery flushes a reset before restoring validity", async () => {
+  const { ctx } = createContext();
+  enableIndividualSelection(ctx);
+  enableFieldSelection(ctx);
+  const flush = ctx.lifecycle.onFlushData;
+  ctx.lifecycle.onFlushData = function*() {
+    // Model a server accepting only the first row before the request fails.
+    ctx.dataTable.rows[0][1] = true;
+    throw new Error("partial flush");
+  };
+  await expect(setAllSelectionStates(ctx, true)).rejects.toThrow("partial flush");
+  expect(ctx.dataTable.rows[0][1]).toBe(true);
+  const statesDuringRecovery: boolean[] = [];
+  ctx.lifecycle.onFlushData = function*() {
+    statesDuringRecovery.push(ctx.isSelectionValid);
+    yield*flush();
+  };
+  await clickCheckbox(ctx, "B");
+  expect(statesDuringRecovery).toEqual([false, false]);
+  expect(ctx.dataTable.rows).toEqual([["A", false], ["B", true]]);
+  expect([...ctx.selectedRowIds]).toEqual(["B"]);
+  expect(ctx.isSelectionValid).toBe(true);
+});
+
+test("a failed reset keeps actions blocked and does not apply the new choice", async () => {
+  const { ctx, action, execute } = createContext();
+  enableIndividualSelection(ctx);
+  enableFieldSelection(ctx);
+  ctx.isSelectionValid = false;
+  ctx.dataTable.rows[0][1] = true;
+  ctx.lifecycle.onFlushData = function*() { throw new Error("reset failed"); };
+  await expect(clickCheckbox(ctx, "B")).rejects.toThrow("reset failed");
+  await actions.onActionClick(ctx)({}, action);
+  expect(ctx.isSelectionValid).toBe(false);
+  expect(execute).not.toHaveBeenCalled();
+});
+
+test("a reset denied by a rule cannot restore selection validity", async () => {
+  const { ctx } = createContext();
+  enableIndividualSelection(ctx);
+  enableFieldSelection(ctx);
+  ctx.isSelectionValid = false;
+  const flush = ctx.lifecycle.onFlushData;
+  ctx.lifecycle.onFlushData = function*() {
+    yield*flush();
+    ctx.dataTable.rows[0][1] = true;
+  };
+  await clickCheckbox(ctx, "B");
+  expect(ctx.isSelectionValid).toBe(false);
+  expect(ctx.setSelectedState).not.toHaveBeenCalled();
+});
+
+
+test.each(["list", "scroll"])("same-ID row substitution invalidates pending Select All in a %s table", async kind => {
+  const { ctx } = createContext();
+  const table = createRealTable(ctx, kind);
+  await table.setRecords([["A", 1], ["B", 1]]);
+  const loading = deferred();
+  ctx.rowStates.loadValues.mockReturnValue(loading.promise);
+  const selection = setAllSelectionStates(ctx, true);
+  table.substituteRecords([["A", 2], ["B", 2]]);
+  loading.resolve();
+  await selection;
+  expect(ctx.isSelectionValid).toBe(false);
+  expect([...ctx.selectedRowIds]).toEqual([]);
+});
+
+test("successful Select All recovery clears selections outside the refreshed rows", async () => {
+  const { ctx } = createContext();
+  ctx.isSelectionValid = false;
+  ctx.selectedRowIds.add("old-partial-row");
+  await setAllSelectionStates(ctx, true);
+  expect([...ctx.selectedRowIds]).toEqual(["A", "B"]);
+  expect(ctx.isSelectionValid).toBe(true);
 });
