@@ -17,6 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { crs_fieldBlur_ActionClick } from "model/actions/actionSync";
 import { flow } from "mobx";
 import { IAction, IActionMode } from "model/entities/types/IAction";
 import { getEntity } from "model/selectors/DataView/getEntity";
@@ -36,24 +37,30 @@ export function onSelectionDialogActionButtonClick(ctx: any) {
       try {
         isRunning = true;
 
-        // TODO: Wait for other async operations to finish successfully
-
-        const lifecycle = getFormScreenLifecycle(ctx);
-        const gridId = getGridId(ctx);
-        const entity = getEntity(ctx);
-        const rowId = getSelectedRowId(ctx);
-        const dataView = getDataView(ctx);
-        if (rowId) {
-          yield*lifecycle.onFlushData();
-          const selectedItems: string[] = action.mode === IActionMode.MultipleCheckboxes
-            ? Array.from(dataView.selectedRowIds)
-            : [rowId];
-          yield*lifecycle.onExecuteAction(
-            gridId,
-            entity,
-            action,
-            selectedItems
-          );
+        yield*crs_fieldBlur_ActionClick.enterGenerator();
+        try {
+          const lifecycle = getFormScreenLifecycle(ctx);
+          const gridId = getGridId(ctx);
+          const entity = getEntity(ctx);
+          const rowId = getSelectedRowId(ctx);
+          const dataView = getDataView(ctx);
+          if (action.mode === IActionMode.MultipleCheckboxes && dataView.isSelectionValid === false) {
+            return;
+          }
+          if (rowId) {
+            yield*lifecycle.onFlushData();
+            const selectedItems: string[] = action.mode === IActionMode.MultipleCheckboxes
+              ? Array.from(dataView.selectedRowIds)
+              : [rowId];
+            yield*lifecycle.onExecuteAction(
+              gridId,
+              entity,
+              action,
+              selectedItems
+            );
+          }
+        } finally {
+          crs_fieldBlur_ActionClick.leave();
         }
       } finally {
         isRunning = false;

@@ -41,7 +41,7 @@ export class SelectionCheckBoxHeader extends React.Component<React.PropsWithChil
   handleCheckAllClick(event: any) {
     this.props.dataView.selectAllCheckboxChecked = 
       !this.props.dataView.selectAllCheckboxChecked;
-    setAllSelectionStates(
+    return setAllSelectionStates(
       this.props.dataView, 
       this.props.dataView.selectAllCheckboxChecked
     );

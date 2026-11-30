@@ -34,7 +34,10 @@ export default {
     return flow(function*onActionClick(event: any, action: IAction, beforeHandleError?: () => void) {
       try {
         yield*crs_fieldBlur_ActionClick.runGenerator(function*() {
-          if (!action.isEnabled) {
+          if (
+            !action.isEnabled
+            || (action.mode === IActionMode.MultipleCheckboxes && getDataView(ctx).isSelectionValid === false)
+          ) {
             return;
           }
           getDataView(ctx).formFocusManager.stopAutoFocus();

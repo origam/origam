@@ -17,6 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { crs_fieldBlur_ActionClick } from "model/actions/actionSync";
 import { action, computed, flow, observable, makeObservable } from "mobx";
 import { onFieldChangeG } from "model/actions-ui/DataView/TableView/onFieldChange";
 import { getSelectedRowIndex } from "model/selectors/DataView/getSelectedRowIndex";
@@ -316,7 +317,26 @@ export class TablePanelView implements ITablePanelView {
     }, 0)
   }
 
-  *onSelectionCellClick(event: any, row: any[], rowId: any) {
+  *onSelectionCellClick(event: any, row: any[], rowId: any): Generator<any, any, any> {
+    const self = this;
+    return yield*crs_fieldBlur_ActionClick.runGenerator(function*() {
+      const dataView = getDataView(self);
+      try {
+        const currentRow = getDataTable(self).getRowById(rowId);
+        if (!currentRow) {
+          dataView.isSelectionValid = false;
+          return;
+        }
+        yield*self.applySelectionCellClick(event, currentRow, rowId);
+        dataView.isSelectionValid = true;
+      } catch (error) {
+        dataView.isSelectionValid = false;
+        throw error;
+      }
+    });
+  }
+
+  private *applySelectionCellClick(event: any, row: any[], rowId: any) {
     const dataTable = getDataTable(this);
     const rowsToSelect: {id: any, row: any[]}[] = [];
     if(this.isMultiSelectEnabled && event.shiftKey && this.lastSelectedRowId !== undefined) {

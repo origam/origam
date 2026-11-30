@@ -17,6 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { crs_fieldBlur_ActionClick } from "model/actions/actionSync";
 import { flow } from "mobx";
 import { getDataTable } from "model/selectors/DataView/getDataTable";
 import { getSelectionMember } from "model/selectors/DataView/getSelectionMember";
@@ -28,40 +29,56 @@ import { getRowStates } from "model/selectors/RowState/getRowStates";
 import { getDataView } from "model/selectors/DataView/getDataView";
 
 export function setAllSelectionStates(ctx: any, selectionState: boolean) {
-  flow(function*() {
+  const dataView = getDataView(ctx);
+  const dataTable = getDataTable(ctx);
+  const rowIds = dataTable.rows.map(row => dataTable.getRowId(row));
+  return flow(function*() {
     try {
-      yield updateRowStates(ctx);
-      const dataTable = getDataTable(ctx);
-      const selectionMember = getSelectionMember(ctx);
-      if (!!selectionMember) {
-        for (let row of dataTable.rows) {
-          const dsField = getDataSourceFieldByName(ctx, selectionMember);
-          if (dsField) {
-            dataTable.setDirtyValue(row, selectionMember, selectionState);
+      yield*crs_fieldBlur_ActionClick.runGenerator(function*() {
+        yield getRowStates(ctx).loadValues(rowIds);
+        // A refresh or filter may replace the rows while their states are loading.
+        if (
+          getDataTable(ctx) !== dataTable
+          || dataTable.rows.length !== rowIds.length
+          || dataTable.rows.some((row, index) => dataTable.getRowId(row) !== rowIds[index])
+        ) {
+          dataView.isSelectionValid = false;
+          return;
+        }
+        const selectionMember = getSelectionMember(ctx);
+        if (selectionMember) {
+          const dataSourceField = getDataSourceFieldByName(ctx, selectionMember);
+          if (!dataSourceField) {
+            dataView.isSelectionValid = false;
+            return;
+          }
+          for (const rowId of rowIds) {
+            dataTable.setDirtyValue(dataTable.getRowById(rowId)!, selectionMember, selectionState);
+          }
+          yield*getFormScreenLifecycle(ctx).onFlushData();
+          for (const rowId of rowIds) {
+            const row = dataTable.getRowById(rowId);
+            if (row) {
+              const newSelectionState = dataTable.getCellValueByDataSourceField(row, dataSourceField);
+              yield*setSelectedStateRowId(ctx)(rowId, newSelectionState);
+            }
+          }
+        } else {
+          for (const rowId of rowIds) {
+            yield*setSelectedStateRowId(ctx)(rowId, selectionState);
           }
         }
-        yield*getFormScreenLifecycle(ctx).onFlushData();
-        for (let row of dataTable.rows) {
-          const dataSourceField = getDataSourceFieldByName(ctx, selectionMember)!;
-          const newSelectionState = dataTable.getCellValueByDataSourceField(row, dataSourceField);
-          const rowId = dataTable.getRowId(row);
-          yield*setSelectedStateRowId(ctx)(rowId, newSelectionState);
-        }
-      } else {
-        for (let row of dataTable.rows) {
-          const rowId = dataTable.getRowId(row);
-          yield*setSelectedStateRowId(ctx)(rowId, selectionState);
-        }
-      }
+        dataView.isSelectionValid = true;
+      });
     } catch (e) {
+      dataView.isSelectionValid = false;
       yield*handleError(ctx)(e);
       throw e;
+    } finally {
+      dataView.selectAllCheckboxChecked = dataView.dataTable.rows.length > 0
+        && dataView.dataTable.rows.every(row =>
+          dataView.isSelected(dataView.dataTable.getRowId(row))
+        );
     }
   })();
-}
-
-async function updateRowStates(ctx: any) {
-  const dataView = getDataView(ctx);
-  const rowIds = dataView.dataTable.rows.map(row => dataView.dataTable.getRowId(row));
-  await getRowStates(ctx).loadValues(rowIds);
 }
