@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { crs_fieldBlur_ActionClick } from "model/actions/actionSync";
+import { uiActionCriticalSection } from "model/actions/actionSync";
 import { flow } from "mobx";
 import { getDataTable } from "model/selectors/DataView/getDataTable";
 import { getSelectionMember } from "model/selectors/DataView/getSelectionMember";
@@ -35,7 +35,7 @@ export function setAllSelectionStates(ctx: any, selectionState: boolean) {
   const rowIds = dataTable.rows.map(row => dataTable.getRowId(row));
   return flow(function*() {
     try {
-      yield*crs_fieldBlur_ActionClick.runGenerator(function*() {
+      yield*uiActionCriticalSection.runGenerator(function*() {
         yield getRowStates(ctx).loadValues(rowIds);
         // A refresh or filter may replace the rows while their states are loading.
         if (

@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { crs_fieldBlur_ActionClick } from "model/actions/actionSync";
+import { uiActionCriticalSection } from "model/actions/actionSync";
 import { flow } from "mobx";
 import { IAction, IActionMode } from "model/entities/types/IAction";
 import { getEntity } from "model/selectors/DataView/getEntity";
@@ -37,7 +37,7 @@ export function onSelectionDialogActionButtonClick(ctx: any) {
       try {
         isRunning = true;
 
-        yield*crs_fieldBlur_ActionClick.enterGenerator();
+        yield*uiActionCriticalSection.enterGenerator();
         try {
           const lifecycle = getFormScreenLifecycle(ctx);
           const gridId = getGridId(ctx);
@@ -63,7 +63,7 @@ export function onSelectionDialogActionButtonClick(ctx: any) {
             );
           }
         } finally {
-          crs_fieldBlur_ActionClick.leave();
+          uiActionCriticalSection.leave();
         }
       } finally {
         isRunning = false;

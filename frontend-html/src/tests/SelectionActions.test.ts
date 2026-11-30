@@ -24,7 +24,7 @@ import { setAllSelectionStates } from "model/actions-tree/setAllSelectionStates"
 import actions from "model/actions-ui-tree/actions";
 import { onSelectionDialogActionButtonClick } from "model/actions-ui/SelectionDialog/onSelectionDialogActionButtonClick";
 import { IActionMode } from "model/entities/types/IAction";
-import { crs_fieldBlur_ActionClick } from "model/actions/actionSync";
+import { uiActionCriticalSection } from "model/actions/actionSync";
 import { DataTable } from "model/entities/DataTable";
 import { ScrollRowContainer } from "model/entities/ScrollRowContainer";
 import { ListRowContainer } from "model/entities/ListRowContainer";
@@ -161,7 +161,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  expect(crs_fieldBlur_ActionClick.tokensIn).toBe(0);
+  expect(uiActionCriticalSection.tokensIn).toBe(0);
 });
 
 test("workflow waits for Select All before taking a selection snapshot", async () => {

@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { crs_fieldBlur_ActionClick } from "model/actions/actionSync";
+import { uiActionCriticalSection } from "model/actions/actionSync";
 import { action, computed, flow, observable, makeObservable } from "mobx";
 import { onFieldChangeG } from "model/actions-ui/DataView/TableView/onFieldChange";
 import { getSelectedRowIndex } from "model/selectors/DataView/getSelectedRowIndex";
@@ -324,7 +324,7 @@ export class TablePanelView implements ITablePanelView {
 
   *onSelectionCellClick(event: any, row: any[], rowId: any): Generator<any, any, any> {
     const self = this;
-    return yield*crs_fieldBlur_ActionClick.runGenerator(function*() {
+    return yield*uiActionCriticalSection.runGenerator(function*() {
       const dataView = getDataView(self);
       try {
         if (!(yield*resetInvalidSelection(self))) return;
