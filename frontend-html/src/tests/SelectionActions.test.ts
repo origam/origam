@@ -19,6 +19,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 
 import { flow } from "mobx";
+import { askYesNoQuestion } from "gui/Components/Dialog/DialogUtils";
 import { setAllSelectionStates } from "model/actions-tree/setAllSelectionStates";
 import actions from "model/actions-ui-tree/actions";
 import { onSelectionDialogActionButtonClick } from "model/actions-ui/SelectionDialog/onSelectionDialogActionButtonClick";
@@ -29,6 +30,8 @@ import { ScrollRowContainer } from "model/entities/ScrollRowContainer";
 import { ListRowContainer } from "model/entities/ListRowContainer";
 import { TablePanelView } from "model/entities/TablePanelView/TablePanelView";
 
+jest.mock("gui/Components/Dialog/DialogUtils", () => ({ askYesNoQuestion: jest.fn() }));
+jest.mock("model/selectors/getOpenedScreen", () => ({ getOpenedScreen: () => ({ tabTitle: "Screen" }) }));
 jest.mock("uuid", () => ({ v4: () => "test-id" }));
 jest.mock("xmlInterpreters/screenXml", () => ({}));
 jest.mock("model/selectors/DataView/getDataView", () => ({ getDataView: (ctx: any) => ctx.selectedRowIds ? ctx : ctx.parent }));
@@ -152,6 +155,10 @@ function createRealTable(ctx: any, kind: string) {
   }
   return table;
 }
+
+beforeEach(() => {
+  jest.mocked(askYesNoQuestion).mockReset().mockResolvedValue(false);
+});
 
 afterEach(() => {
   expect(crs_fieldBlur_ActionClick.tokensIn).toBe(0);
@@ -524,4 +531,107 @@ test("Select All recovery also resets the range-selection anchor", async () => {
   await setAllSelectionStates(ctx, true);
   expect(ctx.tablePanelView.lastSelectedRowId).toBeUndefined();
   expect(ctx.tablePanelView.selectionTargetState).toBe(true);
+});
+
+
+async function prepareMissingRecovery() {
+  const { ctx, action, execute } = createContext();
+  enableFieldSelection(ctx);
+  enableIndividualSelection(ctx);
+  const table = createRealTable(ctx, "list");
+  await table.setRecords([["A", false], ["B", false], ["C", false], ["D", true]]);
+  const missingRow = table.getRowById("A")!;
+  table.setDirtyValue(missingRow, "Selected", true);
+  table.setDirtyValue(missingRow, "Other", "pending edit");
+  table.setFormDirtyValue(missingRow, "Other", "pending form edit");
+  table.setDirtyValue(table.getRowById("B")!, "Selected", true);
+  table.setDirtyValue(table.getRowById("D")!, "Other", "unrelated edit");
+  ctx.selectionRecoveryRowIds.add("A");
+  ctx.selectionRecoveryRowIds.add("B");
+  ctx.selectedRowIds.add("A");
+  ctx.selectedRowIds.add("D");
+  ctx.isSelectionValid = false;
+  // Simulate unloading/deletion without removing the pending edits stored by ID.
+  await table.rowsContainer.set([["B", false], ["C", false], ["D", true]], 0, undefined);
+  (table.rowsContainer as ListRowContainer).sortedIds = ["C"];
+  return { ctx, action, execute, table };
+}
+
+test("missing-record recovery preserves edits on cancel and recovers after explicit discard", async () => {
+  const { ctx, action, execute, table } = await prepareMissingRecovery();
+  const missingEdits = table.additionalRowData.get("A")!;
+  await clickCheckbox(ctx, "C");
+  await actions.onActionClick(ctx)({}, action);
+  expect(askYesNoQuestion).toHaveBeenCalledTimes(1);
+  expect(jest.mocked(askYesNoQuestion).mock.calls[0][2]).toContain("Discard all pending local edits");
+  expect(table.additionalRowData.get("A")).toBe(missingEdits);
+  expect(missingEdits.dirtyValues.get("Other")).toBe("pending edit");
+  expect(missingEdits.dirtyFormValues.get("Other")).toBe("pending form edit");
+  expect(table.getDirtyValues(table.getRowById("B")!).get("Selected")).toBe(true);
+  expect([...ctx.selectionRecoveryRowIds]).toEqual(["A", "B"]);
+  expect([...ctx.selectedRowIds]).toEqual(["A", "D"]);
+  expect(ctx.isSelectionValid).toBe(false);
+  expect(execute).not.toHaveBeenCalled();
+
+  jest.mocked(askYesNoQuestion).mockResolvedValue(true);
+  await clickCheckbox(ctx, "C");
+  expect(askYesNoQuestion).toHaveBeenCalledTimes(2);
+  expect(table.additionalRowData.has("A")).toBe(false);
+  expect(table.getRowById("B")![1]).toBe(false);
+  expect(table.getRowById("C")![1]).toBe(true);
+  expect(table.getDirtyValues(table.getRowById("D")!).get("Other")).toBe("unrelated edit");
+  expect(ctx.selectionRecoveryRowIds.size).toBe(0);
+  expect([...ctx.selectedRowIds]).toEqual(["D", "C"]);
+  expect(ctx.isSelectionValid).toBe(true);
+  await actions.onActionClick(ctx)({}, action);
+  expect(execute).toHaveBeenCalledWith("grid", "Record", action, ["D", "C"]);
+});
+
+test("confirmed recovery also releases a deleted record without cached local edits", async () => {
+  const { ctx, table } = await prepareMissingRecovery();
+  table.additionalRowData.delete("A");
+  jest.mocked(askYesNoQuestion).mockResolvedValue(true);
+  await clickCheckbox(ctx, "C");
+  expect(ctx.selectionRecoveryRowIds.size).toBe(0);
+  expect(ctx.selectedRowIds.has("A")).toBe(false);
+  expect(ctx.isSelectionValid).toBe(true);
+});
+
+test("a row reloaded while the discard question is open is recovered normally", async () => {
+  const { ctx, table } = await prepareMissingRecovery();
+  const missingEdits = table.additionalRowData.get("A")!;
+  let answer!: (value: boolean) => void;
+  jest.mocked(askYesNoQuestion).mockReturnValue(new Promise(resolve => { answer = resolve; }));
+  const recovery = clickCheckbox(ctx, "C");
+  expect(askYesNoQuestion).toHaveBeenCalledTimes(1);
+  await table.rowsContainer.set([["A", true], ["B", false], ["C", false], ["D", true]], 0, undefined);
+  (table.rowsContainer as ListRowContainer).sortedIds = ["C"];
+  const batches: string[][] = [];
+  const flush = ctx.lifecycle.onFlushData;
+  ctx.lifecycle.onFlushData = function*() {
+    batches.push(table.getDirtyValueRows().map(row => table.getRowId(row)));
+    yield*flush();
+  };
+  answer(true);
+  await recovery;
+  expect(batches[0]).toEqual(["A", "B"]);
+  expect(table.additionalRowData.get("A")).toBe(missingEdits);
+  expect(table.getRowById("A")![1]).toBe(false);
+  expect(ctx.isSelectionValid).toBe(true);
+});
+
+test("discard confirmation cannot clear edits from a replaced table", async () => {
+  const { ctx, table } = await prepareMissingRecovery();
+  const missingEdits = table.additionalRowData.get("A")!;
+  let answer!: (value: boolean) => void;
+  jest.mocked(askYesNoQuestion).mockReturnValue(new Promise(resolve => { answer = resolve; }));
+  const recovery = clickCheckbox(ctx, "C");
+  const replacement = createRealTable(ctx, "list");
+  await replacement.setRecords([["C", false]]);
+  answer(true);
+  await recovery;
+  expect(table.additionalRowData.get("A")).toBe(missingEdits);
+  expect(missingEdits.dirtyValues.get("Other")).toBe("pending edit");
+  expect([...ctx.selectionRecoveryRowIds]).toEqual(["A", "B"]);
+  expect(ctx.isSelectionValid).toBe(false);
 });
