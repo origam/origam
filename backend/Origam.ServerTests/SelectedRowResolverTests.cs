@@ -48,8 +48,8 @@ public class SelectedRowResolverTests
     [Test]
     public void PreservesSelectionOrderAcrossCachedAndDatabaseRows()
     {
-        var cached = CreateTable(2);
-        var loaded = CreateTable(3, 1, 99);
+        using var cached = CreateTable(2);
+        using var loaded = CreateTable(3, 1, 99);
         var result = SelectedRowResolver.Resolve(
             cached,
             new[] { "1", "2", "3" },
@@ -73,7 +73,7 @@ public class SelectedRowResolverTests
     [Test]
     public void HydratesCachedRowsBeforeReturningThem()
     {
-        var cached = CreateTable(1, 2);
+        using var cached = CreateTable(1, 2);
         var result = SelectedRowResolver.Resolve(
             cached,
             new[] { 2, 1 },
@@ -91,8 +91,8 @@ public class SelectedRowResolverTests
     [Test]
     public void MissingSelectedRowAbortsInsteadOfReturningPartialSelection()
     {
-        var cached = CreateTable(1);
-        var loaded = CreateTable(99);
+        using var cached = CreateTable(1);
+        using var loaded = CreateTable(99);
         Assert.Throws<InvalidOperationException>(() =>
             SelectedRowResolver.Resolve(
                 cached,
@@ -107,7 +107,7 @@ public class SelectedRowResolverTests
     [Test]
     public void LookupFailureIsNotSilentlyReplacedWithDatabaseData()
     {
-        var cached = CreateTable(1);
+        using var cached = CreateTable(1);
         Assert.Throws<DataException>(() =>
             SelectedRowResolver.Resolve(
                 cached,
@@ -125,7 +125,7 @@ public class SelectedRowResolverTests
     [Test]
     public void DuplicateIdsAreProcessedOnce()
     {
-        var cached = CreateTable(1);
+        using var cached = CreateTable(1);
         var result = SelectedRowResolver.Resolve(
             cached,
             new object[] { "1", 1 },
@@ -139,9 +139,10 @@ public class SelectedRowResolverTests
     [Test]
     public void NullIdAbortsSelection()
     {
+        using var table = CreateTable();
         Assert.Throws<InvalidOperationException>(() =>
             SelectedRowResolver.Resolve(
-                CreateTable(),
+                table,
                 new object[] { null },
                 _ => throw new AssertionException("Unexpected data access."),
                 _ => throw new AssertionException("Unexpected data access."),
@@ -153,8 +154,9 @@ public class SelectedRowResolverTests
     [Test]
     public void EmptySelectionDoesNotRequireAKeyOrLoadData()
     {
+        using var table = new DataTable();
         var result = SelectedRowResolver.Resolve(
-            new DataTable(),
+            table,
             Array.Empty<object>(),
             _ => throw new AssertionException("Unexpected data access."),
             _ => throw new AssertionException("Unexpected data access."),
