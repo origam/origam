@@ -23,7 +23,7 @@ import { getDataTable } from "model/selectors/DataView/getDataTable";
 import { getSelectionMember } from "model/selectors/DataView/getSelectionMember";
 import { getDataSourceFieldByName } from "model/selectors/DataSources/getDataSourceFieldByName";
 import { getFormScreenLifecycle } from "model/selectors/FormScreen/getFormScreenLifecycle";
-import { resetInvalidSelection, setSelectedStateRowId } from "model/actions-tree/selectionCheckboxes";
+import { resetInvalidSelection, setSelectedStateRowId, updateSelectionHeader } from "model/actions-tree/selectionCheckboxes";
 import { handleError } from "model/actions/handleError";
 import { getRowStates } from "model/selectors/RowState/getRowStates";
 import { getDataView } from "model/selectors/DataView/getDataView";
@@ -63,6 +63,7 @@ export function setAllSelectionStates(ctx: any, selectionState: boolean) {
             return;
           }
           for (const rowId of rowIds) {
+            dataView.selectionRecoveryRowIds.add(rowId);
             dataTable.setDirtyValue(dataTable.getRowById(rowId)!, selectionMember, selectionState);
           }
           yield*getFormScreenLifecycle(ctx).onFlushData();
@@ -82,16 +83,14 @@ export function setAllSelectionStates(ctx: any, selectionState: boolean) {
           }
         }
         dataView.isSelectionValid = true;
+        dataView.selectionRecoveryRowIds.clear();
       });
     } catch (e) {
       dataView.isSelectionValid = false;
       yield*handleError(ctx)(e);
       throw e;
     } finally {
-      dataView.selectAllCheckboxChecked = dataView.dataTable.rows.length > 0
-        && dataView.dataTable.rows.every(row =>
-          dataView.isSelected(dataView.dataTable.getRowId(row))
-        );
+      updateSelectionHeader(ctx);
     }
   })();
 }

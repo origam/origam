@@ -56,7 +56,7 @@ import { getOpenedScreen } from "model/selectors/getOpenedScreen";
 import { getSelectionMember } from "model/selectors/DataView/getSelectionMember";
 import { getDataSourceFieldByName } from "model/selectors/DataSources/getDataSourceFieldByName";
 import { getFormScreenLifecycle } from "model/selectors/FormScreen/getFormScreenLifecycle";
-import { hasSelectedRowId, resetInvalidSelection, setSelectedStateRowId } from "model/actions-tree/selectionCheckboxes";
+import { hasSelectedRowId, resetInvalidSelection, setSelectedStateRowId, updateSelectionHeader } from "model/actions-tree/selectionCheckboxes";
 import { isLazyLoading } from "model/selectors/isLazyLoading";
 
 export class TablePanelView implements ITablePanelView {
@@ -317,6 +317,11 @@ export class TablePanelView implements ITablePanelView {
     }, 0)
   }
 
+  resetSelectionRange() {
+    this.lastSelectedRowId = undefined;
+    this.selectionTargetState = true;
+  }
+
   *onSelectionCellClick(event: any, row: any[], rowId: any): Generator<any, any, any> {
     const self = this;
     return yield*crs_fieldBlur_ActionClick.runGenerator(function*() {
@@ -329,9 +334,12 @@ export class TablePanelView implements ITablePanelView {
           return;
         }
         dataView.isSelectionValid = yield*self.applySelectionCellClick(event, currentRow, rowId);
+        if (dataView.isSelectionValid) dataView.selectionRecoveryRowIds.clear();
       } catch (error) {
         dataView.isSelectionValid = false;
         throw error;
+      } finally {
+        updateSelectionHeader(self);
       }
     });
   }
@@ -376,6 +384,7 @@ export class TablePanelView implements ITablePanelView {
       const dataSourceField = getDataSourceFieldByName(this, selectionMember);
       if (!dataSourceField) return false;
       for (let rowToSelect of rowsToSelect) {
+        getDataView(this).selectionRecoveryRowIds.add(rowToSelect.id);
         dataTable.setDirtyValue(rowToSelect.row, selectionMember, newSelectionState);
       }
       yield*getFormScreenLifecycle(this).onFlushData();

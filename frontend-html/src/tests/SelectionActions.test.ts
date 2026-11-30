@@ -61,6 +61,12 @@ function createContext() {
   const dirtyValues = new Map<string, Map<string, any>>();
   const ctx: any = {
     selectedRowIds,
+    selectionRecoveryRowIds: new Set<string>(),
+    tablePanelView: {
+      lastSelectedRowId: undefined,
+      selectionTargetState: true,
+      resetSelectionRange: TablePanelView.prototype.resetSelectionRange,
+    },
     isSelectionValid: true,
     selectAllCheckboxChecked: false,
     isSelected: (id: string) => ctx.selectionMember
@@ -78,7 +84,7 @@ function createContext() {
     lifecycle: {
       *onExecuteAction(...args: any[]) { execute(...args); },
       *onFlushData() {
-        for (const row of ctx.dataTable.allRows) {
+        for (const row of ctx.dataTable.getDirtyValueRows()) {
           const dirty = ctx.dataTable.getDirtyValues(row);
           if (dirty.has(ctx.selectionMember)) row[1] = dirty.get(ctx.selectionMember);
           dirty.clear();
@@ -95,19 +101,24 @@ function createContext() {
       }),
       deleteAdditionalCellData(row: string[], field: string) { dirtyValues.get(row[0])?.delete(field); },
       getDirtyValues(row: string[]) { return dirtyValues.get(row[0]) ?? new Map(); },
+      hasRowDirtyValues(row: string[]) { return this.getDirtyValues(row).size > 0; },
+      getDirtyValueRows: DataTable.prototype.getDirtyValueRows,
       getCellValueByDataSourceField(row: any[], field: any) {
         const dirty = dirtyValues.get(row[0]);
         return dirty?.has(field.name) ? dirty.get(field.name) : row[field.index];
       },
       getRowId: (row: string[]) => row[0],
-      getRowById(id: string) { return this.rows.find((row: string[]) => row[0] === id); },
+      getRowById(id: string) { return this.allRows.find((row: string[]) => row[0] === id); },
     },
   };
+  ctx.dataTable.parent = ctx;
   const action: any = { isEnabled: true, mode: IActionMode.MultipleCheckboxes };
   return { ctx, action, execute };
 }
 
 function enableIndividualSelection(ctx: any) {
+  ctx.tablePanelView = ctx;
+  ctx.resetSelectionRange = TablePanelView.prototype.resetSelectionRange;
   ctx.applySelectionCellClick = (TablePanelView.prototype as any).applySelectionCellClick;
   ctx.isMultiSelectEnabled = true;
   ctx.getIsRowSelected = TablePanelView.prototype.getIsRowSelected;
@@ -359,6 +370,7 @@ test("a failed reset keeps actions blocked and does not apply the new choice", a
   enableIndividualSelection(ctx);
   enableFieldSelection(ctx);
   ctx.isSelectionValid = false;
+  ctx.selectionRecoveryRowIds.add("A");
   ctx.dataTable.rows[0][1] = true;
   ctx.lifecycle.onFlushData = function*() { throw new Error("reset failed"); };
   await expect(clickCheckbox(ctx, "B")).rejects.toThrow("reset failed");
@@ -372,6 +384,7 @@ test("a reset denied by a rule cannot restore selection validity", async () => {
   enableIndividualSelection(ctx);
   enableFieldSelection(ctx);
   ctx.isSelectionValid = false;
+  ctx.selectionRecoveryRowIds.add("A");
   const flush = ctx.lifecycle.onFlushData;
   ctx.lifecycle.onFlushData = function*() {
     yield*flush();
@@ -397,11 +410,118 @@ test.each(["list", "scroll"])("same-ID row substitution invalidates pending Sele
   expect([...ctx.selectedRowIds]).toEqual([]);
 });
 
-test("successful Select All recovery clears selections outside the refreshed rows", async () => {
+test("successful Select All recovery clears only tracked selections outside the refreshed rows", async () => {
   const { ctx } = createContext();
   ctx.isSelectionValid = false;
   ctx.selectedRowIds.add("old-partial-row");
+  ctx.selectedRowIds.add("unaffected-row");
+  ctx.selectionRecoveryRowIds.add("old-partial-row");
   await setAllSelectionStates(ctx, true);
-  expect([...ctx.selectedRowIds]).toEqual(["A", "B"]);
+  expect([...ctx.selectedRowIds]).toEqual(["unaffected-row", "A", "B"]);
   expect(ctx.isSelectionValid).toBe(true);
+});
+
+
+test("recovery preserves selections unrelated to the failed operation", async () => {
+  const { ctx } = createContext();
+  const error = new Error("second checkbox failed");
+  ctx.selectedRowIds.add("unrelated-hidden-row");
+  const setState = ctx.setSelectedState.getMockImplementation();
+  ctx.setSelectedState.mockImplementationOnce(setState).mockImplementationOnce(() => { throw error; });
+  await expect(setAllSelectionStates(ctx, true)).rejects.toThrow(error);
+  expect([...ctx.selectionRecoveryRowIds]).toEqual(["A", "B"]);
+  enableIndividualSelection(ctx);
+  await clickCheckbox(ctx, "B");
+  expect([...ctx.selectedRowIds]).toEqual(["unrelated-hidden-row", "B"]);
+  expect(ctx.isSelectionValid).toBe(true);
+  expect(ctx.selectionRecoveryRowIds.size).toBe(0);
+});
+
+test("field recovery flushes affected hidden rows and leaves unrelated rows alone", async () => {
+  const { ctx } = createContext();
+  enableFieldSelection(ctx);
+  enableIndividualSelection(ctx);
+  const table = createRealTable(ctx, "list");
+  await table.setRecords([["A", false], ["B", false], ["C", true], ["D", true]]);
+  const container = table.rowsContainer as ListRowContainer;
+  container.sortedIds = ["A", "B"];
+  ctx.selectedRowIds.add("C");
+  ctx.selectedRowIds.add("D");
+  const flush = ctx.lifecycle.onFlushData;
+  ctx.lifecycle.onFlushData = function*() {
+    table.getRowById("A")![1] = true;
+    throw new Error("partial flush");
+  };
+  await expect(setAllSelectionStates(ctx, true)).rejects.toThrow("partial flush");
+  // A is now filtered out; C and D were never part of the failed operation.
+  container.sortedIds = ["B", "C"];
+  table.setDirtyValue(table.getRowById("D")!, "Other", "unrelated edit");
+  const batches: string[][] = [];
+  ctx.lifecycle.onFlushData = function*() {
+    batches.push(table.getDirtyValueRows().map(row => table.getRowId(row)));
+    yield*flush();
+  };
+  await clickCheckbox(ctx, "B");
+  expect(batches).toEqual([["B", "A"], ["B"]]);
+  expect(table.allRows).toEqual([["A", false], ["B", true], ["C", true], ["D", true]]);
+  expect(table.getDirtyValues(table.getRowById("D")!).get("Other")).toBe("unrelated edit");
+  expect([...ctx.selectedRowIds]).toEqual(["C", "D", "B"]);
+  expect(ctx.isSelectionValid).toBe(true);
+  expect(ctx.selectionRecoveryRowIds.size).toBe(0);
+});
+
+test("header cleanup cannot mask the original failure when checkbox state throws", async () => {
+  const { ctx } = createContext();
+  const original = new Error("original row-state failure");
+  ctx.selectionMember = "MissingField";
+  ctx.selectAllCheckboxChecked = true;
+  ctx.isSelected = () => { throw new Error("missing selection field"); };
+  ctx.rowStates.loadValues.mockRejectedValue(original);
+  await expect(setAllSelectionStates(ctx, true)).rejects.toBe(original);
+  expect(ctx.isSelectionValid).toBe(false);
+  expect(ctx.selectAllCheckboxChecked).toBe(false);
+});
+
+test("missing selection field does not make Select All cleanup throw", async () => {
+  const { ctx } = createContext();
+  ctx.selectionMember = "MissingField";
+  ctx.isSelected = () => { throw new Error("missing selection field"); };
+  await expect(setAllSelectionStates(ctx, true)).resolves.toBeUndefined();
+  expect(ctx.isSelectionValid).toBe(false);
+  expect(ctx.selectAllCheckboxChecked).toBe(false);
+});
+
+test("header read failures keep the selection invalid without escaping cleanup", async () => {
+  const { ctx } = createContext();
+  ctx.isSelected = () => { throw new Error("checkbox state unavailable"); };
+  await expect(setAllSelectionStates(ctx, true)).resolves.toBeUndefined();
+  expect(ctx.isSelectionValid).toBe(false);
+  expect(ctx.selectAllCheckboxChecked).toBe(false);
+});
+
+test("recovery resets the Shift anchor before applying a new checkbox choice", async () => {
+  const { ctx } = createContext();
+  enableIndividualSelection(ctx);
+  ctx.isSelectionValid = false;
+  ctx.lastSelectedRowId = "A";
+  ctx.selectionTargetState = false;
+  ctx.selectionRecoveryRowIds.add("A");
+  ctx.selectedRowIds.add("A");
+  ctx.dataTable.getExistingRowIdxById = (id: string) => ctx.dataTable.rows.findIndex((row: string[]) => row[0] === id);
+  ctx.dataTable.getRowByExistingIdx = (index: number) => ctx.dataTable.rows[index];
+  await flow(() => TablePanelView.prototype.onSelectionCellClick.call(ctx, { shiftKey: true }, ["B"], "B"))();
+  expect([...ctx.selectedRowIds]).toEqual(["B"]);
+  expect(ctx.lastSelectedRowId).toBe("B");
+  expect(ctx.selectionTargetState).toBe(true);
+  expect(ctx.isSelectionValid).toBe(true);
+});
+
+test("Select All recovery also resets the range-selection anchor", async () => {
+  const { ctx } = createContext();
+  ctx.isSelectionValid = false;
+  ctx.tablePanelView.lastSelectedRowId = "A";
+  ctx.tablePanelView.selectionTargetState = false;
+  await setAllSelectionStates(ctx, true);
+  expect(ctx.tablePanelView.lastSelectedRowId).toBeUndefined();
+  expect(ctx.tablePanelView.selectionTargetState).toBe(true);
 });

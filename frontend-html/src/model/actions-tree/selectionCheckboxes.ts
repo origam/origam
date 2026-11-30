@@ -22,6 +22,7 @@ import { getDataTable } from "model/selectors/DataView/getDataTable";
 import { getSelectionMember } from "model/selectors/DataView/getSelectionMember";
 import { getDataSourceFieldByName } from "model/selectors/DataSources/getDataSourceFieldByName";
 import { getFormScreenLifecycle } from "model/selectors/FormScreen/getFormScreenLifecycle";
+import { getTablePanelView } from "model/selectors/TablePanelView/getTablePanelView";
 
 export function hasSelectedRowId(ctx: any, id: string) {
   return getDataView(ctx).hasSelectedRowId(id);
@@ -29,39 +30,59 @@ export function hasSelectedRowId(ctx: any, id: string) {
 
 export function setSelectedStateRowId(ctx: any) {
   return function*toggleSelectedId(id: string, newState: boolean) {
-    getDataView(ctx).setSelectedState(id, newState);
+    const dataView = getDataView(ctx);
+    dataView.selectionRecoveryRowIds.add(id);
+    dataView.setSelectedState(id, newState);
   }
 }
 
 
-// Recovery starts with an explicitly empty selection, including field-backed checkboxes.
-// Keep validity false until the caller successfully applies the user's new choice.
+// Keep validity false until the failed operation's affected rows have been reset
+// and the caller successfully applies the user's new choice.
 export function* resetInvalidSelection(ctx: any): Generator<any, boolean, any> {
   const dataView = getDataView(ctx);
   if (dataView.isSelectionValid) return true;
 
+  getTablePanelView(ctx)?.resetSelectionRange();
   const dataTable = getDataTable(ctx);
+  const rowIds = Array.from(dataView.selectionRecoveryRowIds);
   const selectionMember = getSelectionMember(ctx);
-  if (selectionMember) {
+  if (selectionMember && rowIds.length > 0) {
     const field = getDataSourceFieldByName(ctx, selectionMember);
     if (!field) return false;
-    const rowIds = dataTable.allRows.map(row => dataTable.getRowId(row));
-    for (const row of dataTable.allRows) {
-      dataTable.deleteAdditionalCellData(row, selectionMember);
-      dataTable.setDirtyValue(row, selectionMember, false);
+    // Resolve hidden affected rows by ID, rather than resetting all loaded rows.
+    const rows = rowIds.map(id => dataTable.getRowById(id));
+    if (rows.some(row => !row)) return false;
+    for (const row of rows) {
+      dataTable.deleteAdditionalCellData(row!, selectionMember);
+      dataTable.setDirtyValue(row!, selectionMember, false);
     }
     yield*getFormScreenLifecycle(ctx).onFlushData();
-    if (getDataTable(ctx) !== dataTable
-      || dataTable.allRows.length !== rowIds.length
-      || dataTable.allRows.some((row, index) =>
-        dataTable.getRowId(row) !== rowIds[index]
-        || dataTable.getDirtyValues(row).has(selectionMember)
-        || dataTable.getCellValueByDataSourceField(row, field)
-      )) {
-      return false;
+    if (getDataTable(ctx) !== dataTable) return false;
+    for (const id of rowIds) {
+      const row = dataTable.getRowById(id);
+      if (!row || dataTable.getDirtyValues(row).has(selectionMember)
+        || dataTable.getCellValueByDataSourceField(row, field)) {
+        return false;
+      }
     }
   }
-  dataView.selectedRowIds.clear();
+  for (const id of rowIds) dataView.selectedRowIds.delete(id);
+  dataView.selectionRecoveryRowIds.clear();
   dataView.selectAllCheckboxChecked = false;
   return true;
+}
+
+// Cleanup must not replace the original failure with an error reading checkbox state.
+export function updateSelectionHeader(ctx: any): void {
+  const dataView = getDataView(ctx);
+  dataView.selectAllCheckboxChecked = false;
+  if (!dataView.isSelectionValid) return;
+  try {
+    const table = dataView.dataTable;
+    dataView.selectAllCheckboxChecked = table.rows.length > 0
+      && table.rows.every(row => dataView.isSelected(table.getRowId(row)));
+  } catch {
+    dataView.isSelectionValid = false;
+  }
 }
