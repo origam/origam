@@ -102,7 +102,8 @@ public class MetaModelUpgradeService : IMetaModelUpgradeService
                 throw new ArgumentOutOfRangeException(nameof(mode), mode, "Not implemented");
             }
         }
-        metaModelAnalyzer = new MetaModelAnalyzer(metaModelUpgrader);
+        var fileWriter = new DeferredFileWriter();
+        metaModelAnalyzer = new MetaModelAnalyzer(fileWriter, metaModelUpgrader);
         filesProcessed = 0;
         upgradedFileCount = 0;
         UpgradeStarted?.Invoke(null, EventArgs.Empty);
@@ -112,6 +113,7 @@ public class MetaModelUpgradeService : IMetaModelUpgradeService
             .Select(fileData => Upgrade(fileData, xmlFileData.Count))
             .Where(fileData => fileData.XmlDocument.FileElement.HasChildNodes)
             .ToList();
+        fileWriter.WritePendingChanges();
         UpgradeFinished?.Invoke(null, EventArgs.Empty);
 
         return canceled ? new List<XmlFileData>() : upgradedData;

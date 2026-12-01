@@ -45,6 +45,18 @@ function copyModel(rewriteTransformation: (content: string) => string): string {
   return modelCopy;
 }
 
+function makeOtherTransformationsOlder(modelCopy: string): string[] {
+  const transformationFiles = fs
+    .readdirSync(modelCopy, { recursive: true, encoding: 'utf8' })
+    .filter(file => file.endsWith('.origam'))
+    .map(file => path.join(modelCopy, file))
+    .filter(file => fs.readFileSync(file, 'utf8').includes(CURRENT_VERSION));
+  for (const file of transformationFiles) {
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(CURRENT_VERSION, OLDER_VERSION));
+  }
+  return transformationFiles;
+}
+
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
@@ -110,11 +122,13 @@ const NEWER_MODELS = [
 for (const newerModel of NEWER_MODELS) {
   test.describe(`Model with ${newerModel.name} (real backend)`, () => {
     let modelCopy: string;
+    let olderFiles: string[];
     let server: ArchitectServer;
 
     test.beforeAll(async () => {
       test.setTimeout(300_000);
       modelCopy = copyModel(content => content.replace(CURRENT_VERSION, newerModel.persistedClass));
+      olderFiles = makeOtherTransformationsOlder(modelCopy);
       server = await startArchitectServer(modelCopy);
     });
 
@@ -148,6 +162,10 @@ for (const newerModel of NEWER_MODELS) {
       expect(fs.readFileSync(path.join(modelCopy, TRANSFORMATION_FILE), 'utf8')).toContain(
         newerModel.persistedClass,
       );
+      expect(olderFiles.length).toBeGreaterThan(10);
+      for (const olderFile of olderFiles) {
+        expect(fs.readFileSync(olderFile, 'utf8')).toContain(OLDER_VERSION);
+      }
 
       const apiRequests: string[] = [];
       page.on('request', request => {
