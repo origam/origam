@@ -39,9 +39,8 @@ public class DockerAppsettingsTemplateTests
             .Replace("pathchatapp", string.Empty)
             .Replace("chatinterval", "0");
 
-        IConfiguration configuration = new ConfigurationBuilder()
-            .AddJsonStream(new MemoryStream(Encoding.UTF8.GetBytes(substituted)))
-            .Build();
+        using MemoryStream stream = new(Encoding.UTF8.GetBytes(substituted));
+        IConfiguration configuration = new ConfigurationBuilder().AddJsonStream(stream).Build();
 
         Assert.That(configuration["UserConfig:PortalBaseUrl"], Is.EqualTo(externalDomain));
     }
@@ -62,7 +61,7 @@ public class DockerAppsettingsTemplateTests
     private static string ReadTemplate()
     {
         return File.ReadAllText(
-            Path.Combine(TestContext.CurrentContext.TestDirectory, "docker", "appsettings.template")
+            Path.Join(TestContext.CurrentContext.TestDirectory, "docker", "appsettings.template")
         );
     }
 }
