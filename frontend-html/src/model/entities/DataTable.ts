@@ -30,7 +30,6 @@ import { getRowContainer } from "../selectors/getRowContainer";
 import { IRowsContainer } from "./types/IRowsContainer";
 import { formatNumber } from "./NumberFormating";
 import { getDataSource } from "model/selectors/DataSources/getDataSource";
-import { getDataSourceFieldByIndex } from "model/selectors/DataSources/getDataSourceFieldByIndex";
 import { isArray } from "lodash";
 
 export class DataTable implements IDataTable {
@@ -387,10 +386,12 @@ export class DataTable implements IDataTable {
       const rowId = this.getRowId(row);
       const rowData = this.getAdditionalRowDataById(rowId);
       if (rowData) {
-        const oldRow = this.getRowById(rowId)!;
-        for (let i = 0; i < row.length; i++) {
-          const dataSourceField = getDataSourceFieldByIndex(this, i)!;
-          if (row[i] !== oldRow[i]) {
+        const oldRow = this.getRowById(rowId);
+        // Returned rows may contain values that are not exposed by this screen's model.
+        for (const dataSourceField of this.dataSource.fields) {
+          const i = dataSourceField.index;
+          if (!(i in row)) continue;
+          if (oldRow && row[i] !== oldRow[i]) {
             rowData.dirtyFormValues.delete(dataSourceField.name);
             rowData.dirtyValues.delete(dataSourceField.name);
           }
