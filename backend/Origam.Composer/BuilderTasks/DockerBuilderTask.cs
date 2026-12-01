@@ -69,6 +69,7 @@ public class DockerBuilderTask(IConnectionStringService connectionStringService)
         sb.AppendLine($"CustomAssetsConfig__RouteToCustomAssetsFolder=/customAssets");
         sb.AppendLine($"DatabaseType={dbType}");
         sb.AppendLine($"ExternalDomain_SetOnStart={WebSiteUrl(project)}");
+        sb.AppendLine($"UserConfig__PortalBaseUrl={WebSiteUrl(project)}");
         sb.Append("TZ=Europe/Prague");
 
         File.WriteAllText(config.EnvFilePath, sb.ToString());

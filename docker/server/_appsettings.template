@@ -5,6 +5,7 @@
     "ChatRefreshInterval": chatinterval
 	},
     "UserConfig": {
+        "PortalBaseUrl": "ExternalDomain",
         "FromAddress": "admin@localhost",
         "NewUserRoleId": "",
         "ResetPasswordMailSubject": "Reset Password",
