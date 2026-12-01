@@ -36,13 +36,13 @@ internal static class ModelTransaction
         try
         {
             prepare();
+            persistenceProvider.BeginTransaction();
         }
         catch
         {
             undo();
             throw;
         }
-        persistenceProvider.BeginTransaction();
         bool committed = false;
         try
         {
