@@ -1,0 +1,17 @@
+name: Dependabot PR activity
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review, converted_to_draft]
+
+permissions: {}
+
+jobs:
+  signal:
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      # The label workflow reads the PR from the GitHub API using the workflow_run event.
+      - run: echo "Dependabot PR updated"
