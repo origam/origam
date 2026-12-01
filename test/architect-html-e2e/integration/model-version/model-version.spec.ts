@@ -86,12 +86,22 @@ const NEWER_MODELS = [
   {
     name: 'a newer class version',
     persistedClass: 'Origam.Schema.EntityModel.XslTransformation/99.0.0',
+    newerModelClass: {
+      className: 'Origam.Schema.EntityModel.XslTransformation',
+      modelVersion: '99.0.0',
+      supportedVersion: '6.0.1',
+    },
     classMessage:
       'In the model, the class Origam.Schema.EntityModel.XslTransformation has version 99.0.0; this HTML Architect supports version 6.0.1.',
   },
   {
     name: 'a class this version does not know',
     persistedClass: 'Origam.Schema.EntityModel.NewerTransformation/1.0.0',
+    newerModelClass: {
+      className: 'Origam.Schema.EntityModel.NewerTransformation',
+      modelVersion: '1.0.0',
+      supportedVersion: null,
+    },
     classMessage:
       'The model uses the class Origam.Schema.EntityModel.NewerTransformation, which this HTML Architect does not know.',
   },
@@ -115,7 +125,15 @@ for (const newerModel of NEWER_MODELS) {
 
     test('the server refuses requests and the frontend says why', async ({ page }) => {
       const status = await (await server.request.get('/ModelVersion/GetStatus')).json();
-      expect(status.architectVersion).toMatch(/^\d+\.\d+\.\d+\.\d+$/);
+      expect(status).toEqual({
+        upgradedFileCount: 0,
+        isNewerThanArchitect: true,
+        architectVersion: expect.stringMatching(/^\d+\.\d+\.\d+\.\d+$/),
+        newerModelClass: {
+          ...newerModel.newerModelClass,
+          filePath: path.normalize(TRANSFORMATION_FILE),
+        },
+      });
       const versionMessage = `This HTML Architect is version ${status.architectVersion},`;
       const transformationFileName = path.basename(TRANSFORMATION_FILE);
 
