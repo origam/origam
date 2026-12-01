@@ -55,6 +55,9 @@ const THIRD_PACKAGE_GROUP = ref('b95b6f28-62c5-46bb-ab27-6b9555e46856', 'Widgets
 const SCREEN_SECTION = ref('263a4b50-3920-4445-84c7-4df5b3065d74', 'DimensionEntityRelation');
 const SECTION_GROUP = ref('d3087181-fe7b-48dd-85b9-97a4f17f3b6d', 'Dimensions');
 const SECTIONS_PROVIDER = 'Origam.Schema.GuiModel.PanelSchemaItemProvider';
+const WIDGETS_ROOT = ref('Origam.Schema.GuiModel.UserControlSchemaItemProvider', 'Widgets');
+const SECTION_COPY_NAME = 'Copy of DimensionEntityRelation';
+const MOVED_SECTION_COPY_WIDGET_FILE = `Root/Control/${SECTION_COPY_NAME}.origam`;
 const FIELD = ref('f5997d8d-384f-4a20-9dc3-490bdc05f791', 'Boolean1');
 const FIELD_ENTITY = ref('7a2338f2-7290-4cec-b0ad-2c0ee6386885', 'AllDataTypes');
 const FOREIGN_ENTITY = ref('fe4b0866-624b-43b4-8975-5dcbd769e0d1', 'OrigamSyncSystem');
@@ -625,6 +628,32 @@ test.describe('Model tree move rules (real backend)', () => {
     expect(readModelFile(FIELD_ENTITY_FILE)).not.toContain(`x:id="${TAKEN_NAME_FIELD.id}"`);
   });
 
+  test('A failed move to another package leaves the widget of a screen section in its package', async ({
+    request,
+  }) => {
+    await loadProviderItems(request, SECTIONS_PROVIDER);
+    const copyResponse = await request.post('/Model/MoveNode', {
+      data: { source: SCREEN_SECTION, target: SECTION_GROUP, isCopy: true },
+    });
+    expect(copyResponse.ok(), await copyResponse.text()).toBeTruthy();
+    const { node } = (await copyResponse.json()) as { node: { origamId: string } };
+    const sectionCopy = ref(node.origamId, SECTION_COPY_NAME);
+    const packageId = await findPackageId(request, ROOT_PACKAGE);
+
+    fs.mkdirSync(modelFilePath(MOVED_SECTION_COPY_WIDGET_FILE));
+    try {
+      const response = await request.post('/Model/MoveNode', {
+        data: { source: sectionCopy, target: SECTION_GROUP, isCopy: false, packageId },
+      });
+      expect(response.ok()).toBeFalsy();
+    } finally {
+      fs.rmdirSync(modelFilePath(MOVED_SECTION_COPY_WIDGET_FILE));
+    }
+
+    expect(await isChildInActivePackage(request, SECTION_GROUP, SECTION_COPY_NAME)).toBe(true);
+    expect(await isChildInActivePackage(request, WIDGETS_ROOT, SECTION_COPY_NAME)).toBe(true);
+  });
+
   test('A copy that breaks a model rule is refused with the reason', async ({ request }) => {
     await activatePackage(request, FIELD_PACKAGE);
 
@@ -798,6 +827,17 @@ async function getChildNames(request: APIRequestContext, node: NodeRef): Promise
   expect(response.ok(), await response.text()).toBeTruthy();
   const children = (await response.json()) as { nodeText: string }[];
   return children.map(child => child.nodeText);
+}
+
+async function isChildInActivePackage(
+  request: APIRequestContext,
+  parent: NodeRef,
+  childName: string,
+): Promise<boolean | undefined> {
+  const response = await request.get('/Model/GetChildren', { params: { ...parent } });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const children = (await response.json()) as { nodeText: string; isInActivePackage: boolean }[];
+  return children.find(child => child.nodeText === childName)?.isInActivePackage;
 }
 
 function key(node: NodeRef): string {

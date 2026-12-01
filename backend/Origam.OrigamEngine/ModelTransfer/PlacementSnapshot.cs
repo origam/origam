@@ -23,6 +23,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Origam.Schema;
+using Origam.Schema.GuiModel;
 using Origam.UI;
 
 namespace Origam.OrigamEngine.ModelTransfer;
@@ -74,6 +75,10 @@ internal class PlacementSnapshot
         foreach (ISchemaItem item in rootItem.ChildItemsRecursive.Prepend(rootItem))
         {
             AddItem(item);
+        }
+        if (rootItem is PanelControlSet { PanelControl: { } panelControl })
+        {
+            AddItemWithDescendants(panelControl);
         }
     }
 
