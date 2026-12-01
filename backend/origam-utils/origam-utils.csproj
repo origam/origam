@@ -14,9 +14,7 @@
   <PropertyGroup>
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
   </PropertyGroup>
-  <PropertyGroup>
-    <LangVersion>10</LangVersion>
-  </PropertyGroup>
+  <PropertyGroup></PropertyGroup>
   <PropertyGroup>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
   </PropertyGroup>
@@ -82,7 +80,7 @@
     <PackageReference Include="Mvp.Xml.NetStandard">
       <Version>1.1.1</Version>
     </PackageReference>
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
     <PackageReference Include="System.Security.Permissions">
       <Version>10.0.14</Version>
     </PackageReference>
