@@ -47,11 +47,10 @@ public sealed class ScreenTestModel(HttpClient architect)
 
     public async Task<string?> FindDataStructureIdAsync()
     {
-        dataStructureId =
-            await new ArchitectModelBuilder(architect).FindItemIdAsync(
-                DataStructureName,
-                DataStructureTypeName
-            ) ?? string.Empty;
+        dataStructureId = await new ArchitectModelBuilder(architect).FindItemIdAsync(
+            DataStructureName,
+            DataStructureTypeName
+        ) ?? string.Empty;
         return dataStructureId == string.Empty ? null : dataStructureId;
     }
 
@@ -72,8 +71,7 @@ public sealed class ScreenTestModel(HttpClient architect)
 
         var createBody = await createResponse.Content.ReadAsStringAsync(CancellationToken.None);
         using var document = JsonDocument.Parse(createBody);
-        var screenId =
-            document.RootElement.GetProperty("node").GetProperty("origamId").GetString()
+        var screenId = document.RootElement.GetProperty("node").GetProperty("origamId").GetString()
             ?? string.Empty;
 
         using var dataStructureResponse = await architect.PostAsJsonAsync(

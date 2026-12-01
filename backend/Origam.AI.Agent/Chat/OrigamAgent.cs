@@ -239,8 +239,9 @@ public sealed class OrigamAgent : DelegatingAIAgent
             return null;
         }
 
-        var latestUserMessage =
-            conversation.LastOrDefault(message => message.Role == ChatRole.User)?.Text
+        var latestUserMessage = conversation
+            .LastOrDefault(message => message.Role == ChatRole.User)
+            ?.Text
             ?? string.Empty;
         var priorMessages = conversation
             .Where(message => message.Role == ChatRole.User || message.Role == ChatRole.Assistant)

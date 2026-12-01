@@ -41,9 +41,8 @@ public class MenuItemWizardService(
         var caption = RequireName(input.Caption, Strings.Wizard_MenuCaptionRequired);
         var form = Retrieve<FormControlSet>(input.FormId, Strings.Wizard_FormControlSetNotFound);
 
-        return CreateMenuItemWithSystemRole(
-            input.Role,
-            role => MenuHelper.CreateMenuItem(caption, role, form)
+        return CreateMenuItemWithSystemRole(input.Role, role =>
+            MenuHelper.CreateMenuItem(caption, role, form)
         );
     }
 
@@ -52,9 +51,8 @@ public class MenuItemWizardService(
         var caption = RequireName(input.Caption, Strings.Wizard_MenuCaptionRequired);
         var workflow = Retrieve<IWorkflow>(input.WorkflowId, Strings.Wizard_WorkflowNotFound);
 
-        return CreateMenuItemWithSystemRole(
-            input.Role,
-            role => MenuHelper.CreateMenuItem(caption, role, workflow)
+        return CreateMenuItemWithSystemRole(input.Role, role =>
+            MenuHelper.CreateMenuItem(caption, role, workflow)
         );
     }
 
@@ -66,9 +64,8 @@ public class MenuItemWizardService(
             Strings.Wizard_DataConstantNotFound
         );
 
-        return CreateMenuItemWithSystemRole(
-            input.Role,
-            role => MenuHelper.CreateMenuItem(caption, role, constant)
+        return CreateMenuItemWithSystemRole(input.Role, role =>
+            MenuHelper.CreateMenuItem(caption, role, constant)
         );
     }
 

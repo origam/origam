@@ -105,8 +105,8 @@ public class ConfigurationManager
         if (configurationName != null)
         {
             return configurations
-                    .Cast<OrigamSettings>()
-                    .FirstOrDefault(configuration => configuration.Name == configurationName)
+                .Cast<OrigamSettings>()
+                .FirstOrDefault(configuration => configuration.Name == configurationName)
                 ?? throw new ArgumentOutOfRangeException(
                     nameof(configurationName),
                     configurationName,

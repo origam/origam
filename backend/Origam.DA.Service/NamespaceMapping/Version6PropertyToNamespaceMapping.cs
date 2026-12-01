@@ -42,15 +42,12 @@ class Version6PropertyToNamespaceMapping : PropertyToNamespaceMapping
         ScriptContainerLocator scriptLocator
     )
     {
-        return instances.GetOrAdd(
-            instanceType,
-            type =>
-            {
-                var typeFullName = instanceType.FullName;
-                var propertyMappings = GetPropertyMappings(instanceType, scriptLocator);
-                return new Version6PropertyToNamespaceMapping(propertyMappings, typeFullName);
-            }
-        );
+        return instances.GetOrAdd(instanceType, type =>
+        {
+            var typeFullName = instanceType.FullName;
+            var propertyMappings = GetPropertyMappings(instanceType, scriptLocator);
+            return new Version6PropertyToNamespaceMapping(propertyMappings, typeFullName);
+        });
     }
 
     protected Version6PropertyToNamespaceMapping(
@@ -78,8 +75,10 @@ class Version6PropertyToNamespaceMapping : PropertyToNamespaceMapping
         Type type
     )
     {
-        var oldPropertyNameDict =
-            scriptLocator.TryFindByTypeName(type.FullName)?.OldPropertyXmlNames ?? new string[0];
+        var oldPropertyNameDict = scriptLocator
+            .TryFindByTypeName(type.FullName)
+            ?.OldPropertyXmlNames
+            ?? new string[0];
         var oldPropertyNames = oldPropertyNameDict.Select(oldName => new PropertyName
         {
             Name = "",

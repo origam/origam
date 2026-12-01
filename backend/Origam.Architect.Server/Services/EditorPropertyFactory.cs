@@ -132,8 +132,8 @@ public class EditorPropertyFactory
         string category = property.GetAttribute<CategoryAttribute>()?.Category;
         string description = property.GetAttribute<DescriptionAttribute>()?.Description;
 
-        string name =
-            property.GetCustomAttribute<ReferencePropertyAttribute>()?.Name ?? property.Name;
+        string name = property.GetCustomAttribute<ReferencePropertyAttribute>()?.Name
+            ?? property.Name;
 
         return new EditorProperty(
             name: name,
