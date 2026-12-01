@@ -347,13 +347,11 @@ class Persistor
         }
         if (checkRules && !instance.IsDeleted)
         {
-            RuleTools.DoOnFirstViolation(
-                objectToCheck: instance,
-                action: ex =>
-                    throw new Exception(
-                        "Instance " + instance.Id + " cannot be persisted!\n" + ex.Message,
-                        ex
-                    )
+            RuleTools.DoOnFirstViolation(objectToCheck: instance, action: ex =>
+                throw new Exception(
+                    "Instance " + instance.Id + " cannot be persisted!\n" + ex.Message,
+                    ex
+                )
             );
         }
     }

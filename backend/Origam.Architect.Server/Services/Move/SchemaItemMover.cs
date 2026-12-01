@@ -35,8 +35,7 @@ public class SchemaItemMover(
         ISchemaItem oldParent = item.ParentItem;
         SchemaItemGroup oldGroup = GetGroupOrThrow(item);
         bool oldIsAbstract = item.IsAbstract;
-        Package oldPackage =
-            item.Package
+        Package oldPackage = item.Package
             ?? throw new UserOrigamException(
                 string.Format(Strings.Move_SourcePackageNotFound, item.Name)
             );

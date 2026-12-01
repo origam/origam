@@ -55,8 +55,9 @@ public static class OrigamRequestLocalization
         var cultureProvider = options
             .RequestCultureProviders.OfType<OrigamCookieRequestCultureProvider>()
             .First();
-        RequestCulture resolvedCulture =
-            httpContext.Features.Get<IRequestCultureFeature>()?.RequestCulture
+        RequestCulture resolvedCulture = httpContext
+            .Features.Get<IRequestCultureFeature>()
+            ?.RequestCulture
             ?? options.DefaultRequestCulture;
         return cultureProvider.MakeCookieValue(resolvedCulture);
     }

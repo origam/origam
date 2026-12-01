@@ -35,8 +35,7 @@ class MailService : IMailService
     public MailService(IOptions<UserConfig> userConfig, LanguageConfig languageConfig)
     {
         this.languageConfig = languageConfig;
-        string baseUrl =
-            userConfig.Value.PortalBaseUrl
+        string baseUrl = userConfig.Value.PortalBaseUrl
             ?? throw new ArgumentException(Resources.PortalBaseUrlNotConfigured);
         mailSender = new AccountMailSender(
             portalBaseUrl: baseUrl,

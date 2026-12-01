@@ -255,10 +255,14 @@ public class ModelServiceAgent : AbstractServiceAgent
         row["DataType"] = fieldMappingItem.DataType;
         row["DefaultValue"] = fieldMappingItem.DefaultValue;
         row["PackageName"] = fieldMappingItem.PackageName;
-        row["ForeignKeyEntity"] =
-            (fieldMappingItem.ForeignKeyEntity as TableMappingItem)?.MappedObjectName ?? "";
-        row["ForeignKeyField"] =
-            (fieldMappingItem.ForeignKeyField as FieldMappingItem)?.MappedColumnName ?? "";
+        row["ForeignKeyEntity"] = (
+            fieldMappingItem.ForeignKeyEntity as TableMappingItem
+        )?.MappedObjectName
+            ?? "";
+        row["ForeignKeyField"] = (
+            fieldMappingItem.ForeignKeyField as FieldMappingItem
+        )?.MappedColumnName
+            ?? "";
         row["IsPrimaryKey"] = fieldMappingItem.IsPrimaryKey;
         row["Name"] = fieldMappingItem.MappedColumnName;
         row["ParentEntityName"] = parentTableMappingItem.MappedObjectName;

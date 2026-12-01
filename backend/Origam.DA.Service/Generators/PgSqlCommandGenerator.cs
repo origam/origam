@@ -40,10 +40,8 @@ public class PgSqlCommandGenerator : AbstractSqlCommandGenerator
         : base(
             trueValue: "true",
             falseValue: "false",
-            sqlValueFormatter: new SQLValueFormatter(
-                "true",
-                "false",
-                (text) => text.Replace("%", "\\%").Replace("_", "\\_")
+            sqlValueFormatter: new SQLValueFormatter("true", "false", (text) =>
+                text.Replace("%", "\\%").Replace("_", "\\_")
             ),
             filterRenderer: new PgSqlFilterRenderer(),
             new PgSqlRenderer()

@@ -39,8 +39,7 @@ public class LookupWizardService(
     {
         var entity = RetrieveEntity(entityId);
 
-        var primaryKey =
-            FindPrimaryKey(entity)
+        var primaryKey = FindPrimaryKey(entity)
             ?? throw new UserOrigamException(Strings.Wizard_EntityHasNoPrimaryKeyForLookup);
 
         var columns = entity
@@ -76,24 +75,22 @@ public class LookupWizardService(
         RequireUniqueDataStructureName(LookupHelper.GetDataStructureName(input.Name));
         var entity = RetrieveEntity(input.EntityId);
 
-        var idColumn =
-            FindPrimaryKey(entity)
+        var idColumn = FindPrimaryKey(entity)
             ?? throw new UserOrigamException(Strings.Wizard_EntityHasNoPrimaryKey);
 
-        var displayColumn =
-            entity.EntityColumns.FirstOrDefault(column => column.Id == input.DisplayFieldId)
-            ?? throw new UserOrigamException(Strings.Wizard_DisplayFieldNotFound);
+        var displayColumn = entity.EntityColumns.FirstOrDefault(column =>
+            column.Id == input.DisplayFieldId
+        ) ?? throw new UserOrigamException(Strings.Wizard_DisplayFieldNotFound);
 
-        var idFilter =
-            entity.EntityFilters.FirstOrDefault(filter => filter.Id == input.IdFilterId)
+        var idFilter = entity.EntityFilters.FirstOrDefault(filter => filter.Id == input.IdFilterId)
             ?? throw new UserOrigamException(Strings.Wizard_IdFilterNotFound);
 
         EntityFilter listFilter = null;
         if (input.ListFilterId.HasValue && input.ListFilterId.Value != Guid.Empty)
         {
-            listFilter =
-                entity.EntityFilters.FirstOrDefault(filter => filter.Id == input.ListFilterId.Value)
-                ?? throw new UserOrigamException(Strings.Wizard_ListFilterNotFound);
+            listFilter = entity.EntityFilters.FirstOrDefault(filter =>
+                filter.Id == input.ListFilterId.Value
+            ) ?? throw new UserOrigamException(Strings.Wizard_ListFilterNotFound);
         }
 
         return Transaction.Run(() =>
