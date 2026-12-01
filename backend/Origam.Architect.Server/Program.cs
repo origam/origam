@@ -268,7 +268,13 @@ public class Program
                 var action = context
                     .GetEndpoint()
                     ?.Metadata.GetMetadata<ControllerActionDescriptor>();
-                if (action == null || action.ControllerTypeInfo == typeof(ModelVersionController))
+                bool isPageRequest =
+                    action == null
+                    && (
+                        HttpMethods.IsGet(context.Request.Method)
+                        || HttpMethods.IsHead(context.Request.Method)
+                    );
+                if (isPageRequest || action?.ControllerTypeInfo == typeof(ModelVersionController))
                 {
                     await next(context);
                     return;

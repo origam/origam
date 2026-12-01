@@ -143,6 +143,8 @@ for (const newerModel of NEWER_MODELS) {
       expect(refusal.message).toContain(versionMessage);
       expect(refusal.message).toContain(newerModel.classMessage);
       expect(refusal.message).toContain(transformationFileName);
+      const agentResponse = await server.request.post('/agent/architect', { data: {} });
+      expect(agentResponse.status()).toBe(503);
       expect(fs.readFileSync(path.join(modelCopy, TRANSFORMATION_FILE), 'utf8')).toContain(
         newerModel.persistedClass,
       );
