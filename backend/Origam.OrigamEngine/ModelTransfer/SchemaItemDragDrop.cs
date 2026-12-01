@@ -53,7 +53,12 @@ public class SchemaItemDragDrop(
             && (isCopy || !IsItemOrItsDescendant(dropElement, item));
     }
 
-    public ISchemaItem Drop(ISchemaItem originalItem, IBrowserNode2 dropTarget, bool isCopy)
+    public ISchemaItem Drop(
+        ISchemaItem originalItem,
+        IBrowserNode2 dropTarget,
+        bool isCopy,
+        Action<ISchemaItem> saveWithCopy = null
+    )
     {
         if (!CanDrop(originalItem, dropTarget, isCopy))
         {
@@ -82,6 +87,7 @@ public class SchemaItemDragDrop(
                     if (isCopy)
                     {
                         SaveCopy(item);
+                        saveWithCopy?.Invoke(item);
                     }
                     else
                     {

@@ -57,6 +57,8 @@ const SECTION_GROUP = ref('d3087181-fe7b-48dd-85b9-97a4f17f3b6d', 'Dimensions');
 const SECTIONS_PROVIDER = 'Origam.Schema.GuiModel.PanelSchemaItemProvider';
 const WIDGETS_ROOT = ref('Origam.Schema.GuiModel.UserControlSchemaItemProvider', 'Widgets');
 const SECTION_COPY_NAME = 'Copy of DimensionEntityRelation';
+const SECTION_COPY_FILE = `AutomaticTests/PanelControlSet/Dimensions/${SECTION_COPY_NAME}.origam`;
+const SECTION_COPY_WIDGET_FILE = `AutomaticTests/Control/${SECTION_COPY_NAME}.origam`;
 const MOVED_SECTION_COPY_WIDGET_FILE = `Root/Control/${SECTION_COPY_NAME}.origam`;
 const FIELD = ref('f5997d8d-384f-4a20-9dc3-490bdc05f791', 'Boolean1');
 const FIELD_ENTITY = ref('7a2338f2-7290-4cec-b0ad-2c0ee6386885', 'AllDataTypes');
@@ -574,6 +576,27 @@ test.describe('Model tree move rules (real backend)', () => {
     );
     // Without its own ControlItem the copy cannot be placed on a screen.
     await expectModelFile('AutomaticTests/Control/Copy of DimensionEntityRelation.origam', true);
+  });
+
+  test('A screen section is not copied when its widget cannot be saved', async ({ request }) => {
+    await loadProviderItems(request, SECTIONS_PROVIDER);
+    const copy = { source: SCREEN_SECTION, target: SECTION_GROUP, isCopy: true };
+
+    fs.mkdirSync(modelFilePath(SECTION_COPY_WIDGET_FILE), { recursive: true });
+    try {
+      const response = await request.post('/Model/MoveNode', { data: copy });
+      expect(response.ok()).toBeFalsy();
+    } finally {
+      fs.rmdirSync(modelFilePath(SECTION_COPY_WIDGET_FILE));
+    }
+    await expectModelFile(SECTION_COPY_FILE, false);
+    expect(await getChildNames(request, SECTION_GROUP)).not.toContain(SECTION_COPY_NAME);
+    expect(await getChildNames(request, WIDGETS_ROOT)).not.toContain(SECTION_COPY_NAME);
+
+    const secondResponse = await request.post('/Model/MoveNode', { data: copy });
+    expect(secondResponse.ok(), await secondResponse.text()).toBeTruthy();
+    await expectModelFile(SECTION_COPY_FILE, true);
+    await expectModelFile(SECTION_COPY_WIDGET_FILE, true);
   });
 
   test('A move that breaks a model rule is refused with the reason', async ({ request }) => {

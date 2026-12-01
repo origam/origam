@@ -35,7 +35,6 @@ public class MoveNodeFacade(
     MoveNodeResolver nodeResolver,
     SchemaItemDragDrop dragDrop,
     MoveToPackage moveToPackage,
-    ModelTransactionRunner transactionRunner,
     PanelControlFactory panelControlFactory,
     GitNodeStatusService gitNodeStatusService,
     TreeNodeFactory treeNodeFactory,
@@ -198,14 +197,28 @@ public class MoveNodeFacade(
         Package activePackage
     )
     {
-        ISchemaItem result = dragDrop.Drop(item, target, isCopy) ?? throw NotAllowed(item, target);
-        if (isCopy && result is PanelControlSet { PanelControl: null } panelControlSet)
+        try
         {
-            transactionRunner.Run(() =>
-                panelControlFactory.Create(panelControlSet, activePackage.Id)
-            );
+            return dragDrop.Drop(
+                    item,
+                    target,
+                    isCopy,
+                    saveWithCopy: copy => CreatePanelControl(copy, activePackage)
+                ) ?? throw NotAllowed(item, target);
         }
-        return result;
+        catch when (isCopy && item is PanelControlSet)
+        {
+            schemaService.GetProvider<UserControlSchemaItemProvider>().ClearCache();
+            throw;
+        }
+    }
+
+    private void CreatePanelControl(ISchemaItem copy, Package activePackage)
+    {
+        if (copy is PanelControlSet { PanelControl: null } panelControlSet)
+        {
+            panelControlFactory.Create(panelControlSet, activePackage.Id);
+        }
     }
 
     private IBrowserNode2 ChangePackage(IBrowserNode2 source, IBrowserNode2 target, Package package)
