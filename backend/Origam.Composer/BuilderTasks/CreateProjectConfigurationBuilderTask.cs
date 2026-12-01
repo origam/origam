@@ -61,6 +61,7 @@ public class CreateProjectConfigurationBuilderTask(IConnectionStringService conn
         contents.AppendLine("CustomAssetsConfig__RouteToCustomAssetsFolder=/customAssets");
         contents.AppendLine($"DatabaseType={databaseType}");
         contents.AppendLine($"ExternalDomain_SetOnStart={GetWebsiteUrl(project)}");
+        contents.AppendLine($"UserConfig__PortalBaseUrl={GetWebsiteUrl(project)}");
         contents.Append("TZ=Europe/Prague");
 
         File.WriteAllText(
