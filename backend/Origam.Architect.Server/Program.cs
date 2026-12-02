@@ -21,13 +21,11 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 using System.Reflection;
 using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.FileProviders;
 using Origam.AI.Agent;
 using Origam.Architect.Server.ArchitectLogic;
 using Origam.Architect.Server.Configuration;
 using Origam.Architect.Server.ControlAdapter;
-using Origam.Architect.Server.Controllers;
 using Origam.Architect.Server.Interfaces.Services;
 using Origam.Architect.Server.ReturnModels;
 using Origam.Architect.Server.Services;
@@ -36,7 +34,6 @@ using Origam.Architect.Server.Services.ScreenEditor;
 using Origam.Architect.Server.Services.SectionEditor;
 using Origam.Architect.Server.Services.Wizards;
 using Origam.Architect.Server.Services.Xslt;
-using Origam.DA.Service.MetaModelUpgrade;
 using Origam.Extensions;
 using Origam.Workbench.Services;
 
@@ -53,35 +50,30 @@ public class Program
         var schema = new SchemaService();
         var workbench = new Workbench(schema, settings);
         workbench.InitializeDefaultServices();
-        try
-        {
-            workbench.Connect();
-        }
-        catch (Exception exception)
-            when (FindNewerModelException(exception) is NewerModelException newerModelException)
-        {
-            RunWithNewerModel(args, settings, exception, newerModelException);
-            return;
-        }
+        var modelVersionStatus = new ModelVersionService(settings).ConnectModel(workbench);
 
+        var builder = WebApplication.CreateBuilder(args);
+        builder.Services.AddSingleton(settings);
+        builder.Services.AddSingleton(modelVersionStatus);
+        if (!modelVersionStatus.IsNewerThanArchitect)
+        {
+            AddModelServices(builder, schema, workbench);
+        }
+        RunServer(builder, modelVersionStatus);
+    }
+
+    private static void AddModelServices(
+        WebApplicationBuilder builder,
+        SchemaService schema,
+        Workbench workbench
+    )
+    {
         var deploymentService = ServiceManager.Services.GetService<IDeploymentService>();
         var persistence = ServiceManager.Services.GetService<IPersistenceService>();
         var documentation = ServiceManager.Services.GetService<IDocumentationService>();
         var businessServicesService =
             ServiceManager.Services.GetService<IBusinessServicesService>();
 
-        var builder = WebApplication.CreateBuilder(args);
-        builder.Services.AddSingleton(settings);
-        builder.Services.AddSingleton(
-            new ModelVersionStatus(
-                UpgradedFileCount: ServiceManager
-                    .Services.GetService<MetaModelUpgradeService>()
-                    .UpgradedFileCount,
-                IsNewerThanArchitect: false,
-                ArchitectVersion: GetArchitectVersion(),
-                NewerModelClass: null
-            )
-        );
         builder.Services.AddSingleton(deploymentService);
         builder.Services.AddSingleton<GitNodeStatusService>();
         builder.Services.AddSingleton<ModelTransactionRunner>();
@@ -144,7 +136,13 @@ public class Program
         >();
 
         builder.Services.AddOrigamAiAgent();
+    }
 
+    private static void RunServer(
+        WebApplicationBuilder builder,
+        ModelVersionStatus modelVersionStatus
+    )
+    {
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
         builder
@@ -169,6 +167,10 @@ public class Program
         app.UseSwaggerUI();
         app.UseMiddleware<OrigamErrorHandlingMiddleware>();
         app.UseMiddleware<ServerIdentityMiddleware>();
+        if (modelVersionStatus.IsNewerThanArchitect)
+        {
+            app.UseMiddleware<NewerModelMiddleware>();
+        }
         app.UseStaticFiles();
         string assemblyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
         app.UseStaticFiles(
@@ -188,107 +190,5 @@ public class Program
         });
         app.Run();
         SecurityManager.SetDIServiceProvider(((IApplicationBuilder)app).ApplicationServices);
-    }
-
-    private static NewerModelException FindNewerModelException(Exception exception) =>
-        exception switch
-        {
-            NewerModelException newerModelException => newerModelException,
-            AggregateException aggregateException => aggregateException
-                .InnerExceptions.Select(FindNewerModelException)
-                .FirstOrDefault(innerException => innerException != null),
-            _ => exception.InnerException == null
-                ? null
-                : FindNewerModelException(exception.InnerException),
-        };
-
-    private static string GetArchitectVersion() =>
-        typeof(MetaModelUpgradeService).Assembly.GetName().Version.ToString();
-
-    private static void RunWithNewerModel(
-        string[] args,
-        OrigamSettings settings,
-        Exception exception,
-        NewerModelException newerModelException
-    )
-    {
-        var architectVersion = GetArchitectVersion();
-        var newerModelClass = new NewerModelClass(
-            ClassName: newerModelException.ClassName,
-            ModelVersion: newerModelException.ModelVersion.ToString(),
-            SupportedVersion: newerModelException.SupportedVersion?.ToString(),
-            FilePath: Path.GetRelativePath(
-                settings.ModelSourceControlLocation,
-                newerModelException.FilePath
-            )
-        );
-        var classMessage =
-            newerModelClass.SupportedVersion == null
-                ? string.Format(
-                    Strings.ModelVersion_UnknownClass,
-                    newerModelClass.ClassName,
-                    newerModelClass.FilePath
-                )
-                : string.Format(
-                    Strings.ModelVersion_NewerClass,
-                    newerModelClass.ClassName,
-                    newerModelClass.ModelVersion,
-                    newerModelClass.SupportedVersion,
-                    newerModelClass.FilePath
-                );
-        var refusalMessage =
-            string.Format(Strings.ModelVersion_NewerThanArchitect, architectVersion)
-            + " "
-            + classMessage;
-        var builder = WebApplication.CreateBuilder(args);
-        builder.Services.AddSingleton(
-            new ModelVersionStatus(
-                UpgradedFileCount: 0,
-                IsNewerThanArchitect: true,
-                ArchitectVersion: architectVersion,
-                NewerModelClass: newerModelClass
-            )
-        );
-        builder.Services.AddControllers();
-        builder.Services.AddLogging(logging =>
-        {
-            logging.AddLog4Net();
-        });
-        var spaConfig = builder.Configuration.GetSectionOrThrow("SpaConfig").Get<SpaConfig>();
-        builder.Services.AddSpaStaticFiles(configuration =>
-        {
-            configuration.RootPath = spaConfig.PathToClientApplication;
-        });
-
-        var app = builder.Build();
-        app.Logger.LogOrigamError(exception, exception.Message);
-        app.Use(
-            async (context, next) =>
-            {
-                var action = context
-                    .GetEndpoint()
-                    ?.Metadata.GetMetadata<ControllerActionDescriptor>();
-                bool isPageRequest =
-                    action == null
-                    && (
-                        HttpMethods.IsGet(context.Request.Method)
-                        || HttpMethods.IsHead(context.Request.Method)
-                    );
-                if (isPageRequest || action?.ControllerTypeInfo == typeof(ModelVersionController))
-                {
-                    await next(context);
-                    return;
-                }
-                context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
-                await context.Response.WriteAsJsonAsync(new { message = refusalMessage });
-            }
-        );
-        app.UseSpaStaticFiles();
-        app.MapControllers();
-        app.UseSpa(spa =>
-        {
-            spa.Options.SourcePath = spaConfig.PathToClientApplication;
-        });
-        app.Run();
     }
 }

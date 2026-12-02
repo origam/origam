@@ -27,7 +27,7 @@ interface NewerModelScreenProps {
 }
 
 export const NewerModelScreen = (props: NewerModelScreenProps) => {
-  const newerModelClass = props.status.newerModelClass;
+  const newerClassVersion = props.status.newerClassVersion;
   return (
     <div className={S.root} data-test-id="newer-model-screen">
       <Logo />
@@ -39,23 +39,23 @@ export const NewerModelScreen = (props: NewerModelScreenProps) => {
           props.status.architectVersion,
         )}
       </p>
-      {newerModelClass && (
-        <p className={S.details} data-test-id="newer-model-class">
-          {newerModelClass.supportedVersion
+      {newerClassVersion && (
+        <p className={S.details} data-test-id="newer-class-version">
+          {newerClassVersion.supportedVersion
             ? T(
                 'In the model, the class {0} has version {1}; this HTML Architect supports version {2}.',
                 'model_newer_class',
-                newerModelClass.className,
-                newerModelClass.modelVersion,
-                newerModelClass.supportedVersion,
+                newerClassVersion.className,
+                newerClassVersion.modelVersion,
+                newerClassVersion.supportedVersion,
               )
             : T(
                 'The model uses the class {0}, which this HTML Architect does not know.',
                 'model_unknown_class',
-                newerModelClass.className,
+                newerClassVersion.className,
               )}
           <br />
-          {T('File: {0}', 'model_newer_file', newerModelClass.filePath)}
+          {T('File: {0}', 'model_newer_file', newerClassVersion.filePath)}
         </p>
       )}
     </div>

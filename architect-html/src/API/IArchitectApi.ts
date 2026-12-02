@@ -658,10 +658,10 @@ export interface IModelVersionStatus {
   upgradedFileCount: number;
   isNewerThanArchitect: boolean;
   architectVersion: string;
-  newerModelClass: INewerModelClass | null;
+  newerClassVersion: INewerClassVersion | null;
 }
 
-export interface INewerModelClass {
+export interface INewerClassVersion {
   className: string;
   modelVersion: string;
   supportedVersion: string | null;
