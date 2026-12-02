@@ -303,25 +303,22 @@ public class Startup
 
         services.AddAuthorization(options =>
         {
-            options.AddPolicy(
-                name: "InternalApi",
-                policy =>
+            options.AddPolicy(name: "InternalApi", policy =>
+            {
+                policy.AddAuthenticationSchemes(AuthenticationScheme);
+                policy.RequireAuthenticatedUser();
+
+                policy.RequireAssertion(ctx =>
                 {
-                    policy.AddAuthenticationSchemes(AuthenticationScheme);
-                    policy.RequireAuthenticatedUser();
+                    var scopes = ctx
+                        .User.FindAll(Claims.Scope)
+                        .SelectMany(c =>
+                            c.Value.Split(separator: ' ', StringSplitOptions.RemoveEmptyEntries)
+                        );
 
-                    policy.RequireAssertion(ctx =>
-                    {
-                        var scopes = ctx
-                            .User.FindAll(Claims.Scope)
-                            .SelectMany(c =>
-                                c.Value.Split(separator: ' ', StringSplitOptions.RemoveEmptyEntries)
-                            );
-
-                        return scopes.Contains("internal_api");
-                    });
-                }
-            );
+                    return scopes.Contains("internal_api");
+                });
+            });
         });
 
         services.AddSoapCore();
@@ -380,17 +377,14 @@ public class Startup
             .AllowedCorsOrigins;
         services.AddCors(options =>
         {
-            options.AddPolicy(
-                name: "OrigamCorsPolicy",
-                builder =>
-                {
-                    builder
-                        .WithOrigins(allowedCorsOrigins)
-                        .AllowAnyHeader()
-                        .AllowAnyMethod()
-                        .AllowCredentials(); // required for cookie auth and OIDC
-                }
-            );
+            options.AddPolicy(name: "OrigamCorsPolicy", builder =>
+            {
+                builder
+                    .WithOrigins(allowedCorsOrigins)
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials(); // required for cookie auth and OIDC
+            });
         });
     }
 

@@ -128,9 +128,9 @@ public class ExternalFileManager : IExternalFileManager
         // first try to see if the value is not waiting in deferred queue
         // otherwise read it from the external file
         return deferredTasks
-                .OfType<DeferredWritingTask>()
-                .FirstOrDefault(x => filePath.Equals(x.ExtFilePath))
-                ?.Data
+            .OfType<DeferredWritingTask>()
+            .FirstOrDefault(x => filePath.Equals(x.ExtFilePath))
+            ?.Data
             ?? ExternalFileWriter.GetNew(filePath).Read();
     }
 
@@ -177,9 +177,9 @@ class DeferredDeletingTask : IDeferredTask
 
     public void Run()
     {
-        ExternalFile file =
-            pathFileDict.Values.FirstOrDefault(x => x.ExtFilePath.Equals(extFilePath))
-            ?? new ExternalFile(extFilePath, "");
+        ExternalFile file = pathFileDict.Values.FirstOrDefault(x =>
+            x.ExtFilePath.Equals(extFilePath)
+        ) ?? new ExternalFile(extFilePath, "");
         pathFileDict.Remove(file.ExtFilePath.Absolute);
         Delete();
     }

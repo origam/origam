@@ -308,8 +308,10 @@ public class OpenIddictConfig
                     .GetStringArrayOrThrow()
                     .Select(x => x.Replace(oldValue: "#", newValue: ""))
                     .ToArray(),
-                AllowedCorsOrigins =
-                    webClientSection.GetSection("AllowedCorsOrigins")?.Get<string[]>() ?? [],
+                AllowedCorsOrigins = webClientSection
+                    .GetSection("AllowedCorsOrigins")
+                    ?.Get<string[]>()
+                    ?? [],
             };
         }
         return null;

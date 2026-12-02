@@ -86,11 +86,9 @@ public class SchemaItemMoveService(
     )
     {
         MovePreconditions.RequireActivePackage(schemaService);
-        IBrowserNode2 source =
-            nodeResolver.Resolve(sourceReference)
+        IBrowserNode2 source = nodeResolver.Resolve(sourceReference)
             ?? throw new UserOrigamException(Strings.Move_SourceNotFound);
-        IBrowserNode2 target =
-            nodeResolver.Resolve(targetReference)
+        IBrowserNode2 target = nodeResolver.Resolve(targetReference)
             ?? throw new UserOrigamException(Strings.Move_TargetNotFound);
 
         MoveDecision decision = ruleEvaluator.Evaluate(source, target, isCopy);

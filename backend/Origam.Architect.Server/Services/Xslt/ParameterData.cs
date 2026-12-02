@@ -52,8 +52,8 @@ public class ParameterData
         }
 
         return Enum.GetValues(typeof(OrigamDataType))
-                .Cast<OrigamDataType?>()
-                .FirstOrDefault(origamType => origamType.ToString() == type)
+            .Cast<OrigamDataType?>()
+            .FirstOrDefault(origamType => origamType.ToString() == type)
             ?? throw new UserOrigamException(string.Format(Strings.WrongParameterType, type));
     }
 

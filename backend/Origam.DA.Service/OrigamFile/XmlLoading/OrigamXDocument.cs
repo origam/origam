@@ -175,9 +175,9 @@ namespace Origam.DA.Service
         public XNamespace FindClassNamespace(string fullTypeName)
         {
             return FileElement
-                    .Attributes()
-                    .Select(attr => attr.Value)
-                    .FirstOrDefault(nameSpace => nameSpace.Contains(fullTypeName))
+                .Attributes()
+                .Select(attr => attr.Value)
+                .FirstOrDefault(nameSpace => nameSpace.Contains(fullTypeName))
                 ?? throw new Exception(
                     $"Could not find namespace for class {fullTypeName} in {XDocument}"
                 );

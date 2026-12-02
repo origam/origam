@@ -153,8 +153,7 @@ namespace Origam.DA.Service.MetaModelUpgrade
             {
                 throw new ArgumentNullException(nameof(node));
             }
-            XNamespace thisTypeNamespace =
-                GetThisClassNamespace(node.Document)
+            XNamespace thisTypeNamespace = GetThisClassNamespace(node.Document)
                 ?? NamespaceMapping.GetNamespaceByXmlAttributeName(attributeName);
 
             XName xName = thisTypeNamespace.GetName(attributeName);

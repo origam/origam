@@ -37,16 +37,12 @@ class AbstractMenuItemScriptContainer : UpgradeScriptContainer
     {
         AddEmptyUpgrade("6.0.0", "6.0.1");
         upgradeScripts.Add(
-            new UpgradeScript(
-                new Version("6.0.1"),
-                new Version("6.0.2"),
-                (node, doc) =>
-                {
-                    XNamespace newNameSpace =
-                        "http://schemas.origam.com/Origam.Schema.MenuModel.AbstractMenuItem/6.0.2";
-                    node.Add(new XAttribute(newNameSpace + "order", 100));
-                }
-            )
+            new UpgradeScript(new Version("6.0.1"), new Version("6.0.2"), (node, doc) =>
+            {
+                XNamespace newNameSpace =
+                    "http://schemas.origam.com/Origam.Schema.MenuModel.AbstractMenuItem/6.0.2";
+                node.Add(new XAttribute(newNameSpace + "order", 100));
+            })
         );
     }
 }

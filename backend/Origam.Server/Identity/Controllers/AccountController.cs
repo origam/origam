@@ -569,8 +569,7 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
         }
 
         // Create/link a local user if missing
-        var email =
-            info.Principal.FindFirstValue(ClaimTypes.Email)
+        var email = info.Principal.FindFirstValue(ClaimTypes.Email)
             ?? info.Principal.FindFirstValue("preferred_username");
         var userName = email ?? info.ProviderKey;
 
