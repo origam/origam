@@ -21,7 +21,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 namespace Origam.Architect.Server.ReturnModels;
 
-public record NewerClassVersion(
+public record NewerModelDetails(
     string ClassName,
     string ModelVersion,
     string SupportedVersion,

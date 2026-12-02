@@ -44,7 +44,7 @@ public class ModelVersionService(OrigamSettings settings)
                 UpgradedFileCount: 0,
                 IsNewerThanArchitect: true,
                 ArchitectVersion: architectVersion,
-                NewerClassVersion: new NewerClassVersion(
+                NewerModelDetails: new NewerModelDetails(
                     ClassName: newerModelException.ClassName,
                     ModelVersion: newerModelException.ModelVersion.ToString(),
                     SupportedVersion: newerModelException.SupportedVersion?.ToString(),
@@ -61,7 +61,7 @@ public class ModelVersionService(OrigamSettings settings)
                 .UpgradedFileCount,
             IsNewerThanArchitect: false,
             ArchitectVersion: architectVersion,
-            NewerClassVersion: null
+            NewerModelDetails: null
         );
     }
 

@@ -25,5 +25,5 @@ public record ModelVersionStatus(
     int UpgradedFileCount,
     bool IsNewerThanArchitect,
     string ArchitectVersion,
-    NewerClassVersion NewerClassVersion
+    NewerModelDetails NewerModelDetails
 );

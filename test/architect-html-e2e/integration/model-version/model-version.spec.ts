@@ -98,7 +98,7 @@ const NEWER_MODELS = [
   {
     name: 'a newer class version',
     persistedClass: 'Origam.Schema.EntityModel.XslTransformation/99.0.0',
-    newerClassVersion: {
+    newerModelDetails: {
       className: 'Origam.Schema.EntityModel.XslTransformation',
       modelVersion: '99.0.0',
       supportedVersion: '6.0.1',
@@ -109,7 +109,7 @@ const NEWER_MODELS = [
   {
     name: 'a class this version does not know',
     persistedClass: 'Origam.Schema.EntityModel.NewerTransformation/1.0.0',
-    newerClassVersion: {
+    newerModelDetails: {
       className: 'Origam.Schema.EntityModel.NewerTransformation',
       modelVersion: '1.0.0',
       supportedVersion: null,
@@ -143,8 +143,8 @@ for (const newerModel of NEWER_MODELS) {
         upgradedFileCount: 0,
         isNewerThanArchitect: true,
         architectVersion: expect.stringMatching(/^\d+\.\d+\.\d+\.\d+$/),
-        newerClassVersion: {
-          ...newerModel.newerClassVersion,
+        newerModelDetails: {
+          ...newerModel.newerModelDetails,
           filePath: path.normalize(TRANSFORMATION_FILE),
         },
       });
@@ -178,8 +178,8 @@ for (const newerModel of NEWER_MODELS) {
       await page.goto('/');
 
       await expect(page.getByTestId('newer-model-screen')).toContainText(versionMessage);
-      await expect(page.getByTestId('newer-class-version')).toContainText(newerModel.classMessage);
-      await expect(page.getByTestId('newer-class-version')).toContainText(transformationFileName);
+      await expect(page.getByTestId('newer-model-details')).toContainText(newerModel.classMessage);
+      await expect(page.getByTestId('newer-model-details')).toContainText(transformationFileName);
       expect(apiRequests).toEqual(['/ModelVersion/GetStatus']);
     });
   });

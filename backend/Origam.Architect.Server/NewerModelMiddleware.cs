@@ -61,20 +61,20 @@ public class NewerModelMiddleware
 
     private static string CreateRefusalMessage(ModelVersionStatus modelVersionStatus)
     {
-        NewerClassVersion newerClassVersion = modelVersionStatus.NewerClassVersion;
+        NewerModelDetails newerModelDetails = modelVersionStatus.NewerModelDetails;
         string classMessage =
-            newerClassVersion.SupportedVersion == null
+            newerModelDetails.SupportedVersion == null
                 ? string.Format(
                     Strings.ModelVersion_UnknownClass,
-                    newerClassVersion.ClassName,
-                    newerClassVersion.FilePath
+                    newerModelDetails.ClassName,
+                    newerModelDetails.FilePath
                 )
                 : string.Format(
                     Strings.ModelVersion_NewerClass,
-                    newerClassVersion.ClassName,
-                    newerClassVersion.ModelVersion,
-                    newerClassVersion.SupportedVersion,
-                    newerClassVersion.FilePath
+                    newerModelDetails.ClassName,
+                    newerModelDetails.ModelVersion,
+                    newerModelDetails.SupportedVersion,
+                    newerModelDetails.FilePath
                 );
         return string.Format(
                 Strings.ModelVersion_NewerThanArchitect,
