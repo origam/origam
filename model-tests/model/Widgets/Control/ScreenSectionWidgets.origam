@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<x:file
+ 
+  xmlns:x="http://schemas.origam.com/model-persistence/1.0.0"
+ 
+  xmlns:asi="http://schemas.origam.com/Origam.Schema.AbstractSchemaItem/6.0.0"
+ 
+  xmlns:ci="http://schemas.origam.com/Origam.Schema.GuiModel.ControlItem/6.0.0"
+ 
+  xmlns:sia="http://schemas.origam.com/Origam.Schema.SchemaItemAncestor/6.0.0">
+  <ci:Control
+    asi:abstract="false"
+    x:id="5a43c5c6-6e0d-496b-be62-9ad81ee54c8d"
+    ci:isComplex="true"
+    asi:name="ScreenSectionWidgets"
+    ci:namespace="Origam.Schema.GuiModel"
+    ci:requestSaveAfterChangeAllowed="false"
+    ci:screenSection="ScreenSectionWidgets#ScreenSectionWidgets/7296e4e9-ac1f-44c2-8633-a8a59a88d080"
+    ci:toolboxVisibility="FormDesigner"
+    ci:typeName="Origam.Schema.GuiModel.PanelControlSet">
+    <sia:ancestor
+      sia:ancestor="AsPanel#AsPanel/47a20d1a-ae4b-482c-949f-a81bee8ea28d"
+      x:id="efa29d98-664f-40e0-bca8-3bb16f3914d1" />
+  </ci:Control>
+</x:file>

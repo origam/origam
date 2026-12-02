@@ -1,0 +1,16 @@
+﻿CREATE TABLE "ScreenSectionWidgetsTag" (
+	"refScreenSectionWidgetsId" Uuid NULL,
+	"refScreenSectionWidgetsSourceId" Uuid NULL,
+	"RecordCreated" Timestamp(3) NULL,
+	"RecordUpdatedBy" Uuid NULL,
+	"Id" Uuid NOT NULL PRIMARY KEY,
+	"RecordCreatedBy" Uuid NULL,
+	"RecordUpdated" Timestamp(3) NULL);
+
+ALTER TABLE "ScreenSectionWidgetsTag" ADD CONSTRAINT "FK_ScreenSectionWidgetsTag_refScreenSectionWidgetsId_ScreenSectionWidgets"
+	FOREIGN KEY ("refScreenSectionWidgetsId")
+	REFERENCES "ScreenSectionWidgets" ("Id");
+
+ALTER TABLE "ScreenSectionWidgetsTag" ADD CONSTRAINT "FK_ScreenSectionWidgetsTag_refScreenSectionWidgetsSourceId_ScreenSectionWidgetsSource"
+	FOREIGN KEY ("refScreenSectionWidgetsSourceId")
+	REFERENCES "ScreenSectionWidgetsSource" ("Id");
