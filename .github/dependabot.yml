@@ -49,6 +49,12 @@ updates:
         versions: [">=5.0.1"]
       - dependency-name: "Microsoft.CodeAnalysis.VisualBasic"
         versions: [">=5.0.1"]
+      # Origam.Analyzers is loaded by the SDK compiler, so Roslyn packages must not be newer
+      # than the compiler in the SDK pinned by global.json (Roslyn 5.9). Raise together with the SDK.
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp.Workspaces"
+        versions: [">=5.10.0"]
+      - dependency-name: "Microsoft.CodeAnalysis.Analyzers"
+        versions: [">=5.10.0"]
   - package-ecosystem: "npm"
     directory: "/frontend-html"
     open-pull-requests-limit: 20
