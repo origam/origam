@@ -12,7 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk">
-      <Version>17.9.0</Version>
+      <Version>17.14.2</Version>
     </PackageReference>
     <PackageReference Include="NUnit">
       <Version>5.0.0</Version>
