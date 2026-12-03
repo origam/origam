@@ -387,4 +387,10 @@
   <data name="SnapshotIsolationNotEnabled" xml:space="preserve">
     <value>Snapshot isolation was requested, but it is not enabled for database '{0}'. Enable ALLOW_SNAPSHOT_ISOLATION for this database.</value>
   </data>
+  <data name="UnknownClass" xml:space="preserve">
+    <value>Error when processing file "{0}". The persisted object "{1}" uses the class "{2}", which this version does not know and has no upgrade scripts for. Are you trying to open a model with an older Architect/Server? If the class belongs to this version, it may be missing its ClassMetaVersion attribute.</value>
+  </data>
+  <data name="NewerClassVersion" xml:space="preserve">
+    <value>Error when processing file "{0}". The persisted object "{1}" has a newer version of the class "{2}" (version: {3}) than is the current version of the class: {4}. Are you trying to open a model with an older Architect/Server?</value>
+  </data>
 </root>

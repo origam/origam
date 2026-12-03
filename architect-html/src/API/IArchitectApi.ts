@@ -20,6 +20,8 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 export interface IArchitectApi {
   getOpenTabs(): Promise<IApiTabData[]>;
 
+  getModelVersionStatus(): Promise<IModelVersionStatus>;
+
   getPackages(): Promise<IPackagesInfo>;
 
   setActivePackage(packageId: string): Promise<void>;
@@ -650,6 +652,20 @@ export interface IMoveTargetsResult {
   targets: IMoveTarget[];
   isSourceInActivePackage: boolean;
   isTruncated: boolean;
+}
+
+export interface IModelVersionStatus {
+  upgradedFileCount: number;
+  isNewerThanArchitect: boolean;
+  architectVersion: string;
+  newerModelDetails: INewerModelDetails | null;
+}
+
+export interface INewerModelDetails {
+  className: string;
+  modelVersion: string;
+  supportedVersion: string | null;
+  filePath: string;
 }
 
 export interface IPackagesInfo {
