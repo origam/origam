@@ -79,8 +79,10 @@ public class MenuItemService(
         ISchemaItem parentItem
     )
     {
-        HashSet<string> existingNames =
-            parentItem?.ChildItems.Select(child => child.Name).ToHashSet() ?? [];
+        HashSet<string> existingNames = parentItem
+            ?.ChildItems.Select(child => child.Name)
+            .ToHashSet()
+            ?? [];
         return factory.NewTypeNames.Distinct().Where(name => !existingNames.Contains(name));
     }
 

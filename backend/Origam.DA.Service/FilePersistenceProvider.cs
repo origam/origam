@@ -273,12 +273,11 @@ public class FilePersistenceProvider : AbstractPersistenceProvider, IFilePersist
                 ResourceUtils.GetString("NoRefreshForNotPersisted")
             );
         }
-        var upToDateObject =
-            this.RetrieveInstance(
-                primaryKey: origObject.PrimaryKey,
-                useCache: true,
-                throwNotFoundException: false
-            )
+        var upToDateObject = this.RetrieveInstance(
+            primaryKey: origObject.PrimaryKey,
+            useCache: true,
+            throwNotFoundException: false
+        )
             ?? throw new Exception(
                 "Cannot refresh object that does not exist any more. Object id: "
                     + persistentObject.Id

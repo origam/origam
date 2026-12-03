@@ -225,18 +225,18 @@ public class TabService(
 
     public TabData OpenDefaultTab(Guid schemaItemId)
     {
-        return tabSchemaItems.GetOrAdd(
-            TabId.Default(schemaItemId),
-            tabId => new TabData(RetrieveSchemaItem(tabId.SchemaItemId), tabId)
-        );
+        return tabSchemaItems.GetOrAdd(TabId.Default(schemaItemId), tabId => new TabData(
+            RetrieveSchemaItem(tabId.SchemaItemId),
+            tabId
+        ));
     }
 
     public TabData OpenDocumentationTab(Guid schemaItemId)
     {
-        return tabSchemaItems.GetOrAdd(
-            TabId.Documentation(schemaItemId),
-            tabId => new TabData(RetrieveSchemaItem(tabId.SchemaItemId), tabId)
-        );
+        return tabSchemaItems.GetOrAdd(TabId.Documentation(schemaItemId), tabId => new TabData(
+            RetrieveSchemaItem(tabId.SchemaItemId),
+            tabId
+        ));
     }
 
     private ISchemaItem RetrieveSchemaItem(Guid schemaItemId)

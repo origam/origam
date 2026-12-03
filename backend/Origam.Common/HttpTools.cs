@@ -463,10 +463,9 @@ public class HttpTools : IHttpTools
 
     public string GetDefaultExtension(string mimeType)
     {
-        var extensionMimeTypePair =
-            new FileExtensionContentTypeProvider()
-                .Mappings.Cast<KeyValuePair<string, string>?>()
-                .FirstOrDefault(pair => pair.Value.Value == mimeType)
+        var extensionMimeTypePair = new FileExtensionContentTypeProvider()
+            .Mappings.Cast<KeyValuePair<string, string>?>()
+            .FirstOrDefault(pair => pair.Value.Value == mimeType)
             ?? new KeyValuePair<string, string>(string.Empty, "");
         return extensionMimeTypePair.Key;
     }

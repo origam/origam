@@ -166,8 +166,8 @@ public class ControlAdapter(
                 continue;
             }
 
-            Guid controlPropertyId =
-                propertyChange.ControlPropertyId ?? FindPropertyItem(propertyChange.Name).Id;
+            Guid controlPropertyId = propertyChange.ControlPropertyId
+                ?? FindPropertyItem(propertyChange.Name).Id;
             PropertyBindingInfo bindingInfo = controlSetItem
                 .ChildItems.OfType<PropertyBindingInfo>()
                 .FirstOrDefault(item => item.ControlPropertyId == controlPropertyId);
@@ -345,14 +345,13 @@ public class ControlAdapter(
 
     private ControlPropertyItem FindPropertyItem(string propertyName)
     {
-        string controlPropertyName =
-            Control
-                .GetType()
-                .GetProperties()
-                .FirstOrDefault(property =>
-                    property.GetAttribute<ReferencePropertyAttribute>()?.Name == propertyName
-                )
-                ?.Name
+        string controlPropertyName = Control
+            .GetType()
+            .GetProperties()
+            .FirstOrDefault(property =>
+                property.GetAttribute<ReferencePropertyAttribute>()?.Name == propertyName
+            )
+            ?.Name
             ?? propertyName;
         List<ControlPropertyItem> propertyItems = controlSetItem
             .ControlItem.ChildItemsByType<ControlPropertyItem>(ControlPropertyItem.CategoryConst)

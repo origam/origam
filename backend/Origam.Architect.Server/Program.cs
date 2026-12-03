@@ -50,16 +50,30 @@ public class Program
         var schema = new SchemaService();
         var workbench = new Workbench(schema, settings);
         workbench.InitializeDefaultServices();
-        workbench.Connect();
+        var modelVersionStatus = new ModelVersionService(settings).ConnectModel(workbench);
 
+        var builder = WebApplication.CreateBuilder(args);
+        builder.Services.AddSingleton(settings);
+        builder.Services.AddSingleton(modelVersionStatus);
+        if (!modelVersionStatus.IsNewerThanArchitect)
+        {
+            AddModelServices(builder, schema, workbench);
+        }
+        RunServer(builder, modelVersionStatus);
+    }
+
+    private static void AddModelServices(
+        WebApplicationBuilder builder,
+        SchemaService schema,
+        Workbench workbench
+    )
+    {
         var deploymentService = ServiceManager.Services.GetService<IDeploymentService>();
         var persistence = ServiceManager.Services.GetService<IPersistenceService>();
         var documentation = ServiceManager.Services.GetService<IDocumentationService>();
         var businessServicesService =
             ServiceManager.Services.GetService<IBusinessServicesService>();
 
-        var builder = WebApplication.CreateBuilder(args);
-        builder.Services.AddSingleton(settings);
         builder.Services.AddSingleton(deploymentService);
         builder.Services.AddSingleton<GitNodeStatusService>();
         builder.Services.AddSingleton<NodeIconService>();
@@ -121,7 +135,13 @@ public class Program
         >();
 
         builder.Services.AddOrigamAiAgent();
+    }
 
+    private static void RunServer(
+        WebApplicationBuilder builder,
+        ModelVersionStatus modelVersionStatus
+    )
+    {
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
         builder
@@ -146,6 +166,10 @@ public class Program
         app.UseSwaggerUI();
         app.UseMiddleware<OrigamErrorHandlingMiddleware>();
         app.UseMiddleware<ServerIdentityMiddleware>();
+        if (modelVersionStatus.IsNewerThanArchitect)
+        {
+            app.UseMiddleware<NewerModelMiddleware>();
+        }
         app.UseStaticFiles();
         app.UseStaticFiles(
             new StaticFileOptions

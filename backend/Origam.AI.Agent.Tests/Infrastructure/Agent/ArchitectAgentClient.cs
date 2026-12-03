@@ -135,8 +135,8 @@ public sealed class ArchitectAgentClient : IDisposable
                     {
                         var toolCallId = ReadString(root, propertyName: "toolCallId") ?? "";
                         toolCallOrder.Add(toolCallId);
-                        toolCallNames[toolCallId] =
-                            ReadString(root, propertyName: "toolCallName") ?? "";
+                        toolCallNames[toolCallId] = ReadString(root, propertyName: "toolCallName")
+                            ?? "";
                         toolCallArguments[toolCallId] = new StringBuilder();
                         break;
                     }
@@ -152,8 +152,8 @@ public sealed class ArchitectAgentClient : IDisposable
                     case "TOOL_CALL_RESULT":
                     {
                         var toolCallId = ReadString(root, propertyName: "toolCallId") ?? "";
-                        toolCallResults[toolCallId] =
-                            ReadString(root, propertyName: "content") ?? "";
+                        toolCallResults[toolCallId] = ReadString(root, propertyName: "content")
+                            ?? "";
                         break;
                     }
                     case "TEXT_MESSAGE_CONTENT":

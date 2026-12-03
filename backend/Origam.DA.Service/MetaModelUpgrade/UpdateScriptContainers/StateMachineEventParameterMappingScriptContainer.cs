@@ -38,14 +38,10 @@ class StateMachineEventParameterMappingScriptContainer : UpgradeScriptContainer
     public StateMachineEventParameterMappingScriptContainer()
     {
         upgradeScripts.Add(
-            new UpgradeScript(
-                new Version("6.0.0"),
-                new Version("6.0.1"),
-                (node, doc) =>
-                {
-                    node.RenameAttribute("wfParameterTpe", "wfParameterType");
-                }
-            )
+            new UpgradeScript(new Version("6.0.0"), new Version("6.0.1"), (node, doc) =>
+            {
+                node.RenameAttribute("wfParameterTpe", "wfParameterType");
+            })
         );
     }
 }

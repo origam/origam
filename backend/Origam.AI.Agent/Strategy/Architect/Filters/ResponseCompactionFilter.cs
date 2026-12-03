@@ -440,8 +440,7 @@ public class ResponseCompactionFilter(NewItemTypeCatalogService catalogService)
                 return false;
             }
 
-            string? name =
-                property.GetStringOrNull(propertyName: "name")
+            string? name = property.GetStringOrNull(propertyName: "name")
                 ?? property.GetStringOrNull(propertyName: "propertyName");
             if (name is null)
             {

@@ -6,8 +6,8 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="log4net" Version="3.5.0" />
-    <PackageReference Include="MimeKit" Version="4.18.2" />
+    <PackageReference Include="log4net" Version="3.6.0" />
+    <PackageReference Include="MimeKit" Version="5.0.0" />
     <PackageReference Include="MimeTypeMapOfficial" Version="1.0.17" />
   </ItemGroup>
   <ItemGroup>

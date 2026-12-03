@@ -1957,10 +1957,11 @@ public class FormXmlBuilder
         boundMembers ??= new HashSet<string>();
         if (string.IsNullOrWhiteSpace(parentTabIndex))
         {
-            int itemTabIndex =
-                item.ChildItemsByType<PropertyValueItem>(PropertyValueItem.CategoryConst)
-                    .FirstOrDefault(prop => prop.ControlPropertyItem.Name == "TabIndex")
-                    ?.IntValue
+            int itemTabIndex = item.ChildItemsByType<PropertyValueItem>(
+                    PropertyValueItem.CategoryConst
+                )
+                .FirstOrDefault(prop => prop.ControlPropertyItem.Name == "TabIndex")
+                ?.IntValue
                 ?? -1;
             parentTabIndex = itemTabIndex.ToString();
         }
@@ -2242,11 +2243,10 @@ public class FormXmlBuilder
                 {
                     bindingMember = bindItem.Value;
                 }
-                var fieldType =
-                    csi.FirstParentOfType<PanelControlSet>()
-                        ?.DataEntity?.ChildItems?.OfType<IDataEntityColumn>()
-                        ?.FirstOrDefault(child => child.Name == bindingMember)
-                        ?.FieldType
+                var fieldType = csi.FirstParentOfType<PanelControlSet>()
+                    ?.DataEntity?.ChildItems?.OfType<IDataEntityColumn>()
+                    ?.FirstOrDefault(child => child.Name == bindingMember)
+                    ?.FieldType
                     ?? "";
 
                 if (int.Parse(tabIndex) >= 0)

@@ -36,17 +36,13 @@ public class AbstractWorkflowStepScriptContainer : UpgradeScriptContainer
     public AbstractWorkflowStepScriptContainer()
     {
         upgradeScripts.Add(
-            new UpgradeScript(
-                new Version("6.0.0"),
-                new Version("6.0.1"),
-                (node, doc) => RemoveAttribute(node, "traceLevel")
+            new UpgradeScript(new Version("6.0.0"), new Version("6.0.1"), (node, doc) =>
+                RemoveAttribute(node, "traceLevel")
             )
         );
         upgradeScripts.Add(
-            new UpgradeScript(
-                new Version("6.0.1"),
-                new Version("6.0.2"),
-                (node, doc) => AddAttribute(node, "onFailure", "WorkflowFails")
+            new UpgradeScript(new Version("6.0.1"), new Version("6.0.2"), (node, doc) =>
+                AddAttribute(node, "onFailure", "WorkflowFails")
             )
         );
     }

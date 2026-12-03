@@ -35,10 +35,9 @@ public class PackageFileData : ObjectFileData
     )
         : base(new ParentFolders(parentFolders), xmlFileData, origamFileFactory)
     {
-        string idStr =
-            xmlFileData
-                ?.XmlDocument?.SelectSingleNode("//p:package", xmlFileData.NamespaceManager)
-                ?.Attributes?[$"x:{OrigamFile.IdAttribute}"]?.Value
+        string idStr = xmlFileData
+            ?.XmlDocument?.SelectSingleNode("//p:package", xmlFileData.NamespaceManager)
+            ?.Attributes?[$"x:{OrigamFile.IdAttribute}"]?.Value
             ?? throw new Exception(
                 $"Could not read package id form file: {xmlFileData.FileInfo.FullName}"
             );

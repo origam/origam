@@ -47,10 +47,9 @@ public class ModelGroupService(
         }
 
         // Pre-check only; a concurrent create is harmless - NewGroup auto-numbers collisions.
-        bool nameTaken =
-            (factory as ISchemaItemProvider)?.ChildGroups.Any(existing =>
-                string.Equals(existing.NodeText?.Trim(), name, StringComparison.OrdinalIgnoreCase)
-            )
+        bool nameTaken = (factory as ISchemaItemProvider)?.ChildGroups.Any(existing =>
+            string.Equals(existing.NodeText?.Trim(), name, StringComparison.OrdinalIgnoreCase)
+        )
             ?? false;
         if (nameTaken)
         {

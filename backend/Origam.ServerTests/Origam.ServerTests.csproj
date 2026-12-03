@@ -39,7 +39,7 @@
     />
     <Content
       Include="..\..\docker\server\_appsettings.template"
-      Link="CertificateLogging\docker-appsettings.json"
+      Link="docker\appsettings.template"
       CopyToOutputDirectory="PreserveNewest"
     />
     <Content

@@ -71,7 +71,9 @@ test.describe('Entity context menu (real backend)', () => {
     await page.getByTestId('tree-toggle-Dimensions').click();
     await page.getByTestId('tree-toggle-Dimension1').click();
     await page.getByTestId('tree-toggle-_Ancestors').click();
-    await page.getByTestId('tree-node-IDimension').first().click({ button: 'right' });
+    const ancestorAndEntity = page.getByTestId('tree-node-IDimension');
+    await expect(ancestorAndEntity).toHaveCount(2);
+    await ancestorAndEntity.first().click({ button: 'right' });
 
     const menu = page.getByRole('menu');
     await expect(menu).toBeVisible();
