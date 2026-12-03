@@ -487,9 +487,9 @@ public sealed class MoveAndCopyIntegrationTests : AgentIntegrationTestBase
         var entityId = await CreateTopLevelEntityAsync(entityName);
         var beforeChange = await transfers.ReadMoveTargetsAsync(entityId);
         var activePackage = beforeChange.Packages.Single(package => package.IsActive);
-        var otherPackage =
-            beforeChange.Packages.FirstOrDefault(package => package.Name == RootPackageName)
-            ?? beforeChange.Packages.FirstOrDefault(package => !package.IsActive);
+        var otherPackage = beforeChange.Packages.FirstOrDefault(package =>
+            package.Name == RootPackageName
+        ) ?? beforeChange.Packages.FirstOrDefault(package => !package.IsActive);
         if (otherPackage is null)
         {
             Assert.Ignore($"{activePackage.Name} includes no other package.");

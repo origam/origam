@@ -138,11 +138,9 @@ public class MoveNodeFacade(
     )
     {
         Package activePackage = RequireActivePackage();
-        IBrowserNode2 source =
-            nodeResolver.Resolve(sourceReference)
+        IBrowserNode2 source = nodeResolver.Resolve(sourceReference)
             ?? throw new UserOrigamException(Strings.Move_SourceNotFound);
-        IBrowserNode2 target =
-            nodeResolver.Resolve(targetReference)
+        IBrowserNode2 target = nodeResolver.Resolve(targetReference)
             ?? throw new UserOrigamException(Strings.Move_TargetNotFound);
         if (
             GetRootProvider(source) is not AbstractSchemaItemProvider provider
@@ -199,12 +197,9 @@ public class MoveNodeFacade(
     {
         try
         {
-            return dragDrop.Drop(
-                    item,
-                    target,
-                    isCopy,
-                    saveWithCopy: copy => CreatePanelControl(copy, activePackage)
-                ) ?? throw NotAllowed(item, target);
+            return dragDrop.Drop(item, target, isCopy, saveWithCopy: copy =>
+                CreatePanelControl(copy, activePackage)
+            ) ?? throw NotAllowed(item, target);
         }
         catch when (isCopy && item is PanelControlSet)
         {

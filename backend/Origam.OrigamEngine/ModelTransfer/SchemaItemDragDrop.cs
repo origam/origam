@@ -196,8 +196,7 @@ public class SchemaItemDragDrop(
 
     private static HashSet<string> GetTakenNames(ISchemaItem item)
     {
-        IEnumerable<ISchemaItem> siblings =
-            item.ParentItem?.ChildItems
+        IEnumerable<ISchemaItem> siblings = item.ParentItem?.ChildItems
             ?? item.RootProvider?.ChildItems
             ?? Enumerable.Empty<ISchemaItem>();
         return siblings
