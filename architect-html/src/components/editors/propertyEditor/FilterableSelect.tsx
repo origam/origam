@@ -27,6 +27,7 @@ import { VscChevronDown } from 'react-icons/vsc';
 
 interface FilterableSelectProps {
   options: IDropDownValue[];
+  error?: string | null;
   selectedValue: any;
   disabled?: boolean;
   className?: string;
@@ -42,6 +43,7 @@ const DEFAULT_ITEM_HEIGHT = 26;
 export const FilterableSelect = observer((props: FilterableSelectProps) => {
   const {
     options,
+    error,
     selectedValue,
     disabled,
     className,
@@ -173,6 +175,12 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
       window.removeEventListener('scroll', handleScroll, true);
       window.removeEventListener('resize', update);
     };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) {
+      setScrollTop(0);
+    }
   }, [open]);
 
   useEffect(() => {
@@ -342,7 +350,8 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
               maxHeight: menuPos.maxHeight,
             }}
           >
-            {totalCount === 0 && <li className={S.dropdownEmpty}>No matches</li>}
+            {error && <li className={S.dropdownEmpty}>{error}</li>}
+            {totalCount === 0 && !error && <li className={S.dropdownEmpty}>No matches</li>}
             {topSpacerHeight > 0 && (
               <li aria-hidden style={{ height: topSpacerHeight, padding: 0, cursor: 'default' }} />
             )}

@@ -19,6 +19,11 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
-namespace Origam.AI.Agent.Models.Responses;
+namespace Origam.Architect.Server.ReturnModels;
 
-public sealed record CustomInstructions(string Text);
+public class MoveVerdictResult
+{
+    public string Key { get; set; }
+    public bool CanMove { get; set; }
+    public bool CanCopy { get; set; }
+}

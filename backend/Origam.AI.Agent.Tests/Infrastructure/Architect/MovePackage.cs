@@ -19,18 +19,6 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
-using Origam.Schema;
-using Origam.Workbench.Services;
+namespace Origam.AI.Agent.Tests.Infrastructure.Architect;
 
-namespace Origam.Architect.Server.Services.Move;
-
-// Every move service is a singleton of its own, so each entry point has to check
-// the precondition instead of relying on the facade having checked it.
-public static class MovePreconditions
-{
-    public static Package RequireActivePackage(SchemaService schemaService)
-    {
-        return schemaService.ActiveExtension
-            ?? throw new UserOrigamException(Strings.Move_NoActivePackage);
-    }
-}
+public sealed record MovePackage(string Id, string Name, bool IsActive);

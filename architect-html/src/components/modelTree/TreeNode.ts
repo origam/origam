@@ -184,6 +184,11 @@ export class TreeNode implements IEditorNode {
       const nodes = yield this.architectApi.getNodeChildren(this);
       this.children = nodes.map(node => new TreeNode(node, this.rootStore, this));
       this.childrenInitialized = true;
+    } catch (error) {
+      if (!this.childrenInitialized) {
+        this.rootStore.uiState.setExpanded(this.id, false);
+      }
+      throw error;
     } finally {
       this.isLoading = false;
     }

@@ -54,16 +54,10 @@ public class TabResponseFactory(
     public OpenTabData DiscardedTabData(TabData tab)
     {
         TreeNode treeNode = treeNodeFactory.Create(tab.Item);
-        object data = GetEditorData(treeNode, tab.Item);
-        if (data is IEnumerable<EditorProperty> properties)
-        {
-            data = properties.ToList();
-        }
-
         return new OpenTabData(
             tabId: tab.Id,
             node: treeNode,
-            data: data,
+            data: GetEditorData(treeNode, tab.Item),
             isPersisted: false,
             parentNodeId: null,
             isDirty: false,

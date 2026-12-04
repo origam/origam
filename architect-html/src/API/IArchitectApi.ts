@@ -43,12 +43,13 @@ export interface IArchitectApi {
     targets: INodeLoadData[];
   }): Promise<IMoveVerdict[]>;
 
-  getMoveTargets(args: { source: INodeLoadData }): Promise<IMoveTargetsResult>;
+  getMoveTargets(args: { source: INodeLoadData; packageId?: string }): Promise<IMoveTargetsResult>;
 
   moveNode(args: {
     source: INodeLoadData;
     target: INodeLoadData;
     isCopy: boolean;
+    packageId?: string;
   }): Promise<IMoveNodeResult>;
 
   searchSchemaByAllFields(query: string): Promise<ISearchResult[]>;
@@ -563,8 +564,10 @@ export interface IPropertyUpdate {
   propertyName: string;
   type: PropertyType;
   value: PropertyValue;
+  readOnly: boolean;
   errors: string[];
   dropDownValues: IDropDownValue[];
+  dropDownError: string | null;
 }
 
 export interface IMenuItemInfo {
@@ -648,10 +651,18 @@ export interface IMoveTarget {
   canCopy: boolean;
 }
 
+export interface IMovePackage {
+  id: string;
+  name: string;
+  isActive: boolean;
+}
+
 export interface IMoveTargetsResult {
   targets: IMoveTarget[];
+  packages: IMovePackage[];
+  packageId: string | null;
+  packageRefusal: string | null;
   isSourceInActivePackage: boolean;
-  isTruncated: boolean;
 }
 
 export interface IModelVersionStatus {
@@ -735,6 +746,7 @@ export interface IApiEditorProperty {
   type: PropertyType;
   value: PropertyValue;
   dropDownValues: IDropDownValue[];
+  dropDownError: string | null;
   category: string | null;
   description: string;
   readOnly: boolean;

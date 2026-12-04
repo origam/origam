@@ -27,6 +27,7 @@ using Origam.Architect.Server.Models;
 using Origam.Architect.Server.Services.Xslt;
 using Origam.Architect.Server.Utils;
 using Origam.DA.ObjectPersistence;
+using Origam.OrigamEngine.ModelTransfer;
 using Origam.Schema;
 using Origam.Schema.EntityModel;
 using Origam.Schema.GuiModel;
@@ -40,7 +41,8 @@ public class TabService(
     SchemaService schemaService,
     IPersistenceService persistenceService,
     PropertyParser propertyParser,
-    GitNodeStatusService gitNodeStatusService
+    GitNodeStatusService gitNodeStatusService,
+    SchemaNodeRetriever schemaNodeRetriever
 )
 {
     private readonly IPersistenceProvider persistenceProvider = persistenceService.SchemaProvider;
@@ -142,10 +144,7 @@ public class TabService(
                 return unsavedParentFactory;
             }
 
-            IBrowserNode2 parentItem = persistenceProvider.RetrieveInstance<IBrowserNode2>(
-                parentGuid
-            );
-            return (ISchemaItemFactory)parentItem;
+            return (ISchemaItemFactory)schemaNodeRetriever.Retrieve<IBrowserNode2>(parentGuid);
         }
 
         ISchemaItemProvider provider = schemaService.Providers.FirstOrDefault(provider =>
@@ -203,6 +202,7 @@ public class TabService(
             persistTarget = persistTarget.ParentItem;
         }
 
+        SchemaItemRules.Check(persistTarget);
         try
         {
             persistenceProvider.BeginTransaction();
@@ -241,7 +241,7 @@ public class TabService(
 
     private ISchemaItem RetrieveSchemaItem(Guid schemaItemId)
     {
-        ISchemaItem item = persistenceService.SchemaProvider.RetrieveInstance<ISchemaItem>(
+        ISchemaItem item = schemaNodeRetriever.Retrieve<ISchemaItem>(
             schemaItemId,
             useCache: false,
             throwNotFoundException: false

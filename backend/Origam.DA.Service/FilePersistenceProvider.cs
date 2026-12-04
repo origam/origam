@@ -221,9 +221,17 @@ public class FilePersistenceProvider : AbstractPersistenceProvider, IFilePersist
         var persistedObjectInfo = FindPersistedObjectInfo(primaryKey);
         if (persistedObjectInfo == null && throwNotFoundException)
         {
-            throw new Exception("Could not find instance with id: " + primaryKey["Id"]);
+            throw new Exception(GetNotFoundMessage((Guid)primaryKey["Id"]));
         }
         return persistedObjectInfo == null ? null : RetrieveInstance(persistedObjectInfo, useCache);
+    }
+
+    private string GetNotFoundMessage(Guid id)
+    {
+        string packageName = index.FindPackageName(id);
+        return packageName == null
+            ? string.Format(Strings.InstanceNotFound, id)
+            : string.Format(Strings.InstanceInPackageNotLoaded, id, packageName);
     }
 
     private PersistedObjectInfo FindPersistedObjectInfo(Key primaryKey)

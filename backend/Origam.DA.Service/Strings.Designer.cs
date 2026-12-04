@@ -537,6 +537,24 @@ namespace Origam.DA.Service {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The package {1} is not loaded. Could not find instance with id: {0}.
+        /// </summary>
+        internal static string InstanceInPackageNotLoaded {
+            get {
+                return ResourceManager.GetString("InstanceInPackageNotLoaded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not find instance with id: {0}.
+        /// </summary>
+        internal static string InstanceNotFound {
+            get {
+                return ResourceManager.GetString("InstanceNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to You deleted a record that is being used in another part of the application..
         /// </summary>
         internal static string IntegrityError {
