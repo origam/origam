@@ -626,10 +626,7 @@ public class Startup
 
         if (startUpConfiguration.EnableMiniProfiler)
         {
-            app.UseWhen(
-                context => ShouldProfileRequest(context.Request, startUpConfiguration, chatConfig),
-                profilerBranch => profilerBranch.UseMiniProfiler()
-            );
+            app.UseMiniProfiler();
         }
 
         app.UseEndpoints(endpoints =>
