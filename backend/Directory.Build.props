@@ -75,7 +75,7 @@
         <PackageReference
           Include="Meziantou.Analyzer"
           Condition="'$(EnableExtendedAnalysis)' == 'true'"
-          Version="3.0.341"
+          Version="3.0.342"
           PrivateAssets="all"
           IncludeAssets="build;analyzers;buildtransitive"
         />
