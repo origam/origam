@@ -1,0 +1,21 @@
+﻿CREATE TABLE "ScreenSectionWidgets" (
+	"TextValue" Varchar(200) NULL,
+	"DateValue" Timestamp(3) NULL,
+	"BooleanValue" Boolean NOT NULL,
+	"refScreenSectionWidgetsSourceId" Uuid NULL,
+	"RadioValue" Varchar(10) NULL,
+	"ColorValue" Integer NULL,
+	"ImageData" Bytea NULL,
+	"FileName" Varchar(200) NULL,
+	"BlobData" Bytea NULL,
+	"AdapterText" Varchar(200) NULL,
+	"AdapterDate" Timestamp(3) NULL,
+	"RecordCreated" Timestamp(3) NULL,
+	"RecordUpdatedBy" Uuid NULL,
+	"Id" Uuid NOT NULL PRIMARY KEY,
+	"RecordCreatedBy" Uuid NULL,
+	"RecordUpdated" Timestamp(3) NULL);
+
+ALTER TABLE "ScreenSectionWidgets" ADD CONSTRAINT "FK_ScreenSectionWidgets_refScreenSectionWidgetsSourceId_ScreenSectionWidgetsSource"
+	FOREIGN KEY ("refScreenSectionWidgetsSourceId")
+	REFERENCES "ScreenSectionWidgetsSource" ("Id");
