@@ -1273,7 +1273,12 @@ public abstract class SessionStore : IDisposable
                             )
                         );
                     }
-                    SessionStore.MergeRow(loadedRow.Tables[row.Table.TableName].Rows[0], row);
+                    DataRow loadedDataRow = loadedRow.Tables[row.Table.TableName].Rows.Find(rowId);
+                    if (loadedDataRow == null)
+                    {
+                        throw new InvalidOperationException(Resources.ErrorRecordNotFound);
+                    }
+                    SessionStore.MergeRow(loadedDataRow, row);
                     row[SessionStore.LIST_LOADED_COLUMN_NAME] = true;
                     row.AcceptChanges();
                 }
@@ -1425,14 +1430,23 @@ public abstract class SessionStore : IDisposable
 
     public List<DataRow> GetRows(string entity, IEnumerable ids)
     {
-        RowSearchResult rowSearchResult = GetRowsFromStore(entity, ids);
-        // try to get the rest from the database
-        if (rowSearchResult.IdsNotFoundInStore.Count > 0)
+        lock (_lock)
         {
-            var loadedRows = LoadMissingRows(entity, rowSearchResult.IdsNotFoundInStore);
-            rowSearchResult.Rows.AddRange(loadedRows.CastToList<DataRow>());
+            return SelectedRowResolver.Resolve(
+                GetDataTable(entity, Data),
+                ids,
+                id => GetSessionRow(entity, id),
+                missingIds =>
+                    LoadMissingRows(entity, missingIds.ToDictionary(id => id.ToString(), id => id)),
+                (id, row) =>
+                {
+                    if (IsLazyLoadedRow(row))
+                    {
+                        LazyLoadListRowData(id, row);
+                    }
+                }
+            );
         }
-        return rowSearchResult.Rows;
     }
 
     private DataRowCollection LoadMissingRows(

@@ -18,6 +18,8 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 export interface IRowsContainer {
+  readonly revision: number;
+
   clear(): void;
 
   delete(row: any[]): void;

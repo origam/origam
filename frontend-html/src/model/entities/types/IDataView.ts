@@ -126,6 +126,9 @@ export interface IDataView extends IDataViewData {
 
   hasSelectedRowId(id: string): boolean;
 
+  isSelectionValid: boolean;
+  readonly selectionRecoveryRowIds: Set<string>;
+  selectAllCheckboxChecked: boolean;
   selectedRowIds: Set<string>;
 
   addSelectedRowId(id: string): void;

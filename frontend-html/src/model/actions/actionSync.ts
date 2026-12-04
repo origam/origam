@@ -19,4 +19,4 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 import { CriticalSection } from "utils/sync";
 
-export const crs_fieldBlur_ActionClick = new CriticalSection();
+export const uiActionCriticalSection = new CriticalSection();
