@@ -22,7 +22,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Xml;
 using System.Xml.XPath;
@@ -34,6 +34,7 @@ namespace Origam.Rule.Xslt;
 public class OrigamXsltContext : XsltContext
 {
     private readonly Dictionary<string, object> functionContainers;
+    private readonly HashSet<string> modelNamespaces;
 
     public static OrigamXsltContext Create(XmlNameTable nameTable, string transactionId)
     {
@@ -47,11 +48,14 @@ public class OrigamXsltContext : XsltContext
     )
         : base((NameTable)nt)
     {
+        var modelFunctions = xsltFunctionsDefinitions.ToList();
+        modelNamespaces = new HashSet<string>(
+            modelFunctions.Select(definition => definition.NameSpaceUri),
+            StringComparer.Ordinal
+        );
         functionContainers = new Dictionary<string, object>(StringComparer.Ordinal);
         foreach (
-            var xsltFunctionsDefinition in ExsltFunctionContainerFactory.Create(
-                xsltFunctionsDefinitions
-            )
+            var xsltFunctionsDefinition in ExsltFunctionContainerFactory.Create(modelFunctions)
         )
         {
             AddNamespace(
@@ -89,10 +93,16 @@ public class OrigamXsltContext : XsltContext
         string namespaceUri = LookupNamespace(prefix);
         if (namespaceUri != null && functionContainers.TryGetValue(namespaceUri, out var container))
         {
-            MethodInfo method = FindBestMethod(container.GetType().GetMethods(), name, argTypes);
+            bool isModelFunction = modelNamespaces.Contains(namespaceUri);
+            MethodInfo method = FindBestMethod(
+                container.GetType().GetMethods(),
+                name,
+                argTypes,
+                isModelFunction
+            );
             if (method != null)
             {
-                return new FuncExtension(container, method);
+                return new FuncExtension(container, method, isModelFunction);
             }
         }
         throw new XsltException(
@@ -115,7 +125,8 @@ public class OrigamXsltContext : XsltContext
     private static MethodInfo FindBestMethod(
         MethodInfo[] methods,
         string name,
-        XPathResultType[] argTypes
+        XPathResultType[] argTypes,
+        bool isModelFunction
     )
     {
         MethodInfo bestMethod = null;
@@ -153,7 +164,11 @@ public class OrigamXsltContext : XsltContext
             bool compatible = true;
             for (int i = 0; i < argTypes.Length; i++)
             {
-                int cost = GetConversionCost(argTypes[i], parameters[i].ParameterType);
+                int cost = GetConversionCost(
+                    argTypes[i],
+                    parameters[i].ParameterType,
+                    isModelFunction
+                );
                 if (cost < 0)
                 {
                     compatible = false;
@@ -240,10 +255,14 @@ public class OrigamXsltContext : XsltContext
         return count;
     }
 
-    private static int GetConversionCost(XPathResultType argumentType, Type parameterType)
+    private static int GetConversionCost(
+        XPathResultType argumentType,
+        Type parameterType,
+        bool isModelFunction
+    )
     {
         if (
-            argumentType == XPathResultType.Error
+            (!isModelFunction && argumentType == XPathResultType.Error)
             || parameterType.IsByRef
             || parameterType.IsPointer
         )
@@ -264,6 +283,14 @@ public class OrigamXsltContext : XsltContext
             || (typeCode >= TypeCode.SByte && typeCode <= TypeCode.Decimal);
         if (!isNodeSet && !isNavigator && !isScalar)
         {
+            XPathResultType legacyType = GetXPathType(parameterType);
+            if (
+                isModelFunction
+                && (legacyType == XPathResultType.Any || legacyType == XPathResultType.Error)
+            )
+            {
+                return argumentType == legacyType ? 0 : 3;
+            }
             return -1;
         }
         if (argumentType == XPathResultType.Any)
@@ -325,13 +352,15 @@ public class OrigamXsltContext : XsltContext
         private MethodInfo method;
         private TypeCode[] typeCodes;
         private readonly ParameterInfo[] parameters;
+        private readonly bool isModelFunction;
 
-        public FuncExtension(object extension, MethodInfo method)
+        public FuncExtension(object extension, MethodInfo method, bool isModelFunction)
         {
             System.Diagnostics.Debug.Assert(extension != null);
             System.Diagnostics.Debug.Assert(method != null);
             this.extension = extension;
             this.method = method;
+            this.isModelFunction = isModelFunction;
             XPathResultType returnType = GetXPathType(method.ReturnType);
             parameters = method.GetParameters();
             int minArgs = GetMinimumArgumentCount(parameters);
@@ -368,7 +397,16 @@ public class OrigamXsltContext : XsltContext
             var invocationArguments = new object[parameters.Length];
             for (int i = 0; i < args.Length; i++)
             {
-                invocationArguments[i] = ConvertToXPathType(args[i], ArgTypes[i], typeCodes[i]);
+                if (isModelFunction)
+                {
+                    // Model functions retain their original CLR/XML conversions and argument mutation.
+                    args[i] = ConvertModelArgument(args[i], ArgTypes[i], typeCodes[i]);
+                    invocationArguments[i] = args[i];
+                }
+                else
+                {
+                    invocationArguments[i] = ConvertToXPathType(args[i], ArgTypes[i], typeCodes[i]);
+                }
             }
             for (int i = args.Length; i < parameters.Length; i++)
             {
@@ -434,6 +472,77 @@ public class OrigamXsltContext : XsltContext
             XPathNavigator docContext
         );
 
+        private static string ModelIteratorToString(XPathNodeIterator iterator)
+        {
+            return iterator.MoveNext() ? iterator.Current.Value : string.Empty;
+        }
+
+        protected static object ConvertModelArgument(
+            object argument,
+            XPathResultType type,
+            TypeCode typeCode
+        )
+        {
+            switch (type)
+            {
+                case XPathResultType.String:
+                {
+                    if (typeCode == TypeCode.String)
+                    {
+                        return argument is XPathNodeIterator strings
+                            ? ModelIteratorToString(strings)
+                            : XmlTools.ConvertToString(argument);
+                    }
+                    return argument as XPathNavigator
+                        ?? throw new XsltException(Strings.XsltModelNavigatorArgumentExpected);
+                }
+                case XPathResultType.Number:
+                {
+                    string text;
+                    if (argument is XPathNodeIterator numbers)
+                    {
+                        text = ModelIteratorToString(numbers);
+                    }
+                    else if (argument is XPathNavigator navigator)
+                    {
+                        text = navigator.ToString();
+                    }
+                    else
+                    {
+                        text = XmlTools.ConvertToString(argument);
+                    }
+                    return Convert.ChangeType(
+                        XmlConvert.ToDouble(text),
+                        typeCode,
+                        CultureInfo.InvariantCulture
+                    );
+                }
+                case XPathResultType.Boolean:
+                {
+                    if (argument is XPathNodeIterator booleans)
+                    {
+                        return Convert.ToBoolean(
+                            ModelIteratorToString(booleans),
+                            CultureInfo.InvariantCulture
+                        );
+                    }
+                    if (argument is XPathNavigator booleanNode)
+                    {
+                        return Convert.ToBoolean(
+                            booleanNode.ToString(),
+                            CultureInfo.InvariantCulture
+                        );
+                    }
+                    return Convert.ToBoolean(argument, CultureInfo.InvariantCulture);
+                }
+                case XPathResultType.NodeSet:
+                    return argument as XPathNodeIterator
+                        ?? throw new XsltException(Strings.XsltModelNodeSetArgumentExpected);
+                default:
+                    return argument;
+            }
+        }
+
         public static XPathNodeIterator ToIterator(object argument)
         {
             if (argument is XPathNodeIterator iterator)
@@ -494,25 +603,24 @@ public class OrigamXsltContext : XsltContext
             return FormatNumber(Convert.ToDouble(argument, CultureInfo.InvariantCulture));
         }
 
-        private static readonly Lazy<XslCompiledTransform> numberFormatter = new(
-            CreateNumberFormatter
-        );
-        private static readonly XPathDocument numberFormatterInput = new(
-            new StringReader("<root />")
-        );
+        private static readonly Func<double, string> numberFormatter = CreateNumberFormatter();
 
-        private static XslCompiledTransform CreateNumberFormatter()
+        private static Func<double, string> CreateNumberFormatter()
         {
-            var formatter = new XslCompiledTransform();
-            using var input = new StringReader(
-                "<xsl:stylesheet xmlns:xsl='http://www.w3.org/1999/XSL/Transform' version='1.0'>"
-                    + "<xsl:param name='number'/><xsl:output method='text'/>"
-                    + "<xsl:template match='/'><xsl:value-of select='$number'/></xsl:template>"
-                    + "</xsl:stylesheet>"
+            // Generated XSLT code uses this public runtime entry point. It is not in
+            // the reference assemblies, so bind once and avoid per-value reflection.
+            var runtimeType = typeof(XslCompiledTransform).Assembly.GetType(
+                "System.Xml.Xsl.Runtime.XsltConvert",
+                throwOnError: true
             );
-            using var reader = XmlReader.Create(input);
-            formatter.Load(reader);
-            return formatter;
+            var method = runtimeType.GetMethod(
+                "ToString",
+                BindingFlags.Public | BindingFlags.Static,
+                binder: null,
+                types: new[] { typeof(double) },
+                modifiers: null
+            ) ?? throw new MissingMethodException(runtimeType.FullName, "ToString(double)");
+            return method.CreateDelegate<Func<double, string>>();
         }
 
         private static string FormatNumber(double number)
@@ -533,14 +641,7 @@ public class OrigamXsltContext : XsltContext
             {
                 return "-Infinity";
             }
-            // The XSLT engine's decimal formatting can differ from both CLR and
-            // interpreted XPath formatting. Reuse an immutable compiled formatter;
-            // its arguments and output writer belong to this invocation.
-            var arguments = new XsltArgumentList();
-            arguments.AddParam("number", "", number);
-            using var output = new StringWriter(CultureInfo.InvariantCulture);
-            numberFormatter.Value.Transform(numberFormatterInput, arguments, output);
-            return output.ToString();
+            return numberFormatter(number);
         }
 
         public static bool ToBoolean(object argument)

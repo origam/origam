@@ -360,4 +360,10 @@
   <data name="XsltFunctionSingleNodeArgumentExpected" xml:space="preserve">
     <value>A single node argument was expected; the node-set contains zero or multiple nodes.</value>
   </data>
+  <data name="XsltModelNodeSetArgumentExpected" xml:space="preserve">
+    <value>Can't convert to nodeset</value>
+  </data>
+  <data name="XsltModelNavigatorArgumentExpected" xml:space="preserve">
+    <value>Can't convert to navigator.</value>
+  </data>
 </root>
