@@ -9,11 +9,10 @@ on:
 jobs:
   buildArchitect:
     name: BuildArchitect
-    runs-on: windows-2022
+    runs-on: windows-2025
     permissions:
       id-token: write
       contents: read
-      checks: write
 
     strategy:
       fail-fast: false
@@ -22,25 +21,27 @@ jobs:
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
            
-    - name: Setup msbuild
-      uses: microsoft/setup-msbuild@v1
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '10.0.x'
 
     - name: Setup NuGet
-      uses: NuGet/setup-nuget@v2
+      uses: NuGet/setup-nuget@v4
 
     - name: Restore Packages
       run: |
-       msbuild backend/Origam.sln -t:restore /p:Configuration="Release Architect" -v:m
+       dotnet msbuild backend/Origam.sln -t:restore /p:Configuration="Release Architect Server" -v:m
     - name: Build Architect
       run: |
-       msbuild backend/Origam.sln -warnaserror /p:Configuration="Release Architect" -v:m
+       dotnet msbuild backend/Origam.sln -warnaserror /p:Configuration="Release Architect Server" -v:m
     - name: Build Origam.CommonTests
       run: |
-       msbuild backend/Origam.sln -warnaserror -t:build /p:Configuration="Release Architect" /t:Common\Origam_CommonTests:Publish -v:m
+       dotnet msbuild backend/Origam.sln -warnaserror -t:build /p:Configuration="Release Architect Server" /t:Common\Origam_CommonTests:Publish -v:m
     - name: Upload Architect testing artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: architect-test-dlls
         path: "backend/**Tests/bin/Release"
@@ -50,7 +51,7 @@ jobs:
 
   buildServer:
     name: BuildServer
-    runs-on: windows-2022
+    runs-on: windows-2025
 
     strategy:
       fail-fast: false
@@ -59,21 +60,23 @@ jobs:
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
 
-    - name: Setup msbuild
-      uses: microsoft/setup-msbuild@v1
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '10.0.x'
 
     - name: Restore Origam.ServerTests
       run: |
-       msbuild backend/Origam.ServerTests/Origam.ServerTests.csproj -t:restore /p:Configuration="Release Server" -v:m
+       dotnet msbuild backend/Origam.ServerTests/Origam.ServerTests.csproj -t:restore /p:Configuration="Release Server" -v:m
 
     - name: Build Origam.ServerTests
       run: |
-       msbuild backend/Origam.ServerTests/Origam.ServerTests.csproj -warnaserror -t:publish /p:Configuration="Release Server" -v:m
+       dotnet msbuild backend/Origam.ServerTests/Origam.ServerTests.csproj -warnaserror -t:publish /p:Configuration="Release Server" -v:m
 
     - name: Upload Server testing artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: server-test-dlls
         path: "backend/Origam.ServerTests/bin/Release"
@@ -89,7 +92,6 @@ jobs:
       actions: read
       contents: read
       security-events: write
-      checks: write
 
     strategy:
       fail-fast: false
@@ -97,19 +99,13 @@ jobs:
         language: ['csharp']
 
     steps:
-    - name: Specify dotnet version to use
-      # We really want to specify the version the tests run on.
-      # The latest dotnet version is already installed that is why we can run "dotnet" now.
-      run: |
-        dotnet new globaljson --sdk-version 8.0.401
-        
     - name: Install dotnet
-      uses: actions/setup-dotnet@v3
+      uses: actions/setup-dotnet@v6
       with:
-        global-json-file: global.json
+        dotnet-version: '10.0.x'
         
     - name: Download testing artefact
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         name: architect-test-dlls
         path: backend
@@ -119,16 +115,7 @@ jobs:
        echo Linux platform is case sensitive filenames. For this reason it has to be renamed mvp.xml.dll to Mvp.Xml.dll.
        find . -name 'mvp.xml.dll' -exec sh -c 'f="{}"; mv -- "$f" "$(dirname {})/mvp.xml.x.dll"' \;
        find . -name 'mvp.xml.x.dll' -exec sh -c 'f="{}"; mv -- "$f" "$(dirname {})/Mvp.Xml.dll"' \;
-       dotnet test --logger "trx;logfilename=architect-test-results.trx" backend/**Tests/bin/Release/*Tests.dll
-
-    - name: Produce Architect NUnit test report
-      uses: dorny/test-reporter@v1
-      if: success() || failure()
-      with:
-        name: Architect NUnit Results
-        path: TestResults/architect-test-results.trx
-        reporter: dotnet-trx
-        max-annotations: '0'
+       dotnet test --logger "trx;logfilename=architect-test-results.trx" backend/**Tests/bin/Release/net10.0/*Tests.dll
 
   serverTests:
     needs: buildServer
@@ -137,7 +124,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-      checks: write
 
     strategy:
       fail-fast: false
@@ -145,33 +131,20 @@ jobs:
         language: ['csharp']
 
     steps:
-    - name: Specify dotnet version to use
-      run: |
-        dotnet new globaljson --sdk-version 8.0.401
-
     - name: Install dotnet
-      uses: actions/setup-dotnet@v3
+      uses: actions/setup-dotnet@v6
       with:
-        global-json-file: global.json
+        dotnet-version: '10.0.x'
 
     - name: Download testing artefact
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         name: server-test-dlls
         path: backend/Origam.ServerTests/bin/Release
 
     - name: Run Server NUnit tests
       run: |
-       dotnet test --logger "trx;logfilename=server-test-results.trx" backend/Origam.ServerTests/bin/Release/net8.0/Origam.ServerTests.dll
-
-    - name: Produce Server NUnit test report
-      uses: dorny/test-reporter@v1
-      if: success() || failure()
-      with:
-        name: Server NUnit Results
-        path: TestResults/server-test-results.trx
-        reporter: dotnet-trx
-        max-annotations: '0'
+       dotnet test --logger "trx;logfilename=server-test-results.trx" backend/Origam.ServerTests/bin/Release/net10.0/Origam.ServerTests.dll
 
   cleanupArtifacts:
     needs: [tests, serverTests]
@@ -184,13 +157,13 @@ jobs:
 
     steps:
     - name: Delete Architect testing artifact
-      uses: geekyeggo/delete-artifact@v5
+      uses: geekyeggo/delete-artifact@v6
       with:
           name: architect-test-dlls
           failOnError: false
 
     - name: Delete Server testing artifact
-      uses: geekyeggo/delete-artifact@v5
+      uses: geekyeggo/delete-artifact@v6
       with:
           name: server-test-dlls
           failOnError: false

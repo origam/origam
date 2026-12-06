@@ -21,6 +21,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 using System.Collections;
 using System.ComponentModel;
+using System.Drawing;
 using System.Globalization;
 using System.Reflection;
 using Origam.Architect.Server.Attributes;
@@ -31,6 +32,7 @@ using Origam.Extensions;
 using Origam.Schema;
 using Origam.Schema.EntityModel;
 using Origam.Schema.GuiModel;
+using Origam.Schema.MenuModel;
 
 namespace Origam.Architect.Server.Services;
 
@@ -39,6 +41,9 @@ public class EditorPropertyFactory
     // Spelling kept as is, the frontend expects this exact name.
     private const string LookupTypeName = "looukup";
     private const string UntypedTypeName = "untyped";
+    private const string FieldBindingTypeName = "fieldBinding";
+    private const string ColorTypeName = "color";
+    private const string CollectionTypeName = "collection";
 
     public EditorProperty CreateIfMarkedAsEditable(PropertyInfo property, ISchemaItem item)
     {
@@ -52,34 +57,76 @@ public class EditorPropertyFactory
 
     public EditorProperty Create(PropertyInfo property, object instance)
     {
+        if (PropertyUtils.IsCollection(property))
+        {
+            return CreateReadOnly(property, CollectionTypeName, value: null);
+        }
+
+        return CreateOrShowError(property, () => CreateReadable(property, instance));
+    }
+
+    private EditorProperty CreateReadable(PropertyInfo property, object instance)
+    {
         string category = property.GetAttribute<CategoryAttribute>()?.Category;
         string description = property.GetAttribute<DescriptionAttribute>()?.Description;
 
         var context = new Context(instance);
-        (DropDownValue[] dropDownValues, TypeConverter converter) = GetAvailableValues(
-            property,
-            context
-        );
         object value = property.GetValue(instance);
+        DropDownValue[] dropDownValues;
+        TypeConverter converter = null;
+        string dropDownError = null;
+        try
+        {
+            (dropDownValues, converter) = GetAvailableValues(property, context);
+        }
+        catch (Exception exception)
+        {
+            dropDownValues = value switch
+            {
+                ISchemaItem currentItem => [new DropDownValue(currentItem.Name, currentItem.Id)],
+                string currentText => [new DropDownValue(currentText, currentText)],
+                _ => [],
+            };
+            dropDownError = exception.GetMessageWithCauses();
+        }
 
         bool untyped = PropertyUtils.IsUntyped(property);
         // An untyped property is edited in its converter's text space.
-        bool editedAsText = untyped && dropDownValues.Length > 0;
+        bool editedAsText = untyped && converter != null && dropDownValues.Length > 0;
+        bool stringLookup = property.PropertyType == typeof(string) && dropDownValues.Length > 0;
+
+        string propertyType = property switch
+        {
+            _ when editedAsText || stringLookup => LookupTypeName,
+            _ when untyped => UntypedTypeName,
+            _ when property.PropertyType == typeof(Color) => ColorTypeName,
+            _ => ToPropertyTypeName(property),
+        };
+
+        object serializedValue = value switch
+        {
+            _ when editedAsText => converter.ConvertToString(
+                context,
+                CultureInfo.InvariantCulture,
+                value
+            ),
+            AbstractMenuItem menuItem when converter is MenuItemConverter => menuItem.Path,
+            _ => ToSerializableValue(value, property, instance),
+        };
 
         return new EditorProperty(
             name: property.Name,
             controlPropertyId: null,
-            type: editedAsText ? LookupTypeName
-                : untyped ? UntypedTypeName
-                : ToPropertyTypeName(property),
-            value: editedAsText
-                ? converter.ConvertToString(context, CultureInfo.InvariantCulture, value)
-                : ToSerializableValue(value, property, instance),
+            type: propertyType,
+            value: serializedValue,
             dropDownValues: dropDownValues,
             category: category,
             description: description,
             readOnly: property.GetSetMethod() == null
-        );
+        )
+        {
+            DropDownError = dropDownError,
+        };
     }
 
     public EditorProperty CreateBoundProperty(
@@ -92,7 +139,7 @@ public class EditorPropertyFactory
         return new EditorProperty(
             name: property.Name,
             controlPropertyId: controlPropertyId,
-            type: LookupTypeName,
+            type: FieldBindingTypeName,
             value: boundFieldName,
             dropDownValues: dropDownValues,
             category: "Data",
@@ -106,8 +153,8 @@ public class EditorPropertyFactory
         string category = property.GetAttribute<CategoryAttribute>()?.Category;
         string description = property.GetAttribute<DescriptionAttribute>()?.Description;
 
-        string name =
-            property.GetCustomAttribute<ReferencePropertyAttribute>()?.Name ?? property.Name;
+        string name = property.GetCustomAttribute<ReferencePropertyAttribute>()?.Name
+            ?? property.Name;
 
         return new EditorProperty(
             name: name,
@@ -148,6 +195,10 @@ public class EditorPropertyFactory
         {
             return dataConstant.XmlValue;
         }
+        if (value is Color color)
+        {
+            return ToColorText(color);
+        }
         if (value is ISchemaItem schemaItem && property.GetSetMethod() == null)
         {
             return schemaItem.ToString();
@@ -156,18 +207,116 @@ public class EditorPropertyFactory
         {
             return persistentObject.Id;
         }
-        if (value is ICollection collection)
-        {
-            var editorValue = new List<object>();
-            foreach (var item in collection)
-            {
-                editorValue.Add(item is IPersistent persistentValue ? persistentValue.Id : value);
-            }
-
-            return editorValue;
-        }
 
         return value;
+    }
+
+    private static EditorProperty CreateReadOnly(PropertyInfo property, string type, object value)
+    {
+        return new EditorProperty(
+            name: property.Name,
+            controlPropertyId: null,
+            type: type,
+            value: value,
+            dropDownValues: [],
+            category: property.GetAttribute<CategoryAttribute>()?.Category,
+            description: property.GetAttribute<DescriptionAttribute>()?.Description,
+            readOnly: true
+        );
+    }
+
+    private static EditorProperty CreateOrShowError(
+        PropertyInfo property,
+        Func<EditorProperty> create
+    )
+    {
+        try
+        {
+            return create();
+        }
+        catch (Exception exception)
+        {
+            string message = exception.GetMessageWithCauses();
+            EditorProperty editorProperty = CreateReadOnly(
+                property,
+                type: "string",
+                value: message
+            );
+            editorProperty.Errors = [message];
+            return editorProperty;
+        }
+    }
+
+    public List<CollectionMember> ToCollectionMembers(IEnumerable collection)
+    {
+        if (collection == null)
+        {
+            return [];
+        }
+
+        IEnumerable<CollectionMember> members = collection
+            .Cast<object>()
+            .Select(ToCollectionMember);
+        return collection is IDictionary
+            ? members.OrderBy(member => member.Name, StringComparer.OrdinalIgnoreCase).ToList()
+            : members.ToList();
+    }
+
+    private CollectionMember ToCollectionMember(object member)
+    {
+        List<EditorProperty> properties = PropertyUtils
+            .GetVisibleProperties(member.GetType())
+            .Where(PropertyUtils.CanBeEdited)
+            .Select(property =>
+                CreateOrShowError(property, () => CreateMemberProperty(property, member))
+            )
+            .ToList();
+        return new CollectionMember(Name: GetMemberName(member), Properties: properties);
+    }
+
+    private EditorProperty CreateMemberProperty(PropertyInfo property, object member)
+    {
+        if (PropertyUtils.IsCollection(property))
+        {
+            return CreateReadOnly(
+                property,
+                CollectionTypeName,
+                ToCollectionMembers((IEnumerable)property.GetValue(member))
+            );
+        }
+
+        if (property.PropertyType.IsAssignableTo(typeof(ISchemaItem)))
+        {
+            return CreateReadOnly(
+                property,
+                type: "string",
+                value: property.GetValue(member)?.ToString()
+            );
+        }
+
+        return Create(property, member).AsReadOnly();
+    }
+
+    private static string GetMemberName(object member)
+    {
+        return member switch
+        {
+            DictionaryEntry entry => entry.Key.ToString(),
+            ISchemaItem schemaItem => schemaItem.Name,
+            _ => member.ToString(),
+        };
+    }
+
+    // ARGB zero means no color.
+    private static string ToColorText(Color color)
+    {
+        if (color.ToArgb() == 0)
+        {
+            return "";
+        }
+
+        // Lower case as the browser color picker reports it.
+        return $"#{color.R:x2}{color.G:x2}{color.B:x2}";
     }
 
     private (DropDownValue[] Values, TypeConverter Converter) GetAvailableValues(
@@ -180,8 +329,7 @@ public class EditorPropertyFactory
         if (
             !isReferenceProperty
             && (
-                property.PropertyType == typeof(string)
-                || property.PropertyType == typeof(Guid)
+                property.PropertyType == typeof(Guid)
                 || property.PropertyType == typeof(int)
                 || property.PropertyType == typeof(long)
                 || property.PropertyType == typeof(decimal)

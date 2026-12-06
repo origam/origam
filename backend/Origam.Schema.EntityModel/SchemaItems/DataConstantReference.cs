@@ -98,10 +98,11 @@ public class DataConstantReference : AbstractSchemaItem
                             new ModelElementKey(this.DataConstantId)
                         ) as DataConstant;
             }
-            catch
+            catch (Exception exception)
             {
                 throw new Exception(
-                    ResourceUtils.GetString("ErrorDataConstantNotFound", this.Name)
+                    ResourceUtils.GetString("ErrorDataConstantNotFound", this.Name),
+                    exception
                 );
             }
         }

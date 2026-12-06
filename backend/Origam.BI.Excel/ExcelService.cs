@@ -132,8 +132,8 @@ public class ExcelService : IReportService
     private static void ProcessSheet(IWorkbook workbook, OrigamSpreadsheet.SheetRow sourceSheet)
     {
         // sheet does not exist, we create it
-        ISheet sheet =
-            workbook.GetSheet(sourceSheet.SheetName) ?? workbook.CreateSheet(sourceSheet.SheetName);
+        ISheet sheet = workbook.GetSheet(sourceSheet.SheetName)
+            ?? workbook.CreateSheet(sourceSheet.SheetName);
         SetSheetProperties(sourceSheet, sheet);
         foreach (OrigamSpreadsheet.RowRow sourceRow in sourceSheet.GetRowRows())
         {
@@ -217,7 +217,7 @@ public class ExcelService : IReportService
                 }
                 case CellType.Unknown:
                 {
-                    cell.SetCellType(NPOI.SS.UserModel.CellType.Unknown);
+                    cell.SetCellType(NPOI.SS.UserModel.CellType._None);
                     cell.SetCellValue(value);
                     break;
                 }

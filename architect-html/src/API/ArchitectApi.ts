@@ -24,6 +24,7 @@ import {
   IApiTabData,
   IApiTreeNode,
   IArchitectApi,
+  ICollectionMember,
   ICreateLookupRequest,
   ICreateWizardResult,
   IDatabaseResultResponse,
@@ -34,11 +35,15 @@ import {
   IModelCheckResult,
   IMoveNodeResult,
   IMoveTargetsResult,
+  IModelVersionStatus,
   IMoveVerdict,
   INodeLoadData,
+  IPackage,
+  IPackageReferencesInfo,
   IPackagesInfo,
   IParametersResult,
   IPropertyChange,
+  IRunUpdateScriptActivityResult,
   ISearchResult,
   IScreenEditorItem,
   IScreenEditorModel,
@@ -64,8 +69,32 @@ export class ArchitectApi implements IArchitectApi {
     await this.http.post('/Package/SetActive', { id: packageId });
   }
 
+  async getModelVersionStatus(): Promise<IModelVersionStatus> {
+    return (await this.http.get('/ModelVersion/GetStatus')).data;
+  }
+
   async getPackages(): Promise<IPackagesInfo> {
     return (await this.http.get('/Package/GetAll')).data;
+  }
+
+  async rebuildLocalizationFiles(): Promise<string[]> {
+    return (await this.http.post('/Localization/Rebuild')).data;
+  }
+
+  async createPackage(name: string): Promise<IPackage> {
+    return (await this.http.post('/Package/Create', { name })).data;
+  }
+
+  async deletePackage(packageId: string): Promise<void> {
+    await this.http.post('/Package/Delete', { id: packageId });
+  }
+
+  async getPackageReferences(): Promise<IPackageReferencesInfo> {
+    return (await this.http.get('/Package/References')).data;
+  }
+
+  async updatePackageReferences(packageId: string, referencedPackageIds: string[]): Promise<void> {
+    await this.http.post('/Package/UpdateReferences', { packageId, referencedPackageIds });
   }
 
   async getTopModelNodes(): Promise<IApiTreeNode[]> {
@@ -91,7 +120,10 @@ export class ArchitectApi implements IArchitectApi {
     return (await this.http.post('/Model/GetMoveVerdicts', args)).data;
   }
 
-  async getMoveTargets(args: { source: INodeLoadData }): Promise<IMoveTargetsResult> {
+  async getMoveTargets(args: {
+    source: INodeLoadData;
+    packageId?: string;
+  }): Promise<IMoveTargetsResult> {
     return (await this.http.post('/Model/GetMoveTargets', args)).data;
   }
 
@@ -99,6 +131,7 @@ export class ArchitectApi implements IArchitectApi {
     source: INodeLoadData;
     target: INodeLoadData;
     isCopy: boolean;
+    packageId?: string;
   }): Promise<IMoveNodeResult> {
     return (await this.http.post('/Model/MoveNode', args)).data;
   }
@@ -134,6 +167,16 @@ export class ArchitectApi implements IArchitectApi {
   async searchDependencies(schemaItemId: string): Promise<ISearchResult[]> {
     return (
       await this.http.get('/Search/Dependencies', {
+        params: {
+          schemaItemId,
+        },
+      })
+    ).data;
+  }
+
+  async locateSchemaItem(schemaItemId: string): Promise<ISearchResult> {
+    return (
+      await this.http.get('/Search/Locate', {
         params: {
           schemaItemId,
         },
@@ -215,6 +258,18 @@ export class ArchitectApi implements IArchitectApi {
       await this.http.post(`/PropertyEditor/Update`, {
         schemaItemId,
         changes,
+      })
+    ).data;
+  }
+
+  async getCollectionMembers(
+    schemaItemId: string,
+    propertyName: string,
+  ): Promise<ICollectionMember[]> {
+    return (
+      await this.http.post(`/PropertyEditor/GetCollection`, {
+        schemaItemId,
+        propertyName,
       })
     ).data;
   }
@@ -351,8 +406,8 @@ export class ArchitectApi implements IArchitectApi {
     });
   }
 
-  async runUpdateScriptActivity(schemaItemId: string): Promise<void> {
-    await this.http.post('/DeploymentScripts/Run', { schemaItemId: schemaItemId });
+  async runUpdateScriptActivity(schemaItemId: string): Promise<IRunUpdateScriptActivityResult> {
+    return (await this.http.post('/DeploymentScripts/Run', { schemaItemId: schemaItemId })).data;
   }
 
   async fetchDeploymentScriptsList(platform: string | null): Promise<IDatabaseResultResponse> {

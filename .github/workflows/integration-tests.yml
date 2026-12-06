@@ -23,10 +23,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Setup node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
 
@@ -57,7 +57,7 @@ jobs:
         shell: bash
 
       - name: Upload frontend artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: htmlfrontendbuild
           path: "frontend-html/dist"
@@ -80,10 +80,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Setup node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
 
@@ -124,10 +124,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Setup node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
 
@@ -168,22 +168,24 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
-      - name: setup-msbuild
-        uses: microsoft/setup-msbuild@v1
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
 
       - name: Setup NuGet
-        uses: NuGet/setup-nuget@v2
+        uses: NuGet/setup-nuget@v4
 
       - name: Restore Packages
         run: |
           cd backend
-          msbuild Origam.sln -t:restore /p:Configuration="Release Architect Server" -v:m
+          dotnet msbuild Origam.sln -t:restore /p:Configuration="Release Architect Server" -v:m
       - name: Build Server Architect
         run: |
           cd backend
-          msbuild Origam.sln -warnaserror -t:build /p:Configuration="Release Architect Server" /t:Architect\Origam_Architect_Server:Publish -v:m
+          dotnet msbuild Origam.sln -warnaserror -t:build /p:Configuration="Release Architect Server" /t:Architect\Origam_Architect_Server:Publish -v:m
 
   build-server:
     name: build-server
@@ -200,40 +202,42 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
 
-      - name: setup-msbuild
-        uses: microsoft/setup-msbuild@v1
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
 
       - name: Setup NuGet
-        uses: NuGet/setup-nuget@v2
+        uses: NuGet/setup-nuget@v4
 
       - name: Restore Packages
         run: |
           cd backend
-          msbuild Origam.sln -t:restore /p:Configuration="Release Server" -v:m
+          dotnet msbuild Origam.sln -t:restore /p:Configuration="Release Server" -v:m
       - name: Build Server
         run: |
           cd backend
-          msbuild Origam.sln -warnaserror -t:build /p:Configuration="Release Server" /t:Server\Origam_Server:Publish -v:m
+          dotnet msbuild Origam.sln -warnaserror -t:build /p:Configuration="Release Server" /t:Server\Origam_Server:Publish -v:m
       - name: Build Origam.WorkflowTests
         run: |
           cd backend
-          msbuild Origam.sln -warnaserror -t:build /p:Configuration="Release Server" /t:Workflow\Origam_WorkflowTests:Publish -v:m
+          dotnet msbuild Origam.sln -warnaserror -t:build /p:Configuration="Release Server" /t:Workflow\Origam_WorkflowTests:Publish -v:m
 
       - name: Upload server artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: htmlserverbuild
-          path: "backend/Origam.Server/bin/Release/net8.0/publish"
+          path: "backend/Origam.Server/bin/Release/net10.0/publish"
           retention-days: 1
           if-no-files-found: error
 
       - name: Upload workflow integration tests artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: workflowbuild
-          path: "backend/Origam.WorkflowTests/bin/Release/net8.0"
+          path: "backend/Origam.WorkflowTests/bin/Release/net10.0"
           retention-days: 1
           if-no-files-found: error
 
@@ -248,10 +252,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
 
       - name: Download server_bin artifact (for server build context)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: htmlserverbuild
           path: docker/server/server_bin
@@ -263,7 +267,7 @@ jobs:
         run: mkdir -p docker/server/client_source
 
       - name: Download Frontend artifact (for server build context)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: htmlfrontendbuild
           path: docker/server/server_bin/clients/origam
@@ -279,7 +283,7 @@ jobs:
         shell: bash
 
       - name: Upload image artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: server-image
           path: origam-server-linux.tar
@@ -287,26 +291,28 @@ jobs:
 
   integration-tests-mssql:
     needs: [ build-frontend, build-server, build-server-image ]
-    name: integration-tests-mssql
+    name: ${{ matrix.test-runner == 'legacy' && 'integration-tests-mssql-legacy' || 'integration-tests-mssql' }}
     runs-on: ubuntu-latest
+    env:
+      ORIGAM_E2E_RUNNER: ${{ matrix.test-runner }}
     permissions:
       id-token: write
       actions: read
       contents: read
-      checks: write
       security-events: write
 
     strategy:
       fail-fast: false
       matrix:
         language: [ 'csharp' ]
+        test-runner: [ playwright, legacy ]
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
 
       - name: Download workflow integration tests artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: workflowbuild
           path: test/tests_workflow
@@ -317,7 +323,7 @@ jobs:
           cp -r model-tests test/model
 
       - name: Download prebuilt server image
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: server-image
           path: .
@@ -329,7 +335,7 @@ jobs:
         run: |
           cd test
           mkdir output
-          docker compose --env-file envFileMsSql.env -f "docker-compose-mssql.yml" --profile test up --abort-on-container-exit
+          docker compose --env-file envFileMsSql.env -f "docker-compose-mssql.yml" --profile test up --abort-on-container-exit --exit-code-from server-mssql
 
       - name: Clean up
         if: always()
@@ -337,46 +343,41 @@ jobs:
           cd test
           docker compose --env-file envFileMsSql.env -f "docker-compose-mssql.yml" --profile test down
 
-      - name: Produce frontend integration test report
-        uses: dorny/test-reporter@v1
+      - name: Upload E2E diagnostics
+        uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
-          name: Frontend Integration Test Results
-          path: test/output/frontend-integration-test-results*.trx
-          reporter: dotnet-trx
-          max-annotations: '0'
-
-      - name: Produce workflow integration test report
-        uses: dorny/test-reporter@v1
-        if: success() || failure()
-        with:
-          name: Workflow Integration Test Results
-          path: test/output/workflow-integration-test-results.trx
-          reporter: dotnet-trx
-          max-annotations: '0'
+          name: e2e-diagnostics-mssql-${{ matrix.test-runner }}
+          path: |
+            test/output/playwright-report
+            test/output/test-results
+            test/output/legacy-screenshots
+          if-no-files-found: ignore
 
   integration-tests-postgres:
     needs: [ build-frontend, build-server, build-server-image ]
-    name: integration-tests-pgsql
+    name: ${{ matrix.test-runner == 'legacy' && 'integration-tests-pgsql-legacy' || 'integration-tests-pgsql' }}
     runs-on: ubuntu-latest
+    env:
+      ORIGAM_E2E_RUNNER: ${{ matrix.test-runner }}
     permissions:
       id-token: write
       actions: read
       contents: read
-      checks: write
       security-events: write
 
     strategy:
       fail-fast: false
       matrix:
         language: [ 'csharp' ]
+        test-runner: [ playwright, legacy ]
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
 
       - name: Download workflow integration tests artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: workflowbuild
           path: test/tests_workflow
@@ -387,7 +388,7 @@ jobs:
           cp -r model-tests test/model
 
       - name: Download prebuilt server image
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: server-image
           path: .
@@ -399,7 +400,7 @@ jobs:
         run: |
           cd test
           mkdir output
-          docker compose --env-file envFilePostgres.env -f "docker-compose-postgresql.yml" --profile test up --abort-on-container-exit
+          docker compose --env-file envFilePostgres.env -f "docker-compose-postgresql.yml" --profile test up --abort-on-container-exit --exit-code-from server-postgres
 
       - name: Clean up
         if: always()
@@ -407,23 +408,16 @@ jobs:
           cd test
           docker compose --env-file envFilePostgres.env -f "docker-compose-postgresql.yml" --profile test down
 
-      - name: Produce frontend integration test report
-        uses: dorny/test-reporter@v1
+      - name: Upload E2E diagnostics
+        uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
-          name: Frontend Integration Test Results
-          path: test/output/frontend-integration-test-results*.trx
-          reporter: dotnet-trx
-          max-annotations: '0'
-
-      - name: Produce workflow integration test report
-        uses: dorny/test-reporter@v1
-        if: success() || failure()
-        with:
-          name: Workflow Integration Test Results
-          path: test/output/workflow-integration-test-results.trx
-          reporter: dotnet-trx
-          max-annotations: '0'
+          name: e2e-diagnostics-postgresql-${{ matrix.test-runner }}
+          path: |
+            test/output/playwright-report
+            test/output/test-results
+            test/output/legacy-screenshots
+          if-no-files-found: ignore
 
   cleanup-artifacts:
     name: cleanup-artifacts
@@ -434,7 +428,7 @@ jobs:
     if: always()
     steps:
       - name: Delete artifacts
-        uses: geekyeggo/delete-artifact@v5
+        uses: geekyeggo/delete-artifact@v6
         with:
           name: |
             htmlserverbuild

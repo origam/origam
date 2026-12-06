@@ -129,6 +129,10 @@ export class TreeNode implements IEditorNode {
     );
   }
 
+  get canCreateLocalizationChildEntity() {
+    return this.itemType === 'Origam.Schema.EntityModel.TableMappingItem';
+  }
+
   get isDataEntityColumn() {
     return (
       this.itemType === 'Origam.Schema.EntityModel.FieldMappingItem' ||
@@ -180,14 +184,30 @@ export class TreeNode implements IEditorNode {
       const nodes = yield this.architectApi.getNodeChildren(this);
       this.children = nodes.map(node => new TreeNode(node, this.rootStore, this));
       this.childrenInitialized = true;
+    } catch (error) {
+      if (!this.childrenInitialized) {
+        this.rootStore.uiState.setExpanded(this.id, false);
+      }
+      throw error;
     } finally {
       this.isLoading = false;
     }
   }
 
   *toggle() {
-    this.rootStore.uiState.setExpanded(this.id, !this.isExpanded);
+    if (this.isExpanded) {
+      this.collapse();
+    } else {
+      this.rootStore.uiState.setExpanded(this.id, true);
+    }
     yield;
+  }
+
+  private collapse() {
+    this.rootStore.uiState.setExpanded(this.id, false);
+    for (const child of this.children) {
+      child.collapse();
+    }
   }
 
   *delete() {
@@ -227,10 +247,6 @@ export class TreeNode implements IEditorNode {
     if (this.parent) {
       yield* this.parent.loadChildren.bind(this.parent)();
     }
-  }
-
-  *runUpdateScriptActivity() {
-    yield this.architectApi.runUpdateScriptActivity(this.origamId);
   }
 
   createNode(typeName: string, name?: string | null) {

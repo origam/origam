@@ -17,11 +17,25 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { IApiControl, IDesignerEditorData } from '@api/IArchitectApi';
-import { PropertiesState } from '@components/properties/PropertiesState';
+import {
+  IApiControl,
+  IDesignerEditorData,
+  IUpdatePropertiesResult,
+  PropertyValue,
+} from '@api/IArchitectApi';
 import { ComponentType, IComponentData } from '@editors/designerEditor/common/ComponentType';
 import { Component } from '@editors/designerEditor/common/designerComponents/Component';
 import { toComponentRecursive } from '@editors/designerEditor/common/designerComponents/ControlToComponent';
+import {
+  Bounds,
+  Edge,
+  noSnapTargets,
+  SnapLine,
+  snapMove,
+  snapResize,
+  SnapTargets,
+} from '@editors/designerEditor/common/Snapping';
+import { EditorProperty } from '@editors/gridEditor/EditorProperty';
 import { FlowHandlerInput } from '@errors/runInFlowWithHandler';
 import { action, observable } from 'mobx';
 import { CancellablePromise } from 'mobx/dist/api/flow';
@@ -37,6 +51,10 @@ export class DesignSurfaceState implements IComponentProvider {
   @observable public accessor selectedComponent: Component | null = null;
   @observable accessor dragState: DragState = idleDragState();
   @observable accessor resizeState: ResizeState = idleResizeState();
+  @observable.ref accessor snapLines: SnapLine[] = [];
+  @observable accessor isTabOrderMode = false;
+  @observable private accessor tabOrderedIds: string[] = [];
+  private snapTargetsCache: { container: Component | null; targets: SnapTargets } | null = null;
   panel: Component = null as any; // will be assigned in loadComponents
   panelId: string | undefined;
   getVerbs: (component: Component) => IDesignerVerb[] = () => [];
@@ -59,10 +77,12 @@ export class DesignSurfaceState implements IComponentProvider {
 
   constructor(
     editorData: IDesignerEditorData,
-    private propertiesState: PropertiesState,
     private updateEditor: () => Generator<Promise<any>, void, any>,
     runGeneratorHandled: (args: FlowHandlerInput) => CancellablePromise<any>,
-    private loadComponent?: (componentId: string) => Promise<ReactElement>,
+    private loadComponent?: (
+      componentId: string,
+      properties: EditorProperty[],
+    ) => Promise<ReactElement>,
   ) {
     if (editorData.rootControl) {
       this.panelId = editorData.rootControl.id;
@@ -81,7 +101,6 @@ export class DesignSurfaceState implements IComponentProvider {
       this.loadComponent,
     );
     this.components = components;
-    this.propertiesState.setComponentProvider(this);
     this.panel = this.components.find(x => x.id === this.panelId)!;
     this.reselectComponent();
     this.restorePointerStates();
@@ -89,19 +108,38 @@ export class DesignSurfaceState implements IComponentProvider {
 
   @action
   restorePointerStates() {
+    this.snapLines = [];
     if (this.dragState.component) {
       const draggedId = this.dragState.component.id;
       this.dragState.component = this.components.find(x => x.id === draggedId) ?? null;
       if (this.dragState.didDrag) {
-        this.updateDragging(this.dragState.lastX, this.dragState.lastY);
+        this.updateDragging(
+          this.dragState.lastX,
+          this.dragState.lastY,
+          this.dragState.isSnapEnabled,
+        );
       }
     }
     if (this.resizeState.component) {
       const resizedId = this.resizeState.component.id;
       this.resizeState.component = this.components.find(x => x.id === resizedId) ?? null;
       if (this.resizeState.didResize) {
-        this.updateResizing(this.resizeState.lastX, this.resizeState.lastY);
+        this.updateResizing(
+          this.resizeState.lastX,
+          this.resizeState.lastY,
+          this.resizeState.isSnapEnabled,
+        );
       }
+    }
+  }
+
+  @action
+  setSnapEnabled(isSnapEnabled: boolean) {
+    if (this.dragState.didDrag) {
+      this.updateDragging(this.dragState.lastX, this.dragState.lastY, isSnapEnabled);
+    }
+    if (this.resizeState.didResize) {
+      this.updateResizing(this.resizeState.lastX, this.resizeState.lastY, isSnapEnabled);
     }
   }
 
@@ -127,13 +165,83 @@ export class DesignSurfaceState implements IComponentProvider {
 
   @action
   selectComponent(component: Component | null | undefined) {
-    this.propertiesState.setComponentProvider(this);
     this.selectedComponent = component ?? null;
   }
 
+  *onPropertyUpdated(
+    property: EditorProperty,
+    value: PropertyValue,
+  ): Generator<Promise<IUpdatePropertiesResult>, void, IUpdatePropertiesResult> {
+    property.value = value;
+    yield* this.updateEditor() as any;
+  }
+
   @action
-  updateDragging(mouseX: number, mouseY: number) {
-    if (!this.dragState.component) return;
+  toggleTabOrderMode() {
+    this.isTabOrderMode = !this.isTabOrderMode;
+    this.tabOrderedIds = [];
+    this.selectComponent(null);
+  }
+
+  showsTabOrder(component: Component) {
+    return (
+      component.id !== this.panelId &&
+      component.data.type !== ComponentType.TabPage &&
+      !!component.getProperty('TabIndex')
+    );
+  }
+
+  isTabOrderFixed(component: Component) {
+    return component.parent?.data.type === ComponentType.SplitPanel;
+  }
+
+  isTabOrderAssigned(component: Component) {
+    return this.tabOrderedIds.includes(component.id);
+  }
+
+  tabOrderLabel(component: Component) {
+    const tabIndices: number[] = [];
+    for (let current: Component | null = component; current; current = current.parent) {
+      if (this.showsTabOrder(current)) {
+        tabIndices.unshift(current.tabIndex);
+      }
+    }
+    return tabIndices.join('.');
+  }
+
+  *assignTabIndex(component: Component, continueFrom: boolean): Generator<Promise<any>, void, any> {
+    const parent = component.parent;
+    if (!parent || this.isTabOrderFixed(component) || !this.showsTabOrder(component)) {
+      return;
+    }
+    const siblings = this.getChildren(parent)
+      .filter(sibling => this.showsTabOrder(sibling))
+      .sort((siblingA, siblingB) => siblingA.tabIndex - siblingB.tabIndex);
+    const assigned = continueFrom
+      ? siblings.slice(0, siblings.indexOf(component) + 1)
+      : [
+          ...siblings.filter(sibling => sibling !== component && this.isTabOrderAssigned(sibling)),
+          component,
+        ];
+    const ordered = [...assigned, ...siblings.filter(sibling => !assigned.includes(sibling))];
+    this.tabOrderedIds = [
+      ...this.tabOrderedIds.filter(id => !siblings.some(sibling => sibling.id === id)),
+      ...assigned.map(sibling => sibling.id),
+    ];
+    let isChanged = false;
+    ordered.forEach((sibling, index) => {
+      isChanged ||= sibling.tabIndex !== index;
+      sibling.tabIndex = index;
+    });
+    if (isChanged) {
+      yield* this.updateEditor();
+    }
+  }
+
+  @action
+  updateDragging(mouseX: number, mouseY: number, isSnapEnabled: boolean) {
+    const component = this.dragState.component;
+    if (!component) return;
 
     const dx = Math.round(mouseX - this.dragState.startX);
     const dy = Math.round(mouseY - this.dragState.startY);
@@ -147,10 +255,41 @@ export class DesignSurfaceState implements IComponentProvider {
     this.dragState.didDrag = true;
     this.dragState.lastX = mouseX;
     this.dragState.lastY = mouseY;
-    this.updatePosition(
-      this.dragState.component,
-      this.dragState.originalLeft + dx,
-      this.dragState.originalTop + dy,
+    this.dragState.isSnapEnabled = isSnapEnabled;
+    const left = this.dragState.originalLeft + dx;
+    const top = this.dragState.originalTop + dy;
+    const container = this.canChangeParent(component)
+      ? this.findComponentAt(mouseX, mouseY, component)
+      : component.parent;
+    const targets = isSnapEnabled ? this.getSnapTargets(component, container) : noSnapTargets;
+    const snap = snapMove(boundsAt(component, left, top), targets);
+    this.updatePosition(component, left + snap.x, top + snap.y);
+    this.snapLines = snap.lines;
+  }
+
+  private getSnapTargets(component: Component, container: Component | null): SnapTargets {
+    let cache = this.snapTargetsCache;
+    if (!cache || cache.container !== container) {
+      cache = { container, targets: this.collectSnapTargets(component, container) };
+      this.snapTargetsCache = cache;
+    }
+    return cache.targets;
+  }
+
+  private collectSnapTargets(component: Component, container: Component | null): SnapTargets {
+    if (!container) {
+      return noSnapTargets;
+    }
+    const siblings = this.getChildren(container).filter(
+      child => child.id !== component.id && child.isActive,
+    );
+    return { container: container.contentBounds, siblings: siblings.map(boundsOf) };
+  }
+
+  private canChangeParent(component: Component) {
+    return (
+      component.data.type !== ComponentType.GroupBox &&
+      component.data.type !== ComponentType.AsPanel
     );
   }
 
@@ -160,6 +299,7 @@ export class DesignSurfaceState implements IComponentProvider {
       return;
     }
     this.selectComponent(component);
+    this.snapTargetsCache = null;
     this.dragState = {
       component,
       startX: mouseX,
@@ -169,6 +309,7 @@ export class DesignSurfaceState implements IComponentProvider {
       originalLeft: component.absoluteLeft,
       originalTop: component.absoluteTop,
       didDrag: false,
+      isSnapEnabled: true,
     };
   }
 
@@ -177,14 +318,12 @@ export class DesignSurfaceState implements IComponentProvider {
     const draggingComponent = this.dragState.component;
     const didDrag = this.dragState.didDrag;
     this.dragState = idleDragState();
+    this.snapLines = [];
     if (!draggingComponent || !didDrag) {
       return;
     }
 
-    if (
-      draggingComponent.data.type !== ComponentType.GroupBox &&
-      draggingComponent.data.type !== ComponentType.AsPanel
-    ) {
+    if (this.canChangeParent(draggingComponent)) {
       const targetParent = this.findComponentAt(mouseX, mouseY, draggingComponent);
       const previousParent = draggingComponent.parent;
       if (targetParent && draggingComponent.parent != targetParent) {
@@ -264,6 +403,7 @@ export class DesignSurfaceState implements IComponentProvider {
   @action
   startResizing(component: Component, handle: ResizeHandle, mouseX: number, mouseY: number) {
     this.selectComponent(component);
+    this.snapTargetsCache = null;
     this.resizeState = {
       component,
       handle,
@@ -276,11 +416,12 @@ export class DesignSurfaceState implements IComponentProvider {
       originalLeft: component.absoluteLeft,
       originalTop: component.absoluteTop,
       didResize: false,
+      isSnapEnabled: true,
     };
   }
 
   @action
-  updateResizing(mouseX: number, mouseY: number) {
+  updateResizing(mouseX: number, mouseY: number, isSnapEnabled: boolean) {
     if (!this.resizeState.component || !this.resizeState.handle) return;
 
     const component = this.resizeState.component;
@@ -292,67 +433,38 @@ export class DesignSurfaceState implements IComponentProvider {
     this.resizeState.didResize = true;
     this.resizeState.lastX = mouseX;
     this.resizeState.lastY = mouseY;
+    this.resizeState.isSnapEnabled = isSnapEnabled;
     const { originalWidth, originalHeight, originalLeft, originalTop } = this.resizeState;
-
-    switch (this.resizeState.handle) {
-      case 'right':
-        component.width = Math.max(minComponentHeight, originalWidth + deltaX);
-        break;
-      case 'bottom':
-        component.height = Math.max(minComponentHeight, originalHeight + deltaY);
-        break;
-      case 'left': {
-        const newWidth = originalWidth - deltaX;
-        if (newWidth >= minComponentWidth) {
-          component.width = newWidth;
-          component.absoluteLeft = originalLeft + deltaX;
-        }
-        break;
-      }
-      case 'top': {
-        const newHeight = originalHeight - deltaY;
-        if (newHeight >= minComponentHeight) {
-          component.height = newHeight;
-          component.absoluteTop = originalTop + deltaY;
-        }
-        break;
-      }
-      case 'topLeft': {
-        const newHeightTL = originalHeight - deltaY;
-        const newWidthTL = originalWidth - deltaX;
-        if (newHeightTL >= minComponentHeight) {
-          component.height = newHeightTL;
-          component.absoluteTop = originalTop + deltaY;
-        }
-        if (newWidthTL >= minComponentWidth) {
-          component.width = newWidthTL;
-          component.absoluteLeft = originalLeft + deltaX;
-        }
-        break;
-      }
-      case 'topRight': {
-        const newHeightTR = originalHeight - deltaY;
-        if (newHeightTR >= minComponentHeight) {
-          component.height = newHeightTR;
-          component.absoluteTop = originalTop + deltaY;
-        }
-        component.width = Math.max(minComponentWidth, originalWidth + deltaX);
-        break;
-      }
-      case 'bottomLeft': {
-        const newWidthBL = originalWidth - deltaX;
-        if (newWidthBL >= minComponentWidth) {
-          component.width = newWidthBL;
-          component.absoluteLeft = originalLeft + deltaX;
-        }
-        component.height = Math.max(minComponentHeight, originalHeight + deltaY);
-        break;
-      }
-      case 'bottomRight':
-        component.width = Math.max(minComponentWidth, originalWidth + deltaX);
-        component.height = Math.max(minComponentHeight, originalHeight + deltaY);
-        break;
-    }
+    const originalRight = originalLeft + originalWidth;
+    const originalBottom = originalTop + originalHeight;
+    const edges = resizedEdges[this.resizeState.handle];
+    const targets = isSnapEnabled
+      ? this.getSnapTargets(component, component.parent)
+      : noSnapTargets;
+    const snap = snapResize(
+      {
+        left: edges.includes('left')
+          ? Math.min(originalLeft + deltaX, originalRight - minComponentWidth)
+          : originalLeft,
+        top: edges.includes('top')
+          ? Math.min(originalTop + deltaY, originalBottom - minComponentHeight)
+          : originalTop,
+        right: edges.includes('right')
+          ? Math.max(originalRight + deltaX, originalLeft + minComponentWidth)
+          : originalRight,
+        bottom: edges.includes('bottom')
+          ? Math.max(originalBottom + deltaY, originalTop + minComponentHeight)
+          : originalBottom,
+      },
+      edges,
+      targets,
+      { width: minComponentWidth, height: minComponentHeight },
+    );
+    component.width = snap.bounds.right - snap.bounds.left;
+    component.height = snap.bounds.bottom - snap.bounds.top;
+    component.absoluteLeft = snap.bounds.left;
+    component.absoluteTop = snap.bounds.top;
+    this.snapLines = snap.lines;
   }
 
   @action
@@ -360,6 +472,7 @@ export class DesignSurfaceState implements IComponentProvider {
     const resizedComponent = this.resizeState.component;
     const didResize = this.resizeState.didResize;
     this.resizeState = idleResizeState();
+    this.snapLines = [];
     if (!resizedComponent || !didResize) {
       return;
     }
@@ -387,11 +500,6 @@ export class DesignSurfaceState implements IComponentProvider {
     component.absoluteLeft = left;
     component.absoluteTop = top;
   }
-
-  @action
-  onClose() {
-    this.propertiesState.setComponentProvider(undefined);
-  }
 }
 
 interface DragState {
@@ -403,6 +511,7 @@ interface DragState {
   originalLeft: number;
   originalTop: number;
   didDrag: boolean;
+  isSnapEnabled: boolean;
 }
 
 interface ResizeState {
@@ -417,6 +526,7 @@ interface ResizeState {
   originalLeft: number;
   originalTop: number;
   didResize: boolean;
+  isSnapEnabled: boolean;
 }
 
 function idleDragState(): DragState {
@@ -429,6 +539,7 @@ function idleDragState(): DragState {
     originalLeft: 0,
     originalTop: 0,
     didDrag: false,
+    isSnapEnabled: true,
   };
 }
 
@@ -445,6 +556,20 @@ function idleResizeState(): ResizeState {
     originalLeft: 0,
     originalTop: 0,
     didResize: false,
+    isSnapEnabled: true,
+  };
+}
+
+function boundsOf(component: Component): Bounds {
+  return boundsAt(component, component.absoluteLeft, component.absoluteTop);
+}
+
+function boundsAt(component: Component, left: number, top: number): Bounds {
+  return {
+    left,
+    top,
+    right: left + component.width,
+    bottom: top + component.height,
   };
 }
 
@@ -455,3 +580,14 @@ const minComponentWidth = 20;
 
 export type ResizeHandle =
   'top' | 'right' | 'bottom' | 'left' | 'topLeft' | 'topRight' | 'bottomRight' | 'bottomLeft';
+
+const resizedEdges: Record<ResizeHandle, Edge[]> = {
+  top: ['top'],
+  right: ['right'],
+  bottom: ['bottom'],
+  left: ['left'],
+  topLeft: ['top', 'left'],
+  topRight: ['top', 'right'],
+  bottomRight: ['bottom', 'right'],
+  bottomLeft: ['bottom', 'left'],
+};

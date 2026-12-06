@@ -20,7 +20,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 .container {
   position: fixed;
   left: 20px;
-  bottom: 20px;
+  bottom: 48px;
   z-index: 1100;
   display: flex;
   flex-direction: column;
@@ -131,6 +131,21 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.details {
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  max-height: 160px;
+  overflow: auto;
+  border: 1px solid var(--background3);
+  border-radius: 6px;
+  background: var(--background2);
+  color: var(--background8);
+  font-family: 'Consolas', 'SFMono-Regular', 'Menlo', monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: pre;
 }
 
 .closeBtn {

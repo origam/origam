@@ -18,7 +18,6 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { AiToolSectionsState } from '@/ai/AiToolSectionsState';
-import { T } from '@/main';
 import {
   DocumentationEditorData,
   EditorType,
@@ -34,7 +33,6 @@ import {
 } from '@api/IArchitectApi';
 import { EditorData } from '@components/modelTree/EditorData';
 import { ModelTreeState } from '@components/modelTree/ModelTreeState';
-import { PropertiesState } from '@components/properties/PropertiesState';
 import AiSettingsModule from '@modules/aiSettings/AiSettingsModule';
 import AiSettingsModuleState from '@modules/aiSettings/AiSettingsModuleState';
 import DeploymentScriptsEditor from '@editors/DeploymentScriptsEditor/DeploymentScriptsEditor';
@@ -66,14 +64,13 @@ import { CancellablePromise } from 'mobx/dist/api/flow';
 export function getEditorContainer(args: {
   editorType: EditorType;
   editorData: EditorData;
-  propertiesState: PropertiesState;
   architectApi: IArchitectApi;
   modelTreeState: ModelTreeState;
   uiState: UIState;
   aiToolSectionsState: AiToolSectionsState;
   runGeneratorHandled: (args: FlowHandlerInput) => CancellablePromise<any>;
 }) {
-  const { editorType, editorData, propertiesState, architectApi, modelTreeState, uiState } = args;
+  const { editorType, editorData, architectApi, modelTreeState, uiState } = args;
   const { node, data, isDirty } = editorData;
 
   if (editorType === 'AiSettingsModule') {
@@ -134,7 +131,7 @@ export function getEditorContainer(args: {
       architectApi,
       modelTreeState,
     );
-    const editorComponent = <GridEditor editorState={editorState} title={editorState.title} />;
+    const editorComponent = <GridEditor editorState={editorState} />;
     return new EditorContainer(editorState, editorComponent);
   }
 
@@ -160,7 +157,6 @@ export function getEditorContainer(args: {
       node,
       isDirty,
       sectionData,
-      propertiesState,
       sectionToolboxState,
       architectApi,
       modelTreeState,
@@ -178,7 +174,6 @@ export function getEditorContainer(args: {
       node,
       isDirty,
       screenData,
-      propertiesState,
       screenToolboxState,
       architectApi,
       modelTreeState,
@@ -198,12 +193,7 @@ export function getEditorContainer(args: {
       architectApi,
       modelTreeState,
     );
-    const editorComponent = (
-      <GridEditor
-        editorState={editorState}
-        title={T('Documentation: {0}', 'documentation_editor_title', documentationData.label)}
-      />
-    );
+    const editorComponent = <GridEditor editorState={editorState} />;
     return new EditorContainer(editorState, editorComponent);
   }
 

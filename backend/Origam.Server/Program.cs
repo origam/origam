@@ -20,9 +20,9 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 #endregion
 
 using System;
-using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Origam.Server.Configuration;
 using Origam.Server.OpenApi;
@@ -41,7 +41,7 @@ public class Program
 
         try
         {
-            var host = CreateWebHostBuilder(args).Build();
+            using var host = CreateHostBuilder(args).Build();
             using (var scope = host.Services.CreateScope())
             {
                 var provider = scope.ServiceProvider;
@@ -51,7 +51,12 @@ public class Program
 
                 OrigamUtils.ConnectOrigamRuntime(
                     loggerFactory,
-                    startUpConfiguration.ReloadModelWhenFilesChangesDetected
+                    startUpConfiguration.ReloadModelWhenFilesChangesDetected,
+                    // TODO: The new Architect has no server restart action yet. Complete this path
+                    // when adding it, including hosting-specific restart handling (e.g. Docker).
+                    // The old implementation relied on IIS AppDomain recycling; this callback
+                    // only stops the host and does not start the application again.
+                    provider.GetRequiredService<IHostApplicationLifetime>().StopApplication
                 );
                 if (startUpConfiguration.OpenApiDocumentationEnabled)
                 {
@@ -67,15 +72,17 @@ public class Program
         }
         catch (Exception e)
         {
-            startupLogger.LogCritical($"{e.Message}\n{e.StackTrace}");
+            startupLogger.LogCritical(
+                e,
+                message: "Origam server failed to start or stopped unexpectedly."
+            );
             throw;
         }
     }
 
-    public static IWebHostBuilder CreateWebHostBuilder(string[] args) =>
-        WebHost
-            .CreateDefaultBuilder(args)
-            .UseStartup<Startup>()
+    public static IHostBuilder CreateHostBuilder(string[] args) =>
+        Host.CreateDefaultBuilder(args)
+            .ConfigureWebHostDefaults(webBuilder => webBuilder.UseStartup<Startup>())
             .ConfigureLogging(
                 (hostingContext, logging) =>
                 {

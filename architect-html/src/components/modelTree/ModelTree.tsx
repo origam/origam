@@ -22,9 +22,9 @@ import {
   CreateFilterType,
   ICreateWizardResult,
   IMoveTargetsResult,
+  IRunUpdateScriptActivityResult,
   ISearchResult,
 } from '@api/IArchitectApi';
-import { Icon } from '@components/icon/Icon';
 import S from '@components/modelTree/ModelTree.module.scss';
 import { MoveToDialog } from '@components/modelTree/MoveToDialog';
 import { TreeNode, toNodeRef } from '@components/modelTree/TreeNode';
@@ -49,8 +49,9 @@ import {
   isPasteShortcut,
   isTypingTarget,
 } from '@/utils/keyShortcuts';
+import { hasInvalidFileNameChars, isReservedOrUnsafeFileName } from '@/utils/fileNameRules';
 import { observer } from 'mobx-react-lite';
-import { DragEvent as ReactDragEvent, useContext, useEffect, useRef } from 'react';
+import { DragEvent as ReactDragEvent, useContext, useEffect, useMemo, useRef } from 'react';
 import {
   Item,
   Menu,
@@ -105,37 +106,20 @@ const DeploymentBadges = observer(({ node }: { node: TreeNode }) => {
   );
 });
 
-const RESERVED_DEVICE_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i;
-const INVALID_FOLDER_NAME_CHARS = /[\\/:*?"<>|]/;
-
-function hasControlChar(value: string): boolean {
-  for (const char of value) {
-    if (char.charCodeAt(0) < 0x20) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function isReservedOrUnsafeFolderName(name: string): boolean {
-  if (name === '.' || name === '..') {
-    return true;
-  }
-  if (name.endsWith('.')) {
-    return true;
-  }
-  return RESERVED_DEVICE_NAME.test(name);
-}
-
 const ModelTreeNode = observer(({ node, level }: { node: TreeNode; level: number }) => {
   const rootStore = useContext(RootStoreContext);
   const editorTabViewState = rootStore.editorTabViewState;
   const modelTreeState = rootStore.modelTreeState;
   const transfer = modelTreeState.transfer;
+  const isAncestor = node.itemType === 'Origam.Schema.SchemaItemAncestor';
+  const canUseItemCommands = !node.isNonPersistentItem && !isAncestor;
   const highlightedNodeId = modelTreeState.highlightedNodeId;
   const highlightToken = modelTreeState.highlightToken;
   const menuId = 'SideMenu' + node.id;
-  const run = runInFlowWithHandler(rootStore.errorDialogController);
+  const run = useMemo(
+    () => runInFlowWithHandler(rootStore.errorDialogController),
+    [rootStore.errorDialogController],
+  );
   const nodeRef = useRef<HTMLDivElement | null>(null);
   const autoExpandTimer = useRef<number | null>(null);
 
@@ -205,18 +189,20 @@ const ModelTreeNode = observer(({ node, level }: { node: TreeNode; level: number
   function openMoveToDialog() {
     run({
       generator: function* () {
+        const source = toNodeRef(node);
         const result = (yield rootStore.architectApi.getMoveTargets({
-          source: toNodeRef(node),
+          source: source,
         })) as IMoveTargetsResult;
         const closeDialog = rootStore.dialogStack.pushDialog(
           '',
           <MoveToDialog
             sourceName={node.nodeText}
-            targets={result.targets}
-            isSourceInActivePackage={result.isSourceInActivePackage}
-            isTruncated={result.isTruncated}
+            initialResult={result}
+            loadTargets={packageId =>
+              rootStore.architectApi.getMoveTargets({ source: source, packageId: packageId })
+            }
             onCancel={() => closeDialog()}
-            onConfirm={(target, isCopy) => {
+            onConfirm={(target, isCopy, packageId) => {
               closeDialog();
               run({
                 generator: () =>
@@ -224,6 +210,7 @@ const ModelTreeNode = observer(({ node, level }: { node: TreeNode; level: number
                     node,
                     { id: target.id, nodeText: target.nodeText, isNonPersistentItem: false },
                     isCopy,
+                    packageId,
                   ),
               });
             }}
@@ -333,19 +320,26 @@ const ModelTreeNode = observer(({ node, level }: { node: TreeNode; level: number
   function onDelete() {
     run({
       generator: function* () {
-        if (node.isFolder) {
-          const answer = yield askYesNoQuestion(
-            rootStore.dialogStack,
-            T('Delete Folder', 'tree_node_delete_folder_title'),
-            T(
-              'Delete folder "{0}" and all of its contents? This cannot be undone.',
-              'tree_node_delete_folder_confirm',
-              node.nodeText,
-            ),
-          );
-          if (answer !== YesNoResult.Yes) {
-            return;
-          }
+        const answer = yield askYesNoQuestion(
+          rootStore.dialogStack,
+          node.isFolder
+            ? T('Delete Folder', 'tree_node_delete_folder_title')
+            : T('Delete Object', 'tree_node_delete_object_title'),
+          node.isFolder
+            ? T(
+                'Delete folder "{0}" and all of its contents? This cannot be undone.',
+                'tree_node_delete_folder_confirm',
+                node.nodeText,
+              )
+            : T(
+                'Do you really want to delete "{0}"? This cannot be undone.',
+                'tree_node_delete_object_confirm',
+                node.nodeText,
+              ),
+          { showCancel: false },
+        );
+        if (answer !== YesNoResult.Yes) {
+          return;
         }
         yield* node.delete.bind(node)();
       },
@@ -411,7 +405,23 @@ const ModelTreeNode = observer(({ node, level }: { node: TreeNode; level: number
   }
 
   function runUpdateScriptActivity() {
-    run({ generator: node.runUpdateScriptActivity() });
+    run({
+      generator: function* () {
+        rootStore.progressBarState.isWorking = true;
+        try {
+          const result = (yield rootStore.architectApi.runUpdateScriptActivity(
+            node.origamId,
+          )) as IRunUpdateScriptActivityResult;
+          rootStore.notificationState.pushActionResult({
+            title: T('Deployment script executed', 'tree_node_run_update_script_activity_executed'),
+            subtitle: node.nodeText,
+            details: result.output.trimEnd(),
+          });
+        } finally {
+          rootStore.progressBarState.isWorking = false;
+        }
+      },
+    });
   }
 
   function showCreatedConfirmation(actionLabel: string, results: ISearchResult[]) {
@@ -676,10 +686,10 @@ const ModelTreeNode = observer(({ node, level }: { node: TreeNode; level: number
     if (name.length === 0) {
       return T('Folder name cannot be empty.', 'create_folder_error_empty');
     }
-    if (INVALID_FOLDER_NAME_CHARS.test(name) || hasControlChar(name)) {
+    if (hasInvalidFileNameChars(name)) {
       return T('Folder name contains invalid characters.', 'create_folder_error_invalid_chars');
     }
-    if (isReservedOrUnsafeFolderName(name)) {
+    if (isReservedOrUnsafeFileName(name)) {
       return T('Folder name is reserved or not allowed.', 'create_folder_error_reserved');
     }
     const taken = existingNames.some(
@@ -799,6 +809,7 @@ const ModelTreeNode = observer(({ node, level }: { node: TreeNode; level: number
   const isHighlighted = highlightedNodeId === node.id;
   const isCutSource = transfer.isCutSource(node);
   const canPaste =
+    !isAncestor &&
     transfer.hasSource &&
     !transfer.isBusy &&
     transfer.mayTransferTo(node, transfer.clipboardMode === 'copy');
@@ -855,14 +866,12 @@ const ModelTreeNode = observer(({ node, level }: { node: TreeNode; level: number
             className={labelClassNames}
             data-test-id={`tree-node-${node.nodeText}`}
           >
-            <div className={S.icon}>
-              <Icon src={node.iconUrl ?? '/Icons/generic.svg'} />
-            </div>
+            <img className={S.icon} src={node.iconUrl ?? '/Icons/0.svg'} alt="" draggable={false} />
             {node.nodeText}
             <DeploymentBadges node={node} />
           </div>
           <Menu id={menuId} onVisibilityChange={onMenuVisibilityChange}>
-            {node.contextMenuItems.length > 0 ? (
+            {!isAncestor && node.contextMenuItems.length > 0 ? (
               <Submenu label={T('New', 'tree_node_submenu_new')} data-test-id="tree-menu-new">
                 {node.newTypeMenuItems.map(item => (
                   <Item
@@ -923,12 +932,14 @@ const ModelTreeNode = observer(({ node, level }: { node: TreeNode; level: number
                 <Item id="create-data-structure" onClick={openCreateDataStructureWizard}>
                   {T('Create Data Structure', 'tree_node_create_data_structure')}
                 </Item>
-                <Item
-                  id="create-l10n-child-entity"
-                  onClick={openCreateLocalizationChildEntityWizard}
-                >
-                  {T('Create Localization Child Entity', 'tree_node_create_l10n_child_entity')}
-                </Item>
+                {node.canCreateLocalizationChildEntity && (
+                  <Item
+                    id="create-l10n-child-entity"
+                    onClick={openCreateLocalizationChildEntityWizard}
+                  >
+                    {T('Create Localization Child Entity', 'tree_node_create_l10n_child_entity')}
+                  </Item>
+                )}
               </Submenu>
             )}
             {node.isScreen && (
@@ -1064,13 +1075,13 @@ const ModelTreeNode = observer(({ node, level }: { node: TreeNode; level: number
             <Item
               id="move-to"
               data-test-id="tree-menu-move-to"
-              disabled={!node.canDrag}
+              disabled={!node.canDrag && !node.isFolder}
               onClick={openMoveToDialog}
             >
               {T('Move to...', 'tree_node_move_to')}
             </Item>
             <Separator />
-            {!node.isNonPersistentItem && (
+            {canUseItemCommands && (
               <Item id="edit" data-test-id="tree-menu-edit" onClick={() => onNodeDoubleClick(node)}>
                 {T('Edit', 'tree_node_edit')}
               </Item>
@@ -1084,12 +1095,12 @@ const ModelTreeNode = observer(({ node, level }: { node: TreeNode; level: number
                 {T('Rename', 'tree_node_rename_folder')}
               </Item>
             )}
-            {!node.isNonPersistentItem && (!node.isFolder || node.isInActivePackage) && (
+            {canUseItemCommands && (!node.isFolder || node.isInActivePackage) && (
               <Item id="delete" data-test-id="tree-menu-delete" onClick={onDelete}>
                 {T('Delete', 'tree_node_delete')}
               </Item>
             )}
-            {!node.isNonPersistentItem && (
+            {canUseItemCommands && (
               <Item
                 id="documentation"
                 data-test-id="tree-menu-documentation"
@@ -1098,12 +1109,12 @@ const ModelTreeNode = observer(({ node, level }: { node: TreeNode; level: number
                 {T('Documentation', 'tree_node_documentation')}
               </Item>
             )}
-            {!node.isNonPersistentItem && (
+            {canUseItemCommands && (
               <Item id="references" data-test-id="tree-menu-references" onClick={findReferences}>
                 {T('Find references', 'tree_node_references')}
               </Item>
             )}
-            {!node.isNonPersistentItem && (
+            {canUseItemCommands && (
               <Item
                 id="dependencies"
                 data-test-id="tree-menu-dependencies"
@@ -1230,6 +1241,7 @@ const ModelTree = observer(() => {
       ref={treeRef}
       className={S.root}
       tabIndex={0}
+      data-test-id="model-tree"
       onMouseDown={() => treeRef.current?.focus({ preventScroll: true })}
       // An outside file dropped on empty space must not navigate away.
       onDragOver={e => {
@@ -1241,12 +1253,17 @@ const ModelTree = observer(() => {
       }}
       onDrop={e => e.preventDefault()}
     >
-      {modelTreeState.activePackageName && (
-        <div className={S.packageName}>{modelTreeState.activePackageName}</div>
-      )}
-      {modelTreeState.modelNodes.map(node => (
-        <ModelTreeNode key={node.id + node.nodeText} node={node} level={0} />
-      ))}
+      <div className={S.content}>
+        {modelTreeState.activePackageName && (
+          <div className={S.packageName} data-test-id="tree-package-name">
+            <img className={S.icon} src="/Icons/09_packages-1.svg" alt="" draggable={false} />
+            {modelTreeState.activePackageName}
+          </div>
+        )}
+        {modelTreeState.modelNodes.map(node => (
+          <ModelTreeNode key={node.id + node.nodeText} node={node} level={0} />
+        ))}
+      </div>
     </div>
   );
 });

@@ -19,6 +19,8 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 import App from '@/App';
 import { AiAgentApp } from '@/ai/AiAgentApp';
+import { NewerModelScreen } from '@components/modelVersion/NewerModelScreen';
+import '@/fonts/ibmPlexSans.css';
 import '@/index.css';
 import { runInFlowWithHandler } from '@errors/runInFlowWithHandler';
 import { RootStore } from '@stores/RootStore';
@@ -40,16 +42,30 @@ async function main() {
   initLocaleCookie();
   const locale = getLocaleFromCookie();
   await run({ generator: rootStore.translations.setLocale(locale) });
-
-  const isAiAgentRoute = window.location.pathname.startsWith('/ai');
+  rootStore.modelVersionStatus = await rootStore.architectApi
+    .getModelVersionStatus()
+    .catch(() => undefined);
+  const upgradedFileCount = rootStore.modelVersionStatus?.upgradedFileCount;
+  if (upgradedFileCount) {
+    rootStore.notificationState.pushActionResult({
+      kind: 'info',
+      title: T('The model was upgraded', 'model_upgraded_title'),
+      subtitle: T('Changed files: {0}', 'model_upgraded_message', upgradedFileCount),
+    });
+  }
 
   root.render(
     <React.StrictMode>
-      <RootStoreContext.Provider value={rootStore}>
-        {isAiAgentRoute ? <AiAgentApp /> : <App />}
-      </RootStoreContext.Provider>
+      <RootStoreContext.Provider value={rootStore}>{getApplication()}</RootStoreContext.Provider>
     </React.StrictMode>,
   );
+}
+
+function getApplication() {
+  if (rootStore.modelVersionStatus?.isNewerThanArchitect) {
+    return <NewerModelScreen status={rootStore.modelVersionStatus} />;
+  }
+  return window.location.pathname.startsWith('/ai') ? <AiAgentApp /> : <App />;
 }
 
 main();

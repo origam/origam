@@ -28,6 +28,8 @@ public class PropertyUpdate
     // An edit can change which editor a property needs, so the type travels along.
     public string Type { get; set; }
     public object Value { get; set; }
+    public bool ReadOnly { get; set; }
     public List<string> Errors { get; set; }
     public DropDownValue[] DropDownValues { get; set; }
+    public string DropDownError { get; set; }
 }

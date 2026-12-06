@@ -19,7 +19,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
-using System.Reflection;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Origam.Architect.Server.Models;
 using Origam.Architect.Server.ReturnModels;
@@ -36,22 +36,17 @@ public class PropertyEditorController(PropertyEditorService propertyService, Tab
     public UpdatePropertiesResult Update([FromBody] ChangesModel changes)
     {
         TabData tab = tabService.ChangesToTabData(changes);
-        PropertyInfo[] properties = tab.Item.GetType().GetProperties();
         IEnumerable<PropertyUpdate> propertyUpdates = propertyService
-            .GetEditorProperties(tab.Item)
-            .Select(editorProperty =>
+            .GetEditorPropertiesWithErrors(tab.Item)
+            .Select(editorProperty => new PropertyUpdate
             {
-                PropertyInfo property = properties.FirstOrDefault(x =>
-                    x.Name == editorProperty.Name
-                );
-                return new PropertyUpdate
-                {
-                    PropertyName = editorProperty.Name,
-                    Type = editorProperty.Type,
-                    Value = editorProperty.Value,
-                    Errors = propertyService.GetRuleErrors(property, tab.Item),
-                    DropDownValues = editorProperty.DropDownValues ?? Array.Empty<DropDownValue>(),
-                };
+                PropertyName = editorProperty.Name,
+                Type = editorProperty.Type,
+                Value = editorProperty.Value,
+                ReadOnly = editorProperty.ReadOnly,
+                Errors = editorProperty.Errors,
+                DropDownValues = editorProperty.DropDownValues ?? Array.Empty<DropDownValue>(),
+                DropDownError = editorProperty.DropDownError,
             });
         return new UpdatePropertiesResult
         {
@@ -59,4 +54,11 @@ public class PropertyEditorController(PropertyEditorService propertyService, Tab
             IsDirty = tab.IsDirty,
         };
     }
+
+    [HttpPost("GetCollection")]
+    public List<CollectionMember> GetCollection([Required] [FromBody] CollectionModel input) =>
+        propertyService.GetCollectionMembers(
+            tabService.OpenDefaultTab(input.SchemaItemId).Item,
+            input.PropertyName
+        );
 }

@@ -19,7 +19,6 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
-using System.Reflection;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.FileProviders;
 using Origam.AI.Agent;
@@ -35,6 +34,7 @@ using Origam.Architect.Server.Services.SectionEditor;
 using Origam.Architect.Server.Services.Wizards;
 using Origam.Architect.Server.Services.Xslt;
 using Origam.Extensions;
+using Origam.OrigamEngine.ModelTransfer;
 using Origam.Workbench.Services;
 
 namespace Origam.Architect.Server;
@@ -43,20 +43,40 @@ public class Program
 {
     public static void Main(string[] args)
     {
+        var settings = ConfigurationManager.GetUserHomeConfiguration(
+            origamSettingsPath: OrigamSettingsReader.DefaultPathToOrigamSettings
+        );
+        ConfigurationManager.SetActiveConfiguration(settings);
         var schema = new SchemaService();
-        var workbench = new Workbench(schema);
+        var workbench = new Workbench(schema, settings);
         workbench.InitializeDefaultServices();
-        workbench.Connect();
+        var modelVersionStatus = new ModelVersionService(settings).ConnectModel(workbench);
 
+        var builder = WebApplication.CreateBuilder(args);
+        builder.Services.AddSingleton(settings);
+        builder.Services.AddSingleton(modelVersionStatus);
+        if (!modelVersionStatus.IsNewerThanArchitect)
+        {
+            AddModelServices(builder, schema, workbench);
+        }
+        RunServer(builder, modelVersionStatus);
+    }
+
+    private static void AddModelServices(
+        WebApplicationBuilder builder,
+        SchemaService schema,
+        Workbench workbench
+    )
+    {
         var deploymentService = ServiceManager.Services.GetService<IDeploymentService>();
         var persistence = ServiceManager.Services.GetService<IPersistenceService>();
         var documentation = ServiceManager.Services.GetService<IDocumentationService>();
         var businessServicesService =
             ServiceManager.Services.GetService<IBusinessServicesService>();
 
-        var builder = WebApplication.CreateBuilder(args);
         builder.Services.AddSingleton(deploymentService);
         builder.Services.AddSingleton<GitNodeStatusService>();
+        builder.Services.AddSingleton<NodeIconService>();
         builder.Services.AddSingleton<ModelTransactionRunner>();
         builder.Services.AddSingleton<TreeNodeFactory>();
         builder.Services.AddSingleton<EditorPropertyFactory>();
@@ -67,14 +87,13 @@ public class Program
         builder.Services.AddTransient<XsltService>();
         builder.Services.AddSingleton<SearchService>();
         builder.Services.AddSingleton<ModelCheckService>();
+        builder.Services.AddSingleton<LocalizationService>();
         builder.Services.AddSingleton<PanelControlFactory>();
+        builder.Services.AddSingleton<SchemaNodeRetriever>();
         builder.Services.AddSingleton<MoveNodeResolver>();
-        builder.Services.AddSingleton<MoveRuleEvaluator>();
-        builder.Services.AddSingleton<MoveTargetFinder>();
-        builder.Services.AddSingleton<CrossPackageMoveValidator>();
-        builder.Services.AddSingleton<SchemaItemMover>();
-        builder.Services.AddSingleton<SchemaItemCopier>();
-        builder.Services.AddSingleton<SchemaItemMoveService>();
+        builder.Services.AddSingleton<SchemaItemDragDrop>();
+        builder.Services.AddSingleton<MoveToPackage>();
+        builder.Services.AddSingleton<MoveNodeFacade>();
         builder.Services.AddSingleton<PropertyEditorService>();
         builder.Services.AddSingleton<ItemTypeCatalogService>();
         builder.Services.AddSingleton<ApiControlFactory>();
@@ -95,6 +114,8 @@ public class Program
         builder.Services.AddSingleton<IAddToDeploymentService, AddToDeploymentService>();
         builder.Services.AddSingleton<IAddToModelService, AddToModelService>();
         builder.Services.AddSingleton<ModelGroupService>();
+        builder.Services.AddSingleton<PackageService>();
+        builder.Services.AddSingleton<PackageReferenceService>();
         builder.Services.AddSingleton<MenuItemService>();
         builder.Services.AddSingleton<FilterWizardService>();
         builder.Services.AddSingleton<ScreenWizardService>();
@@ -114,7 +135,13 @@ public class Program
         >();
 
         builder.Services.AddOrigamAiAgent();
+    }
 
+    private static void RunServer(
+        WebApplicationBuilder builder,
+        ModelVersionStatus modelVersionStatus
+    )
+    {
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
         builder
@@ -139,15 +166,16 @@ public class Program
         app.UseSwaggerUI();
         app.UseMiddleware<OrigamErrorHandlingMiddleware>();
         app.UseMiddleware<ServerIdentityMiddleware>();
+        if (modelVersionStatus.IsNewerThanArchitect)
+        {
+            app.UseMiddleware<NewerModelMiddleware>();
+        }
         app.UseStaticFiles();
-        string assemblyPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
         app.UseStaticFiles(
             new StaticFileOptions
             {
-                FileProvider = new PhysicalFileProvider(
-                    Path.Combine(assemblyPath, path2: "Assets", path3: "Icons")
-                ),
-                RequestPath = "/Icons",
+                FileProvider = new PhysicalFileProvider(NodeIconService.IconsDirectory),
+                RequestPath = NodeIconService.RequestPath,
             }
         );
         app.UseSpaStaticFiles();

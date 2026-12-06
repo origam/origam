@@ -21,7 +21,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 using Origam.Architect.Server.Models;
 using Origam.Architect.Server.ReturnModels;
-using Origam.DA.ObjectPersistence;
+using Origam.Architect.Server.Utils;
 using Origam.Schema;
 using Origam.UI;
 using Origam.Workbench.Services;
@@ -30,41 +30,11 @@ namespace Origam.Architect.Server.Services;
 
 public class ModelGroupService(
     SchemaService schemaService,
-    IPersistenceService persistenceService,
     TreeNodeFactory treeNodeFactory,
-    ModelTransactionRunner transactionRunner
+    ModelTransactionRunner transactionRunner,
+    SchemaNodeRetriever schemaNodeRetriever
 )
 {
-    private static readonly HashSet<string> ReservedDeviceNames = new(
-        StringComparer.OrdinalIgnoreCase
-    )
-    {
-        "CON",
-        "PRN",
-        "AUX",
-        "NUL",
-        "COM1",
-        "COM2",
-        "COM3",
-        "COM4",
-        "COM5",
-        "COM6",
-        "COM7",
-        "COM8",
-        "COM9",
-        "LPT1",
-        "LPT2",
-        "LPT3",
-        "LPT4",
-        "LPT5",
-        "LPT6",
-        "LPT7",
-        "LPT8",
-        "LPT9",
-    };
-
-    private readonly IPersistenceProvider persistenceProvider = persistenceService.SchemaProvider;
-
     public TreeNode Create(CreateGroupModel input)
     {
         RequireActiveExtension();
@@ -77,10 +47,9 @@ public class ModelGroupService(
         }
 
         // Pre-check only; a concurrent create is harmless - NewGroup auto-numbers collisions.
-        bool nameTaken =
-            (factory as ISchemaItemProvider)?.ChildGroups.Any(existing =>
-                string.Equals(existing.NodeText?.Trim(), name, StringComparison.OrdinalIgnoreCase)
-            )
+        bool nameTaken = (factory as ISchemaItemProvider)?.ChildGroups.Any(existing =>
+            string.Equals(existing.NodeText?.Trim(), name, StringComparison.OrdinalIgnoreCase)
+        )
             ?? false;
         if (nameTaken)
         {
@@ -163,28 +132,16 @@ public class ModelGroupService(
     {
         if (Guid.TryParse(nodeId, out Guid schemaItemId))
         {
-            return persistenceProvider.RetrieveInstance<IBrowserNode2>(schemaItemId)
-                as ISchemaItemFactory;
+            return schemaNodeRetriever.Retrieve<IBrowserNode2>(schemaItemId) as ISchemaItemFactory;
         }
         return treeNodeFactory.FindRootProvider(nodeId) as ISchemaItemFactory;
     }
 
     private SchemaItemGroup ResolveGroup(Guid groupId)
     {
-        if (
-            persistenceProvider.RetrieveInstance<IBrowserNode2>(groupId)
-            is not SchemaItemGroup group
-        )
+        if (schemaNodeRetriever.Retrieve<IBrowserNode2>(groupId) is not SchemaItemGroup group)
         {
             throw new UserOrigamException(Strings.Group_NotFound);
-        }
-
-        // A group fetched by id has no provider wiring; restore RootProvider so ChildItems works.
-        if (group.RootProvider == null && group.ParentItem == null)
-        {
-            group.RootProvider = schemaService
-                .Providers.OfType<AbstractSchemaItemProvider>()
-                .FirstOrDefault(provider => provider.RootItemType == group.RootItemType);
         }
 
         return group;
@@ -197,33 +154,15 @@ public class ModelGroupService(
         {
             throw new UserOrigamException(Strings.Group_NameEmpty);
         }
-        if (
-            name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
-            || name.Contains('/')
-            || name.Contains('\\')
-        )
+        if (FileNameRules.HasInvalidChars(name))
         {
             throw new UserOrigamException(Strings.Group_NameInvalidChars);
         }
-        if (IsReservedOrUnsafeName(name))
+        if (FileNameRules.IsReservedOrUnsafe(name))
         {
             throw new UserOrigamException(Strings.Group_NameReserved);
         }
         return name;
-    }
-
-    private static bool IsReservedOrUnsafeName(string name)
-    {
-        if (name == "." || name == "..")
-        {
-            return true;
-        }
-        if (name.EndsWith("."))
-        {
-            return true;
-        }
-        string baseName = name.Split('.')[0];
-        return ReservedDeviceNames.Contains(baseName);
     }
 
     // ChildItemsRecursive skips subgroups; Delete() cascades into them, so recurse.

@@ -20,20 +20,16 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 #endregion
 
 using Origam.Architect.Server.ReturnModels;
-using Origam.DA.ObjectPersistence;
 using Origam.Schema;
 using Origam.UI;
-using Origam.Workbench.Services;
 
 namespace Origam.Architect.Server.Services;
 
 public class MenuItemService(
-    IPersistenceService persistenceService,
-    TreeNodeFactory treeNodeFactory
+    TreeNodeFactory treeNodeFactory,
+    SchemaNodeRetriever schemaNodeRetriever
 )
 {
-    private readonly IPersistenceProvider persistenceProvider = persistenceService.SchemaProvider;
-
     public IEnumerable<MenuItemInfo> GetMenuItems(
         string id,
         bool isNonPersistentItem,
@@ -51,11 +47,16 @@ public class MenuItemService(
             return provider.NewItemTypes.Select(type => CreateMenuItemInfo(type, name: null));
         }
 
-        IBrowserNode2 instance = persistenceProvider.RetrieveInstance<IBrowserNode2>(schemaItemId);
+        IBrowserNode2 instance = schemaNodeRetriever.Retrieve<IBrowserNode2>(schemaItemId);
 
         ISchemaItemFactory factory = isNonPersistentItem
             ? new NonpersistentSchemaItemNode { NodeText = nodeText, ParentNode = instance }
-            : (ISchemaItemFactory)instance;
+            : instance as ISchemaItemFactory;
+
+        if (factory == null)
+        {
+            return [];
+        }
 
         List<string> unusedNames = GetUnusedNames(factory, instance as ISchemaItem).ToList();
         Type[] nameableTypes =
@@ -78,8 +79,10 @@ public class MenuItemService(
         ISchemaItem parentItem
     )
     {
-        HashSet<string> existingNames =
-            parentItem?.ChildItems.Select(child => child.Name).ToHashSet() ?? [];
+        HashSet<string> existingNames = parentItem
+            ?.ChildItems.Select(child => child.Name)
+            .ToHashSet()
+            ?? [];
         return factory.NewTypeNames.Distinct().Where(name => !existingNames.Contains(name));
     }
 

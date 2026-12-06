@@ -292,8 +292,8 @@ public class ModeledOpenApiSchemaFactory
                 },
             },
         };
-        string exampleColumn =
-            columns.FirstOrDefault()?.Name ?? Resources.ModeledApiExampleColumnName;
+        string exampleColumn = columns.FirstOrDefault()?.Name
+            ?? Resources.ModeledApiExampleColumnName;
         return new OpenApiSchema
         {
             Type = JsonSchemaType.Object,
@@ -307,7 +307,7 @@ public class ModeledOpenApiSchemaFactory
                 {
                     Type = JsonSchemaType.String,
                     Description = Resources.ModeledApiFilterExpressionDescription,
-                    Example = $"[\"{exampleColumn}\",\"eq\",null]",
+                    Examples = new List<JsonNode> { $"[\"{exampleColumn}\",\"eq\",null]" },
                 },
                 ["filterLookups"] = new OpenApiSchema
                 {

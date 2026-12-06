@@ -19,7 +19,8 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 .root {
   flex: 1;
-  min-width: max-content;
+  overflow: auto;
+  contain: inline-size;
   outline: none;
 
   &:focus-visible {
@@ -28,7 +29,14 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
   }
 }
 
+.content {
+  min-width: max-content;
+}
+
 .packageName {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   font-weight: bold;
   padding: 8px 8px 8px 4px;
   border-bottom: 1px solid #ccc;
@@ -160,6 +168,6 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 }
 
 .icon {
-  width: 20px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }

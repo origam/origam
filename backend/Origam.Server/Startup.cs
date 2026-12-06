@@ -81,9 +81,12 @@ public class Startup
     private readonly UserLockoutConfig lockoutConfig;
     private readonly LanguageConfig languageConfig;
     private readonly ChatConfig chatConfig;
+    private readonly IWebHostEnvironment environment;
+    private TokenCertificateStartupInfo tokenCertificateStartupInfo;
 
-    public Startup(IConfiguration configuration)
+    public Startup(IConfiguration configuration, IWebHostEnvironment environment)
     {
+        this.environment = environment;
         Configuration = configuration;
         startUpConfiguration = new StartUpConfiguration(configuration);
         passwordConfiguration = new PasswordConfiguration(configuration);
@@ -95,7 +98,10 @@ public class Startup
 
     public void ConfigureServices(IServiceCollection services)
     {
+        // Legacy services still use HttpWebRequest and its process-wide TLS configuration.
+#pragma warning disable SYSLIB0014
         ServicePointManager.SecurityProtocol = startUpConfiguration.SecurityProtocol;
+#pragma warning restore SYSLIB0014
         services.AddSingleton(startUpConfiguration);
         services.AddOpenApiDocumentation(startUpConfiguration);
         services.Configure<KestrelServerOptions>(options =>
@@ -134,7 +140,6 @@ public class Startup
         services.AddSingleton<SessionObjects, SessionObjects>();
 
         services.AddSingleton<IPasswordHasher<IOrigamUser>, CorePasswordHasher>();
-        services.AddScoped<SignInManager<IOrigamUser>>();
         services.AddScoped<IUserClaimsPrincipalFactory<IOrigamUser>, ClaimsFactory>();
         services.AddScoped<CoreUserManager<IOrigamUser>, CoreUserManager<IOrigamUser>>();
         services.AddTransient<IUserStore<IOrigamUser>, UserStore>();
@@ -143,7 +148,8 @@ public class Startup
         services.AddLocalization();
 
         services
-            .AddIdentity<IOrigamUser, Role>()
+            .AddIdentityCore<IOrigamUser>()
+            .AddSignInManager()
             .AddDefaultTokenProviders()
             .AddErrorDescriber<MultiLanguageIdentityErrorDescriber>();
 
@@ -250,14 +256,23 @@ public class Startup
                 options.AllowPasswordFlow();
                 options.AllowRefreshTokenFlow();
                 options.AllowClientCredentialsFlow();
-                options.SetAccessTokenLifetime(TimeSpan.FromHours(1));
-                options.SetRefreshTokenLifetime(TimeSpan.FromDays(30));
+                options.UseReferenceAccessTokens();
+                options.SetAccessTokenLifetime(
+                    TimeSpan.FromMinutes(openIddictConfig.AccessTokenExpirationMinutes)
+                );
+                options.SetRefreshTokenLifetime(
+                    TimeSpan.FromMinutes(openIddictConfig.RefreshTokenExpirationMinutes)
+                );
                 options
                     .UseAspNetCore()
                     .EnableAuthorizationEndpointPassthrough()
                     .EnableTokenEndpointPassthrough()
                     .EnableEndSessionEndpointPassthrough();
-                options.AddDevelopmentEncryptionCertificate().AddDevelopmentSigningCertificate();
+                tokenCertificateStartupInfo = OpenIddictCertificateConfiguration.Configure(
+                    options,
+                    openIddictConfig,
+                    environment
+                );
                 options.RegisterScopes(
                     Scopes.OpenId,
                     Scopes.Profile,
@@ -277,34 +292,33 @@ public class Startup
                 });
             });
 
-        services.AddAuthentication(options =>
-        {
-            options.DefaultAuthenticateScheme = IdentityConstants.ApplicationScheme; // cookie
-            options.DefaultSignInScheme = IdentityConstants.ApplicationScheme; // cookie
-            options.DefaultChallengeScheme = IdentityConstants.ApplicationScheme; // cookie
-        });
+        services
+            .AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = IdentityConstants.ApplicationScheme; // cookie
+                options.DefaultSignInScheme = IdentityConstants.ApplicationScheme; // cookie
+                options.DefaultChallengeScheme = IdentityConstants.ApplicationScheme; // cookie
+            })
+            .AddIdentityCookies();
 
         services.AddAuthorization(options =>
         {
-            options.AddPolicy(
-                name: "InternalApi",
-                policy =>
+            options.AddPolicy(name: "InternalApi", policy =>
+            {
+                policy.AddAuthenticationSchemes(AuthenticationScheme);
+                policy.RequireAuthenticatedUser();
+
+                policy.RequireAssertion(ctx =>
                 {
-                    policy.AddAuthenticationSchemes(AuthenticationScheme);
-                    policy.RequireAuthenticatedUser();
+                    var scopes = ctx
+                        .User.FindAll(Claims.Scope)
+                        .SelectMany(c =>
+                            c.Value.Split(separator: ' ', StringSplitOptions.RemoveEmptyEntries)
+                        );
 
-                    policy.RequireAssertion(ctx =>
-                    {
-                        var scopes = ctx
-                            .User.FindAll(Claims.Scope)
-                            .SelectMany(c =>
-                                c.Value.Split(separator: ' ', StringSplitOptions.RemoveEmptyEntries)
-                            );
-
-                        return scopes.Contains("internal_api");
-                    });
-                }
-            );
+                    return scopes.Contains("internal_api");
+                });
+            });
         });
 
         services.AddSoapCore();
@@ -324,16 +338,8 @@ public class Startup
         ConfigureAuthentication(services);
 
         services.Configure<RequestLocalizationOptions>(options =>
-        {
-            options.DefaultRequestCulture = languageConfig.DefaultCulture;
-            options.SupportedCultures = languageConfig.AllowedCultures;
-            options.SupportedUICultures = languageConfig.AllowedCultures;
-            options.RequestCultureProviders.Clear();
-            options.RequestCultureProviders.Insert(
-                index: 0,
-                new OrigamCookieRequestCultureProvider(languageConfig)
-            );
-        });
+            OrigamRequestLocalization.Apply(options, languageConfig)
+        );
 
         foreach (var controllerDllName in startUpConfiguration.ExtensionDlls)
         {
@@ -371,17 +377,14 @@ public class Startup
             .AllowedCorsOrigins;
         services.AddCors(options =>
         {
-            options.AddPolicy(
-                name: "OrigamCorsPolicy",
-                builder =>
-                {
-                    builder
-                        .WithOrigins(allowedCorsOrigins)
-                        .AllowAnyHeader()
-                        .AllowAnyMethod()
-                        .AllowCredentials(); // required for cookie auth and OIDC
-                }
-            );
+            options.AddPolicy(name: "OrigamCorsPolicy", builder =>
+            {
+                builder
+                    .WithOrigins(allowedCorsOrigins)
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials(); // required for cookie auth and OIDC
+            });
         });
     }
 
@@ -548,6 +551,9 @@ public class Startup
     )
     {
         loggerFactory.AddLog4Net();
+        tokenCertificateStartupInfo.Log(
+            loggerFactory.CreateLogger(TokenCertificateStartupInfo.LoggerCategory)
+        );
 
         if (env.IsDevelopment())
         {
@@ -568,7 +574,7 @@ public class Startup
                     | ForwardedHeaders.XForwardedHost
                     | ForwardedHeaders.XForwardedFor,
             };
-            forwardedHeadersOptions.KnownNetworks.Clear();
+            forwardedHeadersOptions.KnownIPNetworks.Clear();
             forwardedHeadersOptions.KnownProxies.Clear();
             app.UseForwardedHeaders(forwardedHeadersOptions);
         }
@@ -576,10 +582,14 @@ public class Startup
         var localizationOptions = app
             .ApplicationServices.GetService<IOptions<RequestLocalizationOptions>>()
             .Value;
+        // must stay above UseUserApi: the user api middleware relies on the culture resolved here
         app.UseRequestLocalization(localizationOptions);
 
         app.UseMiddleware<FatalErrorMiddleware>();
         app.UseMiddleware<OrigamErrorHandlingMiddleware>();
+
+        app.UseRouting();
+        app.UseCors("OrigamCorsPolicy");
 
         app.UseOpenApiDocumentation(
             startUpConfiguration.OpenApiDocumentationEnabled,
@@ -588,8 +598,6 @@ public class Startup
         app.UseUserApi(startUpConfiguration, openIddictConfig);
         app.UseWorkQueueApi();
 
-        app.UseRouting();
-        app.UseCors("OrigamCorsPolicy");
         app.UseAuthentication();
         app.UseAuthorization();
 
@@ -639,6 +647,7 @@ public class Startup
         {
             app.UseSoapApi(
                 startUpConfiguration.SoapInterfaceRequiresAuthentication,
+                startUpConfiguration.SoapInterfaceAuthenticationMethod,
                 startUpConfiguration.ExpectAndReturnOldDotNetAssemblyReferences
             );
         }

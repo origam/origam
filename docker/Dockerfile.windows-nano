@@ -2,7 +2,7 @@
 FROM mcr.microsoft.com/powershell:nanoserver-ltsc2022 AS powershell
 
 # Final image
-FROM mcr.microsoft.com/dotnet/aspnet:8.0-nanoserver-ltsc2022
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-nanoserver-ltsc2022
 
 # Copy PowerShell from the powershell stage, should work better that installing it...
 ARG src="C:/Program Files/PowerShell/"
@@ -12,6 +12,7 @@ COPY --from=powershell ${src} ${target}
 USER ContainerAdministrator
 
 ENV ContainerMode=server
+ENV OpenIddictConfig__FallbackGeneratedCertificateDirectory=C:/home/origam/certificates
 
 # Set PowerShell path
 RUN setx /M PATH "%PATH%;C:\\Program Files\\PowerShell"
@@ -26,6 +27,9 @@ RUN mkdir scheduler_bin
 
 # Copy application files
 COPY server/server_bin server_bin/
+# Nano Server needs its own Skia binary; the shared output also contains Win32 assets.
+COPY server/server_bin/native/nanoserver/libSkiaSharp.dll server_bin/libSkiaSharp.dll
+COPY server/server_bin/native/nanoserver/libSkiaSharp.dll server_bin/runtimes/win-x64/native/libSkiaSharp.dll
 COPY server/client_source client_source/
 COPY server/scheduler_bin scheduler_bin/
 

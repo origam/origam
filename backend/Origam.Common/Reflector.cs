@@ -118,10 +118,10 @@ public class Reflector
         // cache only requests without secondary attributes
         if (secondaryAttributes.Length == 0)
         {
-            var innerDictionary = memberTypeCache.GetOrAdd(
-                type,
-                _ => new ConcurrentDictionary<Type, List<MemberAttributeInfo>>()
-            );
+            var innerDictionary = memberTypeCache.GetOrAdd(type, _ => new ConcurrentDictionary<
+                Type,
+                List<MemberAttributeInfo>
+            >());
             return innerDictionary.GetOrAdd(primaryAttribute, GetAttributes);
         }
         return GetAttributes(type);
@@ -181,7 +181,6 @@ public class Reflector
     public static Type ResolveTypeFromAssembly(string classname, string assemblyName)
     {
         var classType = Type.GetType(classname + "," + assemblyName);
-#if NETSTANDARD
         if (classType == null)
         {
             // try to load assembly to default application context
@@ -202,7 +201,6 @@ public class Reflector
                 });
             }
         }
-#endif
         return classType;
     }
 

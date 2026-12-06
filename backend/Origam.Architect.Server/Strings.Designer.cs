@@ -28,6 +28,18 @@ namespace Origam.Architect.Server {
         
         private static global::System.Globalization.CultureInfo resourceCulture;
         
+        internal static string Localization_NoActivePackage {
+            get {
+                return ResourceManager.GetString("Localization_NoActivePackage", resourceCulture);
+            }
+        }
+
+        internal static string Localization_NoLanguages {
+            get {
+                return ResourceManager.GetString("Localization_NoLanguages", resourceCulture);
+            }
+        }
+
         [global::System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("Microsoft.Performance", "CA1811:AvoidUncalledPrivateCode")]
         internal Strings() {
         }
@@ -70,11 +82,56 @@ namespace Origam.Architect.Server {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Business services service not available.
+        /// </summary>
+        internal static string DeploymentScript_BusinessServicesNotAvailable {
+            get {
+                return ResourceManager.GetString("DeploymentScript_BusinessServicesNotAvailable", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Deployment script {0} failed: {1}.
+        /// </summary>
+        internal static string DeploymentScript_ExecutionFailed {
+            get {
+                return ResourceManager.GetString("DeploymentScript_ExecutionFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to UpdateScriptActivity is not found..
+        /// </summary>
+        internal static string DeploymentScript_NotFound {
+            get {
+                return ResourceManager.GetString("DeploymentScript_NotFound", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Deployment script {0} was not executed because platform {1} is not configured..
+        /// </summary>
+        internal static string DeploymentScript_PlatformNotConfigured {
+            get {
+                return ResourceManager.GetString("DeploymentScript_PlatformNotConfigured", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Unsupported deployment activity type.
         /// </summary>
         internal static string DeploymentScript_UnsupportedDeploymentActivityType {
             get {
                 return ResourceManager.GetString("DeploymentScript_UnsupportedDeploymentActivityType", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to DeploymentVersion is not found..
+        /// </summary>
+        internal static string DeploymentScript_VersionNotFound {
+            get {
+                return ResourceManager.GetString("DeploymentScript_VersionNotFound", resourceCulture);
             }
         }
         
@@ -187,6 +244,33 @@ namespace Origam.Architect.Server {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to In the model, the class {0} has version {1}; this HTML Architect supports version {2}. File: {3}.
+        /// </summary>
+        internal static string ModelVersion_NewerClass {
+            get {
+                return ResourceManager.GetString("ModelVersion_NewerClass", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This HTML Architect is version {0}, and the model was saved by a newer version. Open the model in a newer version of the HTML Architect..
+        /// </summary>
+        internal static string ModelVersion_NewerThanArchitect {
+            get {
+                return ResourceManager.GetString("ModelVersion_NewerThanArchitect", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The model uses the class {0}, which this HTML Architect does not know. File: {1}.
+        /// </summary>
+        internal static string ModelVersion_UnknownClass {
+            get {
+                return ResourceManager.GetString("ModelVersion_UnknownClass", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to &apos;{0}&apos; is not an item type that can be created here. Available types: {1}.
         /// </summary>
         internal static string NewItemTypeNotFound {
@@ -194,7 +278,97 @@ namespace Origam.Architect.Server {
                 return ResourceManager.GetString("NewItemTypeNotFound", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to A package with this name already exists..
+        /// </summary>
+        internal static string Package_NameDuplicate {
+            get {
+                return ResourceManager.GetString("Package_NameDuplicate", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Package name cannot be empty..
+        /// </summary>
+        internal static string Package_NameEmpty {
+            get {
+                return ResourceManager.GetString("Package_NameEmpty", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Package name contains invalid characters..
+        /// </summary>
+        internal static string Package_NameInvalidChars {
+            get {
+                return ResourceManager.GetString("Package_NameInvalidChars", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Package name is reserved or not allowed..
+        /// </summary>
+        internal static string Package_NameReserved {
+            get {
+                return ResourceManager.GetString("Package_NameReserved", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The package was not found..
+        /// </summary>
+        internal static string Package_NotFound {
+            get {
+                return ResourceManager.GetString("Package_NotFound", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Package &quot;{0}&quot; cannot be deleted because it is referenced by: {1}..
+        /// </summary>
+        internal static string Package_ReferencedBy {
+            get {
+                return ResourceManager.GetString("Package_ReferencedBy", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Package &quot;{0}&quot; cannot be referenced because it already includes package &quot;{1}&quot;..
+        /// </summary>
+        internal static string Package_ReferenceCycle {
+            get {
+                return ResourceManager.GetString("Package_ReferenceCycle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A package cannot reference itself..
+        /// </summary>
+        internal static string Package_ReferenceSelf {
+            get {
+                return ResourceManager.GetString("Package_ReferenceSelf", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Only the references of the active package can be edited..
+        /// </summary>
+        internal static string Package_ReferencesOnlyActive {
+            get {
+                return ResourceManager.GetString("Package_ReferencesOnlyActive", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Package &quot;{0}&quot; cannot be removed from the references because &quot;{1}&quot; uses &quot;{2}&quot; from it..
+        /// </summary>
+        internal static string Package_ReferenceStillUsed {
+            get {
+                return ResourceManager.GetString("Package_ReferenceStillUsed", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Property {0} takes a reference to a {1}, but the id you passed belongs to a {2}. Find or create a {1} and pass its id instead..
         /// </summary>
@@ -223,6 +397,15 @@ namespace Origam.Architect.Server {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to &quot;{1}&quot; is not a valid color for {0}. Use the #RRGGBB format..
+        /// </summary>
+        internal static string Property_ColorNotValid {
+            get {
+                return ResourceManager.GetString("Property_ColorNotValid", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Type converter {0} of property {1} could not be found..
         /// </summary>
         internal static string Property_ConverterNotFound {
@@ -237,6 +420,15 @@ namespace Origam.Architect.Server {
         internal static string Property_DataTypeWithoutValue {
             get {
                 return ResourceManager.GetString("Property_DataTypeWithoutValue", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is not a collection property..
+        /// </summary>
+        internal static string Property_NotCollection {
+            get {
+                return ResourceManager.GetString("Property_NotCollection", resourceCulture);
             }
         }
 
@@ -277,24 +469,6 @@ namespace Origam.Architect.Server {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Copy of {0}.
-        /// </summary>
-        internal static string CopyOfName {
-            get {
-                return ResourceManager.GetString("CopyOfName", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Copy of {0} ({1}).
-        /// </summary>
-        internal static string CopyOfNameNumbered {
-            get {
-                return ResourceManager.GetString("CopyOfNameNumbered", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to No package is active. Select a package first..
         /// </summary>
         internal static string Move_NoActivePackage {
@@ -322,83 +496,11 @@ namespace Origam.Architect.Server {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Only model items can be moved. Folders, categories and model groups cannot..
-        /// </summary>
-        internal static string Move_SourceNotMovable {
-            get {
-                return ResourceManager.GetString("Move_SourceNotMovable", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to '{0}' has not been saved yet. Save it before moving or copying it..
-        /// </summary>
-        internal static string Move_SourceNotPersisted {
-            get {
-                return ResourceManager.GetString("Move_SourceNotPersisted", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to '{0}' cannot be moved, the package it belongs to is not loaded..
-        /// </summary>
-        internal static string Move_SourcePackageNotFound {
-            get {
-                return ResourceManager.GetString("Move_SourcePackageNotFound", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Only items from the active package can be moved. '{0}' belongs to package '{1}' and can only be copied..
+        ///   Looks up a localized string similar to '{0}' belongs to package '{1}', which is not active, and the target is not a folder of package '{1}'..
         /// </summary>
         internal static string Move_NotInActivePackage {
             get {
                 return ResourceManager.GetString("Move_NotInActivePackage", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to An item cannot be dropped onto itself..
-        /// </summary>
-        internal static string Move_TargetIsSource {
-            get {
-                return ResourceManager.GetString("Move_TargetIsSource", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to '{0}' is already in '{1}'..
-        /// </summary>
-        internal static string Move_TargetIsCurrentLocation {
-            get {
-                return ResourceManager.GetString("Move_TargetIsCurrentLocation", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to '{0}' cannot be moved into '{1}', which is one of its own children..
-        /// </summary>
-        internal static string Move_TargetIsDescendant {
-            get {
-                return ResourceManager.GetString("Move_TargetIsDescendant", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to '{0}' cannot be moved to '{1}', the parent chain of the target is too deep or broken..
-        /// </summary>
-        internal static string Move_TargetChainUnknown {
-            get {
-                return ResourceManager.GetString("Move_TargetChainUnknown", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Only top level items can be moved directly into '{0}'..
-        /// </summary>
-        internal static string Move_ProviderRequiresTopLevelItem {
-            get {
-                return ResourceManager.GetString("Move_ProviderRequiresTopLevelItem", resourceCulture);
             }
         }
 
@@ -412,38 +514,11 @@ namespace Origam.Architect.Server {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to '{0}' cannot be moved to package '{1}' because it depends on items in packages the target package does not reference: {2}.
+        ///   Looks up a localized string similar to '{0}' cannot be moved into package '{1}'. Choose the active package or a package it includes..
         /// </summary>
-        internal static string Move_DependenciesOutsideTargetPackage {
+        internal static string Move_PackageNotAvailable {
             get {
-                return ResourceManager.GetString("Move_DependenciesOutsideTargetPackage", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to '{0}' cannot be moved to package '{1}' because items that use it would not be able to reach it: {2}.
-        /// </summary>
-        internal static string Move_UsagesCannotReachTargetPackage {
-            get {
-                return ResourceManager.GetString("Move_UsagesCannotReachTargetPackage", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to '{0}' cannot be moved to package '{1}' because the model reference index is not available. Reload the model and try again..
-        /// </summary>
-        internal static string Move_UsagesNotChecked {
-            get {
-                return ResourceManager.GetString("Move_UsagesNotChecked", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to '{0}' cannot be moved, the group it belongs to could not be loaded..
-        /// </summary>
-        internal static string Move_SourceGroupNotFound {
-            get {
-                return ResourceManager.GetString("Move_SourceGroupNotFound", resourceCulture);
+                return ResourceManager.GetString("Move_PackageNotAvailable", resourceCulture);
             }
         }
 

@@ -22,6 +22,7 @@ import { ComponentType, parseComponentType } from '@editors/designerEditor/commo
 import { AsCheckBox } from '@editors/designerEditor/common/designerComponents/AsCheckBox';
 import { AsForm } from '@editors/designerEditor/common/designerComponents/AsForm';
 import { AsPanel } from '@editors/designerEditor/common/designerComponents/AsPanel';
+import { AsTextBox } from '@editors/designerEditor/common/designerComponents/AsTextBox';
 import { Component } from '@editors/designerEditor/common/designerComponents/Component';
 import { FormPanel } from '@editors/designerEditor/common/designerComponents/FormPanel';
 import { SplitPanel } from '@editors/designerEditor/common/designerComponents/SplitPanel';
@@ -46,7 +47,7 @@ export async function controlToComponent(
   control: IApiControl,
   parent: Component | null,
   getChildren?: (component: Component) => Component[],
-  loadComponent?: (componentId: string) => Promise<ReactElement>,
+  loadComponent?: (componentId: string, properties: EditorProperty[]) => Promise<ReactElement>,
 ): Promise<Component> {
   const properties = control.properties.map(prop => new EditorProperty(prop));
   const componentType = parseComponentType(control.type);
@@ -189,7 +190,7 @@ export async function controlToComponent(
       if (!loadComponent) {
         throw new Error('loadComponent parameter is missing');
       }
-      const reactElement = await loadComponent(control.id);
+      const reactElement = await loadComponent(control.id, properties);
       return new FormPanel({
         id: control.id,
         parent: parent,
@@ -289,7 +290,7 @@ export async function controlToComponent(
 
     case ComponentType.AsTextBox:
     case ComponentType.TextArea:
-      return new Component({
+      return new AsTextBox({
         id: control.id,
         parent: parent,
         data: {
@@ -309,7 +310,7 @@ export async function toComponentRecursive(
   parent: Component | null,
   allComponents: Component[],
   getChildren?: (component: Component) => Component[],
-  loadComponent?: (componentId: string) => Promise<ReactElement>,
+  loadComponent?: (componentId: string, properties: EditorProperty[]) => Promise<ReactElement>,
 ): Promise<Component[]> {
   const newComponent = await controlToComponent(control, parent, getChildren, loadComponent);
   for (const childControl of control.children) {

@@ -18,7 +18,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { T } from '@/main';
-import { IArchitectApi, IUpdatePropertiesResult } from '@api/IArchitectApi';
+import { IArchitectApi, ICollectionMember, IUpdatePropertiesResult } from '@api/IArchitectApi';
 import { IEditorNode } from '@components/editorTabView/EditorTabViewState';
 import { ITabState, IValidationError } from '@/components/editorTabView/ITabState';
 import { ModelTreeState } from '@components/modelTree/ModelTreeState';
@@ -50,12 +50,8 @@ export class GridEditorState implements ITabState, IPropertyManager {
 
   @computed
   get isDirty() {
-    let someHasError = false;
-    for (const property of this.properties) {
-      someHasError = someHasError || !!property.error;
-    }
     const hasLocalChange = !!this.unsentProperty || this.isSendingUnsentValue;
-    return (this._isDirty || hasLocalChange) && !someHasError;
+    return this._isDirty || hasLocalChange;
   }
 
   @computed
@@ -90,6 +86,9 @@ export class GridEditorState implements ITabState, IPropertyManager {
     try {
       this.isSaving = true;
       yield* this.sendUnsentValue();
+      if (this.validationErrors.length > 0) {
+        throw new Error(T('Fix the errors to save', 'save_blocked_by_errors'));
+      }
       yield this.architectApi.persistChanges(this.editorNode.origamId);
       const treeNode = this.editorNode.parent;
       const fallbackParent =
@@ -168,5 +167,11 @@ export class GridEditorState implements ITabState, IPropertyManager {
       property.update(propertyUpdate);
     }
     this._isDirty = updateResult.isDirty;
+  }
+
+  *loadCollectionMembers(
+    property: EditorProperty,
+  ): Generator<Promise<ICollectionMember[]>, ICollectionMember[], ICollectionMember[]> {
+    return yield this.architectApi.getCollectionMembers(this.editorNode.origamId, property.name);
   }
 }

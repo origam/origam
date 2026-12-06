@@ -22,14 +22,16 @@ import SaveButtonHOC from '@/components/SaveButtonHOC/SaveButtonHOC';
 import { T } from '@/main';
 import { DesignerWarnings } from '@editors/designerEditor/common/DesignerWarnings';
 import { DesignSurface } from '@editors/designerEditor/common/DesignSurface';
+import { TabOrderButton } from '@editors/designerEditor/common/TabOrderButton';
 import S from '@editors/designerEditor/screenEditor/ScreenEditor.module.scss';
 import { ScreenEditorState } from '@editors/designerEditor/screenEditor/ScreenEditorState';
 import { ScreenToolbox } from '@editors/designerEditor/screenEditor/ScreenToolbox';
+import { observer } from 'mobx-react-lite';
 import { createContext } from 'react';
 
 export const DesignerStateContext = createContext<ScreenEditorState | null>(null);
 
-const ScreenEditor = ({ designerState }: { designerState: ScreenEditorState }) => {
+const ScreenEditor = observer(({ designerState }: { designerState: ScreenEditorState }) => {
   return (
     <DesignerStateContext.Provider value={designerState}>
       <div className={S.root}>
@@ -40,7 +42,12 @@ const ScreenEditor = ({ designerState }: { designerState: ScreenEditorState }) =
               'screen_editor_title',
               designerState.screenToolbox.toolboxState.name,
             )}
-            buttons={<SaveButtonHOC />}
+            buttons={
+              <>
+                <TabOrderButton surface={designerState.surface} />
+                <SaveButtonHOC />
+              </>
+            }
             body={<DesignerWarnings designerState={designerState} />}
           />
         </div>
@@ -51,6 +58,6 @@ const ScreenEditor = ({ designerState }: { designerState: ScreenEditorState }) =
       </div>
     </DesignerStateContext.Provider>
   );
-};
+});
 
 export default ScreenEditor;

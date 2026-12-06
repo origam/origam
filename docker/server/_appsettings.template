@@ -5,6 +5,7 @@
     "ChatRefreshInterval": chatinterval
 	},
     "UserConfig": {
+        "PortalBaseUrl": "ExternalDomain",
         "FromAddress": "admin@localhost",
         "NewUserRoleId": "",
         "ResetPasswordMailSubject": "Reset Password",
@@ -69,6 +70,7 @@
 	"BehindProxy":  "true",
     "LanguageConfig":{
         "Default": "en-US",
+        "UseAcceptLanguageHeader": "false",
         "Allowed":[
             {
                 "Culture": "en-US",
@@ -91,8 +93,9 @@
     },
 	"Logging": {
 		"LogLevel": {
+		  "Origam.Server.TokenCertificates": "Information",
 		  "Default":     "Warning",
-		  "Microsoft.*": "Warning" 
+		  "Microsoft.*": "Warning"
 		}
     },
 	"Kestrel": {}

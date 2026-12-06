@@ -20,9 +20,19 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 export interface IArchitectApi {
   getOpenTabs(): Promise<IApiTabData[]>;
 
+  getModelVersionStatus(): Promise<IModelVersionStatus>;
+
   getPackages(): Promise<IPackagesInfo>;
 
   setActivePackage(packageId: string): Promise<void>;
+
+  createPackage(name: string): Promise<IPackage>;
+
+  deletePackage(packageId: string): Promise<void>;
+
+  getPackageReferences(): Promise<IPackageReferencesInfo>;
+
+  updatePackageReferences(packageId: string, referencedPackageIds: string[]): Promise<void>;
 
   getTopModelNodes(): Promise<IApiTreeNode[]>;
 
@@ -33,12 +43,13 @@ export interface IArchitectApi {
     targets: INodeLoadData[];
   }): Promise<IMoveVerdict[]>;
 
-  getMoveTargets(args: { source: INodeLoadData }): Promise<IMoveTargetsResult>;
+  getMoveTargets(args: { source: INodeLoadData; packageId?: string }): Promise<IMoveTargetsResult>;
 
   moveNode(args: {
     source: INodeLoadData;
     target: INodeLoadData;
     isCopy: boolean;
+    packageId?: string;
   }): Promise<IMoveNodeResult>;
 
   searchSchemaByAllFields(query: string): Promise<ISearchResult[]>;
@@ -47,9 +58,13 @@ export interface IArchitectApi {
 
   searchDependencies(schemaItemId: string): Promise<ISearchResult[]>;
 
+  locateSchemaItem(schemaItemId: string): Promise<ISearchResult>;
+
   runModelCheck(): Promise<IModelCheckResult>;
 
   getModelCheckResult(): Promise<IModelCheckResult>;
+
+  rebuildLocalizationFiles(): Promise<string[]>;
 
   openTab(schemaItemId: string): Promise<IApiTabData>;
 
@@ -65,6 +80,8 @@ export interface IArchitectApi {
     schemaItemId: string | undefined,
     changes: IPropertyChange[],
   ): Promise<IUpdatePropertiesResult>;
+
+  getCollectionMembers(schemaItemId: string, propertyName: string): Promise<ICollectionMember[]>;
 
   deleteSchemaItem(schemaItemId: string): Promise<void>;
 
@@ -145,7 +162,7 @@ export interface IArchitectApi {
 
   setVersionCurrent(schemaItemId: string): Promise<void>;
 
-  runUpdateScriptActivity(schemaItemId: string): Promise<void>;
+  runUpdateScriptActivity(schemaItemId: string): Promise<IRunUpdateScriptActivityResult>;
   fetchDeploymentScriptsList(platform: string | null): Promise<IDatabaseResultResponse>;
   addToDeployment(request: IAddToDeploymentRequest): Promise<void>;
   addToModel(request: IAddToModelRequest): Promise<void>;
@@ -201,6 +218,10 @@ export interface IGetDataStructureFilterSetSqlResult {
   filterSetName: string;
   dataStructureName: string;
   sql: string;
+}
+
+export interface IRunUpdateScriptActivityResult {
+  output: string;
 }
 
 export interface IShowSqlEditorData {
@@ -543,8 +564,10 @@ export interface IPropertyUpdate {
   propertyName: string;
   type: PropertyType;
   value: PropertyValue;
+  readOnly: boolean;
   errors: string[];
   dropDownValues: IDropDownValue[];
+  dropDownError: string | null;
 }
 
 export interface IMenuItemInfo {
@@ -628,10 +651,32 @@ export interface IMoveTarget {
   canCopy: boolean;
 }
 
+export interface IMovePackage {
+  id: string;
+  name: string;
+  isActive: boolean;
+}
+
 export interface IMoveTargetsResult {
   targets: IMoveTarget[];
+  packages: IMovePackage[];
+  packageId: string | null;
+  packageRefusal: string | null;
   isSourceInActivePackage: boolean;
-  isTruncated: boolean;
+}
+
+export interface IModelVersionStatus {
+  upgradedFileCount: number;
+  isNewerThanArchitect: boolean;
+  architectVersion: string;
+  newerModelDetails: INewerModelDetails | null;
+}
+
+export interface INewerModelDetails {
+  className: string;
+  modelVersion: string;
+  supportedVersion: string | null;
+  filePath: string;
 }
 
 export interface IPackagesInfo {
@@ -644,10 +689,36 @@ export interface IPackage {
   name: string;
 }
 
-export type PropertyType =
-  'boolean' | 'enum' | 'string' | 'integer' | 'float' | 'looukup' | 'untyped';
+export interface IPackageReferencesInfo {
+  packageId: string;
+  candidates: IPackageReferenceCandidate[];
+}
 
-export type PropertyValue = boolean | number | string | string[] | null;
+export interface IPackageReferenceCandidate {
+  id: string;
+  name: string;
+  isReferenced: boolean;
+  createsCycle: boolean;
+}
+
+export type PropertyType =
+  | 'boolean'
+  | 'enum'
+  | 'string'
+  | 'integer'
+  | 'float'
+  | 'looukup'
+  | 'untyped'
+  | 'fieldBinding'
+  | 'color'
+  | 'collection';
+
+export type PropertyValue = boolean | number | string | string[] | ICollectionMember[] | null;
+
+export interface ICollectionMember {
+  name: string;
+  properties: IApiEditorProperty[];
+}
 
 export interface IDeploymentScriptsGeneratorModuleData {
   possibleDeploymentVersions: IDeploymentVersion[];
@@ -675,6 +746,7 @@ export interface IApiEditorProperty {
   type: PropertyType;
   value: PropertyValue;
   dropDownValues: IDropDownValue[];
+  dropDownError: string | null;
   category: string | null;
   description: string;
   readOnly: boolean;

@@ -89,8 +89,7 @@ public class WorkQueueSessionStore : SessionStore
 
     private void InitializeMethodId()
     {
-        methodId =
-            customScreen?.MethodId
+        methodId = customScreen?.MethodId
             ?? workQueueClass
                 .WorkQueueStructure.Methods.Cast<DataStructureFilterSet>()
                 .FirstOrDefault(x => x.Name == "GetById")
@@ -108,8 +107,8 @@ public class WorkQueueSessionStore : SessionStore
 
     private void InitializeDataStructureId()
     {
-        dataStructureId =
-            customScreen?.Screen.DataStructure.Id ?? workQueueClass.WorkQueueStructureId;
+        dataStructureId = customScreen?.Screen.DataStructure.Id
+            ?? workQueueClass.WorkQueueStructureId;
     }
 
     private void PrepareData()

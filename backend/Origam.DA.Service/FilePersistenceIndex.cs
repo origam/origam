@@ -1,4 +1,4 @@
-﻿#region license
+#region license
 /*
 Copyright 2005 - 2021 Advantage Solutions, s. r. o.
 
@@ -191,6 +191,23 @@ public class FilePersistenceIndex : IDisposable
         );
     }
 
+    internal string FindPackageName(Guid itemId)
+    {
+        return readWriteLock.RunReader(() =>
+        {
+            PersistedObjectInfo objInfo = itemTracker.GetById(itemId);
+            if (objInfo == null)
+            {
+                return null;
+            }
+
+            Guid packageId = objInfo.OrigamFile.ParentFolderIds.PackageId;
+            return itemTracker
+                .PackegeFiles.FirstOrDefault(file => file.ContainedObjects.ContainsKey(packageId))
+                ?.Path.Directory.Name;
+        });
+    }
+
     public OrigamFile GetByRelativePath(string instanceRelativeFilePath)
     {
         return readWriteLock.RunReader(() => itemTracker.GetByPath(instanceRelativeFilePath));
@@ -203,7 +220,7 @@ public class FilePersistenceIndex : IDisposable
     {
         readWriteLock.RunWriter(() =>
         {
-#if ORIGAM_CLIENT // temporary solution of: https://bitbucket.org/origamsource/origam-source/issues/198/architect-does-not-upgrade-meta-model-if
+#if ORIGAM_SERVER // temporary solution of: https://bitbucket.org/origamsource/origam-source/issues/198/architect-does-not-upgrade-meta-model-if
             if (itemTracker.IsEmpty)
             {
                 trackerLoaderFactory.BinLoader.LoadInto(itemTracker);

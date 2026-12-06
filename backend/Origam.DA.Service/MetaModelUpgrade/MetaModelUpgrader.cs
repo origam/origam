@@ -65,8 +65,17 @@ public class MetaModelUpgrader : IMetaModelUpgrader
         {
             if (currentClassVersion == Versions.Last)
             {
-                throw new ClassUpgradeException(
-                    $" No {nameof(ClassMetaVersionAttribute)} was found on \"{className}\" and no upgrade scripts for that class were found either. May be you meant to add the attribute?"
+                throw new NewerModelException(
+                    ResourceUtils.GetString(
+                        "UnknownClass",
+                        documentContainer.File.FullName,
+                        classNode.Name.LocalName,
+                        className
+                    ),
+                    documentContainer.File.FullName,
+                    className,
+                    persistedClassVersion,
+                    supportedVersion: null
                 );
             }
             throw new ClassUpgradeException(

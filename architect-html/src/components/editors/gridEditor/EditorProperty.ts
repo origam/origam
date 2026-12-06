@@ -32,10 +32,11 @@ export class EditorProperty implements IApiEditorProperty {
   @observable accessor type: PropertyType;
   @observable protected accessor _value: PropertyValue;
   @observable.shallow accessor dropDownValues: IDropDownValue[];
+  @observable accessor dropDownError: string | null;
   category: string | null;
   description: string;
   controlPropertyId: string | null;
-  readOnly: boolean;
+  @observable accessor readOnly: boolean;
   @observable accessor errors: string[];
 
   get value(): PropertyValue {
@@ -61,6 +62,7 @@ export class EditorProperty implements IApiEditorProperty {
     this.type = apiProperty.type;
     this._value = apiProperty.value;
     this.dropDownValues = apiProperty.dropDownValues;
+    this.dropDownError = apiProperty.dropDownError;
     this.category = apiProperty.category;
     this.description = apiProperty.description;
     this.readOnly = apiProperty.readOnly;
@@ -74,7 +76,9 @@ export class EditorProperty implements IApiEditorProperty {
     }
     this.errors = propertyUpdate.errors ?? [];
     this.type = propertyUpdate.type;
+    this.readOnly = propertyUpdate.readOnly;
     this.dropDownValues = propertyUpdate.dropDownValues;
+    this.dropDownError = propertyUpdate.dropDownError;
     this.value = propertyUpdate.value;
     if (
       this.type === 'looukup' &&

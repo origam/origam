@@ -23,11 +23,14 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using MoreLinq.Extensions;
+using OpenIddict.Validation.AspNetCore;
 using Origam.Server.Configuration;
 using Origam.Server.Middleware;
 using Origam.Server.OpenApi;
@@ -49,36 +52,24 @@ public static class IApplicationBuilderExtensions
         const string userInterfacePath = "/api-docs";
         if (!enabled)
         {
-            app.Map(
-                documentPath,
-                branch =>
-                    branch.Run(context =>
-                    {
-                        context.Response.StatusCode = StatusCodes.Status404NotFound;
-                        return System.Threading.Tasks.Task.CompletedTask;
-                    })
-            );
-            app.Map(
-                userInterfacePath,
-                branch =>
-                    branch.Run(context =>
-                    {
-                        context.Response.StatusCode = StatusCodes.Status404NotFound;
-                        return System.Threading.Tasks.Task.CompletedTask;
-                    })
-            );
+            app.Map(documentPath, branch => branch.Run(context =>
+                {
+                    context.Response.StatusCode = StatusCodes.Status404NotFound;
+                    return System.Threading.Tasks.Task.CompletedTask;
+                }));
+            app.Map(userInterfacePath, branch => branch.Run(context =>
+                {
+                    context.Response.StatusCode = StatusCodes.Status404NotFound;
+                    return System.Threading.Tasks.Task.CompletedTask;
+                }));
             return;
         }
 
-        app.Map(
-            documentPath,
-            branch =>
-                branch.Run(async context =>
-                {
-                    context.Response.ContentType = "application/vnd.oai.openapi+json;version=3.0";
-                    await context.Response.WriteAsync(provider.GetDocument());
-                })
-        );
+        app.Map(documentPath, branch => branch.Run(async context =>
+            {
+                context.Response.ContentType = "application/vnd.oai.openapi+json;version=3.0";
+                await context.Response.WriteAsync(provider.GetDocument());
+            }));
         app.UseSwaggerUI(options =>
         {
             options.RoutePrefix = userInterfacePath.TrimStart('/');
@@ -183,7 +174,7 @@ public static class IApplicationBuilderExtensions
         OpenIddictConfig openIddictConfig
     )
     {
-        if (openIddictConfig.PrivateApiAuthentication == AuthenticationMethod.Token)
+        if (openIddictConfig.PrivateApiAuthenticationMethod == AuthenticationMethod.Token)
         {
             app.UseMiddleware<UserApiTokenAuthenticationMiddleware>();
         }
@@ -191,6 +182,7 @@ public static class IApplicationBuilderExtensions
         {
             app.UseAuthentication();
         }
+        app.UseMiddleware<UserApiAdditionalAuthenticationMiddleware>(openIddictConfig);
     }
 
     public static void UseWorkQueueApi(this IApplicationBuilder app)
@@ -238,42 +230,54 @@ public static class IApplicationBuilderExtensions
     public static void UseSoapApi(
         this IApplicationBuilder app,
         bool authenticationRequired,
+        SoapApiAuthenticationMethod authenticationMethod,
         bool expectAndReturnOldDotNetAssemblyReferences
     )
     {
-        app.MapWhen(
-            IsSoapApiRoute,
-            apiBranch =>
-            {
-                apiBranch.Use(
-                    async (context, next) =>
-                    {
-                        // Authentication middleware doesn't short-circuit the request itself
-                        // we must do that here.
-                        if (authenticationRequired && !context.User.Identity.IsAuthenticated)
-                        {
-                            context.Response.StatusCode = 401;
-                            return;
-                        }
-                        await next.Invoke();
-                    }
-                );
-                if (expectAndReturnOldDotNetAssemblyReferences)
+        app.MapWhen(IsSoapApiRoute, apiBranch =>
+        {
+            apiBranch.Use(
+                async (context, next) =>
                 {
-                    apiBranch.UseMiddleware<ReturnOldDotNetAssemblyReferencesInSoapMiddleware>();
+                    if (authenticationMethod != SoapApiAuthenticationMethod.Cookie)
+                    {
+                        AuthenticateResult result = await context.AuthenticateAsync(
+                            OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme
+                        );
+                        if (result.Succeeded)
+                        {
+                            context.User = result.Principal;
+                        }
+                        else if (authenticationMethod == SoapApiAuthenticationMethod.Token)
+                        {
+                            context.User = new ClaimsPrincipal(new ClaimsIdentity());
+                        }
+                    }
+                    // Authentication middleware doesn't short-circuit the request itself
+                    // we must do that here.
+                    if (authenticationRequired && !context.User.Identity.IsAuthenticated)
+                    {
+                        context.Response.StatusCode = 401;
+                        return;
+                    }
+                    await next.Invoke();
                 }
-                apiBranch.UseSoapEndpoint<DataServiceSoap>(
-                    path: "/soap/DataService",
-                    new SoapEncoderOptions(),
-                    SoapSerializer.XmlSerializer
-                );
-                apiBranch.UseSoapEndpoint<WorkflowServiceSoap>(
-                    path: "/soap/WorkflowService",
-                    new SoapEncoderOptions(),
-                    SoapSerializer.XmlSerializer
-                );
+            );
+            if (expectAndReturnOldDotNetAssemblyReferences)
+            {
+                apiBranch.UseMiddleware<ReturnOldDotNetAssemblyReferencesInSoapMiddleware>();
             }
-        );
+            apiBranch.UseSoapEndpoint<DataServiceSoap>(
+                path: "/soap/DataService",
+                new SoapEncoderOptions(),
+                SoapSerializer.XmlSerializer
+            );
+            apiBranch.UseSoapEndpoint<WorkflowServiceSoap>(
+                path: "/soap/WorkflowService",
+                new SoapEncoderOptions(),
+                SoapSerializer.XmlSerializer
+            );
+        });
     }
 
     private static bool IsSoapApiRoute(HttpContext context)

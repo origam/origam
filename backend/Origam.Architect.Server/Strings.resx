@@ -21,12 +21,6 @@
     <data name="CategoryDocumentation" xml:space="preserve">
         <value>Documentation</value>
     </data>
-    <data name="CopyOfName" xml:space="preserve">
-        <value>Copy of {0}</value>
-    </data>
-    <data name="CopyOfNameNumbered" xml:space="preserve">
-        <value>Copy of {0} ({1})</value>
-    </data>
     <data name="Move_NoActivePackage" xml:space="preserve">
         <value>No package is active. Select a package first.</value>
     </data>
@@ -36,47 +30,14 @@
     <data name="Move_TargetNotFound" xml:space="preserve">
         <value>The drop target no longer exists in the model.</value>
     </data>
-    <data name="Move_SourceNotMovable" xml:space="preserve">
-        <value>Only model items can be moved. Folders, categories and model groups cannot.</value>
-    </data>
-    <data name="Move_SourceNotPersisted" xml:space="preserve">
-        <value>'{0}' has not been saved yet. Save it before moving or copying it.</value>
-    </data>
-    <data name="Move_SourcePackageNotFound" xml:space="preserve">
-        <value>'{0}' cannot be moved, the package it belongs to is not loaded.</value>
-    </data>
     <data name="Move_NotInActivePackage" xml:space="preserve">
-        <value>Only items from the active package can be moved. '{0}' belongs to package '{1}' and can only be copied.</value>
-    </data>
-    <data name="Move_TargetIsSource" xml:space="preserve">
-        <value>An item cannot be dropped onto itself.</value>
-    </data>
-    <data name="Move_TargetIsCurrentLocation" xml:space="preserve">
-        <value>'{0}' is already in '{1}'.</value>
-    </data>
-    <data name="Move_TargetIsDescendant" xml:space="preserve">
-        <value>'{0}' cannot be moved into '{1}', which is one of its own children.</value>
-    </data>
-    <data name="Move_TargetChainUnknown" xml:space="preserve">
-        <value>'{0}' cannot be moved to '{1}', the parent chain of the target is too deep or broken.</value>
-    </data>
-    <data name="Move_ProviderRequiresTopLevelItem" xml:space="preserve">
-        <value>Only top level items can be moved directly into '{0}'.</value>
+        <value>'{0}' belongs to package '{1}', which is not active, and the target is not a folder of package '{1}'.</value>
     </data>
     <data name="Move_NotAllowed" xml:space="preserve">
         <value>'{0}' cannot be moved to '{1}'.</value>
     </data>
-    <data name="Move_DependenciesOutsideTargetPackage" xml:space="preserve">
-        <value>'{0}' cannot be moved to package '{1}' because it depends on items in packages the target package does not reference: {2}</value>
-    </data>
-    <data name="Move_UsagesCannotReachTargetPackage" xml:space="preserve">
-        <value>'{0}' cannot be moved to package '{1}' because items that use it would not be able to reach it: {2}</value>
-    </data>
-    <data name="Move_UsagesNotChecked" xml:space="preserve">
-        <value>'{0}' cannot be moved to package '{1}' because the model reference index is not available. Reload the model and try again.</value>
-    </data>
-    <data name="Move_SourceGroupNotFound" xml:space="preserve">
-        <value>'{0}' cannot be moved, the group it belongs to could not be loaded.</value>
+    <data name="Move_PackageNotAvailable" xml:space="preserve">
+        <value>'{0}' cannot be moved into package '{1}'. Choose the active package or a package it includes.</value>
     </data>
     <data name="XsltValidationSuccess" xml:space="preserve">
         <value>XSLT is valid.</value>
@@ -92,6 +53,21 @@
     </data>
     <data name="DeploymentScript_UnsupportedDeploymentActivityType" xml:space="preserve">
         <value>Unsupported deployment activity type</value>
+    </data>
+    <data name="DeploymentScript_ExecutionFailed" xml:space="preserve">
+        <value>Deployment script {0} failed: {1}</value>
+    </data>
+    <data name="DeploymentScript_PlatformNotConfigured" xml:space="preserve">
+        <value>Deployment script {0} was not executed because platform {1} is not configured.</value>
+    </data>
+    <data name="DeploymentScript_BusinessServicesNotAvailable" xml:space="preserve">
+        <value>Business services service not available</value>
+    </data>
+    <data name="DeploymentScript_NotFound" xml:space="preserve">
+        <value>UpdateScriptActivity is not found.</value>
+    </data>
+    <data name="DeploymentScript_VersionNotFound" xml:space="preserve">
+        <value>DeploymentVersion is not found.</value>
     </data>
     <data name="Wizard_ColumnNotFound" xml:space="preserve">
         <value>Column {0} not found</value>
@@ -288,6 +264,15 @@
     <data name="ModelCheck_NoActivePackage" xml:space="preserve">
         <value>Load a package before running the model validation.</value>
     </data>
+    <data name="ModelVersion_NewerClass" xml:space="preserve">
+        <value>In the model, the class {0} has version {1}; this HTML Architect supports version {2}. File: {3}</value>
+    </data>
+    <data name="ModelVersion_NewerThanArchitect" xml:space="preserve">
+        <value>This HTML Architect is version {0}, and the model was saved by a newer version. Open the model in a newer version of the HTML Architect.</value>
+    </data>
+    <data name="ModelVersion_UnknownClass" xml:space="preserve">
+        <value>The model uses the class {0}, which this HTML Architect does not know. File: {1}</value>
+    </data>
     <data name="ScreenEditor_WidgetNotFound" xml:space="preserve">
         <value>Found {1} screen widgets named "{0}". Pass in controlName the name of a screen section, TabPage, or one of: {2}</value>
     </data>
@@ -347,5 +332,47 @@
     </data>
     <data name="Wizard_DataStructureFilterSetNotFound" xml:space="preserve">
         <value>DataStructure filter set {0} not found</value>
+    </data>
+    <data name="Package_NameEmpty" xml:space="preserve">
+        <value>Package name cannot be empty.</value>
+    </data>
+    <data name="Package_NameInvalidChars" xml:space="preserve">
+        <value>Package name contains invalid characters.</value>
+    </data>
+    <data name="Package_NameReserved" xml:space="preserve">
+        <value>Package name is reserved or not allowed.</value>
+    </data>
+    <data name="Package_NameDuplicate" xml:space="preserve">
+        <value>A package with this name already exists.</value>
+    </data>
+    <data name="Package_NotFound" xml:space="preserve">
+        <value>The package was not found.</value>
+    </data>
+    <data name="Package_ReferencedBy" xml:space="preserve">
+        <value>Package "{0}" cannot be deleted because it is referenced by: {1}.</value>
+    </data>
+    <data name="Package_ReferencesOnlyActive" xml:space="preserve">
+        <value>Only the references of the active package can be edited.</value>
+    </data>
+    <data name="Package_ReferenceSelf" xml:space="preserve">
+        <value>A package cannot reference itself.</value>
+    </data>
+    <data name="Package_ReferenceCycle" xml:space="preserve">
+        <value>Package "{0}" cannot be referenced because it already includes package "{1}".</value>
+    </data>
+    <data name="Package_ReferenceStillUsed" xml:space="preserve">
+        <value>Package "{0}" cannot be removed from the references because "{1}" uses "{2}" from it.</value>
+    </data>
+    <data name="Property_ColorNotValid" xml:space="preserve">
+        <value>"{1}" is not a valid color for {0}. Use the #RRGGBB format.</value>
+    </data>
+    <data name="Localization_NoActivePackage" xml:space="preserve">
+        <value>Select an active package before rebuilding localization files.</value>
+    </data>
+    <data name="Localization_NoLanguages" xml:space="preserve">
+        <value>Configure TranslationBuilderLanguages before rebuilding localization files.</value>
+    </data>
+    <data name="Property_NotCollection" xml:space="preserve">
+        <value>{0} is not a collection property.</value>
     </data>
 </root>

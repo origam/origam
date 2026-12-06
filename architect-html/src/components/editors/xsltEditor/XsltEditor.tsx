@@ -158,6 +158,7 @@ const XsltEditor = observer(({ editorState }: { editorState: XsltEditorState }) 
                 <CodeEditor
                   defaultLanguage="xml"
                   value={editorState.xsl}
+                  readOnly={editorState.isXslReadOnly}
                   onChange={text => handleTransformChange(text)}
                 />
               </div>
@@ -182,9 +183,7 @@ const XsltEditor = observer(({ editorState }: { editorState: XsltEditorState }) 
             node: (
               <div className={S.editorBox}>
                 {renderActionPanel()}
-                <div className={S.propertiesBox}>
-                  <ParametersEditor editorState={editorState} />
-                </div>
+                <ParametersEditor editorState={editorState} />
               </div>
             ),
           },

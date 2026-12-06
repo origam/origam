@@ -27,6 +27,7 @@ using Origam.Architect.Server.Models;
 using Origam.Architect.Server.Services.Xslt;
 using Origam.Architect.Server.Utils;
 using Origam.DA.ObjectPersistence;
+using Origam.OrigamEngine.ModelTransfer;
 using Origam.Schema;
 using Origam.Schema.EntityModel;
 using Origam.Schema.GuiModel;
@@ -40,7 +41,8 @@ public class TabService(
     SchemaService schemaService,
     IPersistenceService persistenceService,
     PropertyParser propertyParser,
-    GitNodeStatusService gitNodeStatusService
+    GitNodeStatusService gitNodeStatusService,
+    SchemaNodeRetriever schemaNodeRetriever
 )
 {
     private readonly IPersistenceProvider persistenceProvider = persistenceService.SchemaProvider;
@@ -142,10 +144,7 @@ public class TabService(
                 return unsavedParentFactory;
             }
 
-            IBrowserNode2 parentItem = persistenceProvider.RetrieveInstance<IBrowserNode2>(
-                parentGuid
-            );
-            return (ISchemaItemFactory)parentItem;
+            return (ISchemaItemFactory)schemaNodeRetriever.Retrieve<IBrowserNode2>(parentGuid);
         }
 
         ISchemaItemProvider provider = schemaService.Providers.FirstOrDefault(provider =>
@@ -203,6 +202,7 @@ public class TabService(
             persistTarget = persistTarget.ParentItem;
         }
 
+        SchemaItemRules.Check(persistTarget);
         try
         {
             persistenceProvider.BeginTransaction();
@@ -225,23 +225,23 @@ public class TabService(
 
     public TabData OpenDefaultTab(Guid schemaItemId)
     {
-        return tabSchemaItems.GetOrAdd(
-            TabId.Default(schemaItemId),
-            tabId => new TabData(RetrieveSchemaItem(tabId.SchemaItemId), tabId)
-        );
+        return tabSchemaItems.GetOrAdd(TabId.Default(schemaItemId), tabId => new TabData(
+            RetrieveSchemaItem(tabId.SchemaItemId),
+            tabId
+        ));
     }
 
     public TabData OpenDocumentationTab(Guid schemaItemId)
     {
-        return tabSchemaItems.GetOrAdd(
-            TabId.Documentation(schemaItemId),
-            tabId => new TabData(RetrieveSchemaItem(tabId.SchemaItemId), tabId)
-        );
+        return tabSchemaItems.GetOrAdd(TabId.Documentation(schemaItemId), tabId => new TabData(
+            RetrieveSchemaItem(tabId.SchemaItemId),
+            tabId
+        ));
     }
 
     private ISchemaItem RetrieveSchemaItem(Guid schemaItemId)
     {
-        ISchemaItem item = persistenceService.SchemaProvider.RetrieveInstance<ISchemaItem>(
+        ISchemaItem item = schemaNodeRetriever.Retrieve<ISchemaItem>(
             schemaItemId,
             useCache: false,
             throwNotFoundException: false
@@ -309,6 +309,11 @@ public class TabService(
 
             object newValue = propertyParser.Parse(propertyToChange, change.Value, tab.Item);
             object oldValue = propertyToChange.GetValue(tab.Item);
+            // A setter may have side effects, e.g. a formatting rule renames itself.
+            if (Equals(oldValue, newValue))
+            {
+                continue;
+            }
             PropertyUtils.SetValue(propertyToChange, tab.Item, newValue);
             // Read back, the setter may store the parsed value converted, e.g. text as a number.
             if (!Equals(oldValue, propertyToChange.GetValue(tab.Item)))

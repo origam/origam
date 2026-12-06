@@ -41,10 +41,9 @@ public class GroupFileData : ObjectFileData
     )
         : base(new ParentFolders(parentFolders), xmlFileData, origamFileFactory)
     {
-        string groupIdStr =
-            xmlFileData
-                ?.XmlDocument?.SelectSingleNode(GroupXpath, xmlFileData.NamespaceManager)
-                ?.Attributes?[$"x:{OrigamFile.IdAttribute}"]?.Value
+        string groupIdStr = xmlFileData
+            ?.XmlDocument?.SelectSingleNode(GroupXpath, xmlFileData.NamespaceManager)
+            ?.Attributes?[$"x:{OrigamFile.IdAttribute}"]?.Value
             ?? throw new Exception($"Could not read group id from: {FileInfo.FullName}");
 
         GroupId = new Guid(groupIdStr);

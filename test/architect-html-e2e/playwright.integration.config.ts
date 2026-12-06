@@ -35,7 +35,7 @@ const BACKEND_URLS_ARG = 'https://localhost:7099;http://localhost:5003';
 // custom setups override it, or override the whole command via ARCHITECT_SERVER_CMD.
 const SERVER_DIR =
   process.env.ARCHITECT_SERVER_DIR ??
-  path.join(repoRoot, 'backend/Origam.Architect.Server/bin/Debug/net8.0');
+  path.join(repoRoot, 'backend/Origam.Architect.Server/bin/Debug/net10.0');
 // Absolute path with native separators — cmd won't run a relative/forward-slash
 // exe path, and cwd is not on PATH. The server reads OrigamSettings.config from
 // next to its own exe, so cwd doesn't affect config loading.
@@ -47,7 +47,7 @@ const SERVER_CMD =
 // it must contain appsettings.json. CI builds Release (not Debug), so it sets
 // ARCHITECT_SERVER_CWD to the actual build dir. Must be an existing directory,
 // otherwise the launcher fails with "spawn cmd.exe ENOENT".
-const serverCwd = process.env.ARCHITECT_SERVER_CWD ?? serverDir;
+export const serverCwd = process.env.ARCHITECT_SERVER_CWD ?? serverDir;
 
 export default defineConfig({
   ...sharedConfig,

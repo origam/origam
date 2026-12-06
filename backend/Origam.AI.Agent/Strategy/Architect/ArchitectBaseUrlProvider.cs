@@ -34,12 +34,13 @@ public sealed class ArchitectBaseUrlProvider(IServer server)
 
     private string Resolve()
     {
-        ICollection<string> serverAddresses =
-            server.Features.Get<IServerAddressesFeature>()?.Addresses ?? [];
-        var address =
-            serverAddresses.FirstOrDefault(candidate =>
-                candidate.StartsWith(value: "https://", StringComparison.OrdinalIgnoreCase)
-            ) ?? serverAddresses.FirstOrDefault();
+        ICollection<string> serverAddresses = server
+            .Features.Get<IServerAddressesFeature>()
+            ?.Addresses
+            ?? [];
+        var address = serverAddresses.FirstOrDefault(candidate =>
+            candidate.StartsWith(value: "https://", StringComparison.OrdinalIgnoreCase)
+        ) ?? serverAddresses.FirstOrDefault();
         if (address is null)
         {
             throw new InvalidOperationException(Strings.ArchitectBaseUrlUnknown);

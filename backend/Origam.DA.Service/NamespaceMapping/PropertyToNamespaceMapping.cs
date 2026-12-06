@@ -6,11 +6,11 @@ using System.Reflection;
 using System.Text;
 using System.Xml.Linq;
 using System.Xml.Serialization;
-using MoreLinq.Extensions;
 using Origam.DA.Common;
 using Origam.DA.ObjectPersistence;
 using Origam.Extensions;
 using Origam.Schema;
+using static MoreLinq.Extensions.ForEachExtension;
 #region license
 /*
 Copyright 2005 - 2025 Advantage Solutions, s. r. o.
@@ -211,8 +211,9 @@ public class PropertyToNamespaceMapping : IPropertyToNamespaceMapping
 
     public OrigamNameSpace GetNamespaceByPropertyName(string propertyName)
     {
-        PropertyMapping propertyMapping =
-            propertyMappings.FirstOrDefault(mapping => mapping.ContainsPropertyNamed(propertyName))
+        PropertyMapping propertyMapping = propertyMappings.FirstOrDefault(mapping =>
+            mapping.ContainsPropertyNamed(propertyName)
+        )
             ?? throw new Exception(
                 string.Format(Strings.CouldNotFindXmlNamespace, propertyName, typeFullName)
             );
@@ -221,10 +222,9 @@ public class PropertyToNamespaceMapping : IPropertyToNamespaceMapping
 
     public XNamespace GetNamespaceByXmlAttributeName(string xmlAttributeName)
     {
-        PropertyMapping propertyMapping =
-            propertyMappings.FirstOrDefault(mapping =>
-                mapping.ContainsXmlAttributeNamed(xmlAttributeName)
-            )
+        PropertyMapping propertyMapping = propertyMappings.FirstOrDefault(mapping =>
+            mapping.ContainsXmlAttributeNamed(xmlAttributeName)
+        )
             ?? throw new Exception(
                 string.Format(Strings.CouldNotFindXmlNamespace, xmlAttributeName, typeFullName)
             );

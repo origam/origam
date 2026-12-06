@@ -42,7 +42,7 @@ public class ModeledOpenApiDocumentGeneratorCompositionTests
                 new Dictionary<string, string>
                 {
                     ["OpenIddictConfig:ClientApplicationTemplates:Configured"] = "true",
-                    ["OpenIddictConfig:PrivateApiAuthentication"] = "Token",
+                    ["OpenIddictConfig:PrivateApiAuthenticationMethod"] = "Token",
                     ["UserApiOptions:PublicRoutes:0"] = "reports",
                 }
             )
@@ -67,7 +67,8 @@ public class ModeledOpenApiDocumentGeneratorCompositionTests
             new ModeledOpenApiExampleFactory(
                 documentationService: null,
                 NullLogger<ModeledOpenApiExampleFactory>.Instance
-            )
+            ),
+            new OpenIddictConfig(configuration)
         );
         var generator = new ModeledOpenApiDocumentGenerator(
             new OpenIddictConfig(configuration),
