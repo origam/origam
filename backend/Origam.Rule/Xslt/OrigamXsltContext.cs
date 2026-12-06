@@ -22,7 +22,6 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Reflection;
 using System.Xml;
 using System.Xml.XPath;
@@ -33,7 +32,7 @@ namespace Origam.Rule.Xslt;
 
 public class OrigamXsltContext : XsltContext
 {
-    private Dictionary<string, object> _xslFunctionsDict;
+    private readonly Dictionary<string, object> functionContainers;
 
     public static OrigamXsltContext Create(XmlNameTable nameTable, string transactionId)
     {
@@ -47,19 +46,21 @@ public class OrigamXsltContext : XsltContext
     )
         : base((NameTable)nt)
     {
-        _xslFunctionsDict = new Dictionary<string, object>();
+        functionContainers = new Dictionary<string, object>(StringComparer.Ordinal);
         foreach (
-            var xsltFunctionsDefinition in ExsltFunctionContainerFactory
-                .Create()
-                .Concat(xsltFunctionsDefinitions)
+            var xsltFunctionsDefinition in ExsltFunctionContainerFactory.Create(
+                xsltFunctionsDefinitions
+            )
         )
         {
             AddNamespace(
                 xsltFunctionsDefinition.NameSpacePrefix,
                 xsltFunctionsDefinition.NameSpaceUri
             );
-            _xslFunctionsDict[xsltFunctionsDefinition.NameSpaceUri] =
-                xsltFunctionsDefinition.Container;
+            functionContainers.Add(
+                xsltFunctionsDefinition.NameSpaceUri,
+                xsltFunctionsDefinition.Container
+            );
         }
     }
 
@@ -81,36 +82,26 @@ public class OrigamXsltContext : XsltContext
     public override IXsltContextFunction ResolveFunction(
         string prefix,
         string name,
-        XPathResultType[] ArgTypes
+        XPathResultType[] argTypes
     )
     {
-        object functionContainer;
-        String ns = LookupNamespace(prefix);
-        if (ns != null)
+        string namespaceUri = LookupNamespace(prefix);
+        if (namespaceUri != null && functionContainers.TryGetValue(namespaceUri, out var container))
         {
-            if (_xslFunctionsDict.TryGetValue(ns, out functionContainer))
+            MethodInfo method = FindBestMethod(container.GetType().GetMethods(), name, argTypes);
+            if (method != null)
             {
-                IXsltContextFunction func = null;
-                func = GetExtensionMethod(ns, name, ArgTypes, functionContainer);
-                if (func == null)
-                {
-                    throw new XsltException(String.Format("Unknown Xslt function {0}", name));
-                }
-                if (ArgTypes.Length < func.Minargs || func.Maxargs < ArgTypes.Length)
-                {
-                    throw new XsltException(
-                        String.Format(
-                            "Function {0} has wrong number of params {1}",
-                            name,
-                            ArgTypes.Length.ToString(CultureInfo.InvariantCulture)
-                        )
-                    );
-                }
-                return func;
+                return new FuncExtension(container, method);
             }
         }
-        throw new Exception(
-            $"Could not resolve xslt function \"{name}\" with namespace prefix \"{prefix}\""
+        throw new XsltException(
+            string.Format(
+                CultureInfo.CurrentCulture,
+                Strings.XsltFunctionNoMatchingOverload,
+                prefix,
+                name,
+                argTypes.Length
+            )
         );
     }
 
@@ -120,127 +111,170 @@ public class OrigamXsltContext : XsltContext
     }
 
     #region private functions
-    private bool Equals(string a, string b, bool ignoreCase)
-    {
-        return string.Compare(
-                a,
-                b,
-                ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal
-            ) == 0;
-    }
-
-    private string GetNameFromAttribute(MethodInfo method)
-    {
-        var xsltFunctionAttribute =
-            method.GetCustomAttribute(typeof(XsltFunctionAttribute)) as XsltFunctionAttribute;
-        return xsltFunctionAttribute?.XsltName;
-    }
-
-    private MethodInfo FindBestMethod(
+    private static MethodInfo FindBestMethod(
         MethodInfo[] methods,
-        bool ignoreCase,
-        bool publicOnly,
         string name,
         XPathResultType[] argTypes
     )
     {
-        int length = methods.Length;
-        int free = 0;
-        // restrict search to methods with the same name and requested protection attribute
-        for (int i = 0; i < length; i++)
+        MethodInfo bestMethod = null;
+        int bestConversionCost = int.MaxValue;
+        int bestOmittedCount = int.MaxValue;
+        bool ambiguous = false;
+        foreach (MethodInfo method in methods)
         {
             if (
-                Equals(name, methods[i].Name, ignoreCase)
-                || Equals(name, GetNameFromAttribute(methods[i]), ignoreCase)
+                !method.IsPublic
+                || method.ContainsGenericParameters
+                || (
+                    !string.Equals(name, method.Name, StringComparison.Ordinal)
+                    && !string.Equals(
+                        name,
+                        method.GetCustomAttribute<XsltFunctionAttribute>()?.XsltName,
+                        StringComparison.Ordinal
+                    )
+                )
             )
             {
-                if (!publicOnly || methods[i].GetBaseDefinition().IsPublic)
+                continue;
+            }
+            if (IsHiddenByDerivedMethod(method, methods))
+            {
+                continue;
+            }
+            ParameterInfo[] parameters = method.GetParameters();
+            int minimumCount = GetMinimumArgumentCount(parameters);
+            if (argTypes.Length < minimumCount || argTypes.Length > parameters.Length)
+            {
+                continue;
+            }
+            int conversionCost = 0;
+            bool compatible = true;
+            for (int i = 0; i < argTypes.Length; i++)
+            {
+                int cost = GetConversionCost(argTypes[i], parameters[i].ParameterType);
+                if (cost < 0)
                 {
-                    methods[free++] = methods[i];
+                    compatible = false;
+                    break;
                 }
+                conversionCost += cost;
+            }
+            if (!compatible)
+            {
+                continue;
+            }
+            // Prefer exact XPath types, then fewer omitted optional parameters.
+            // Equal candidates are ambiguous rather than depending on reflection order.
+            int omittedCount = parameters.Length - argTypes.Length;
+            if (
+                conversionCost < bestConversionCost
+                || (conversionCost == bestConversionCost && omittedCount < bestOmittedCount)
+            )
+            {
+                bestMethod = method;
+                bestConversionCost = conversionCost;
+                bestOmittedCount = omittedCount;
+                ambiguous = false;
+            }
+            else if (conversionCost == bestConversionCost && omittedCount == bestOmittedCount)
+            {
+                ambiguous = true;
             }
         }
-        length = free;
-        if (length == 0)
+        if (ambiguous)
         {
-            // this is the only place we returning null in this function
-            return null;
-        }
-        if (argTypes == null)
-        {
-            // without arg types we can't do more detailed search
-            return methods[0];
-        }
-        // restrict search by number of parameters
-        free = 0;
-        for (int i = 0; i < length; i++)
-        {
-            if (methods[i].GetParameters().Length == argTypes.Length)
-            {
-                methods[free++] = methods[i];
-            }
-        }
-        length = free;
-        if (length <= 1)
-        {
-            // 0 -- not method found. We have to return non-null and let it fail with corect exception on call.
-            // 1 -- no reason to continue search anyway.
-            return methods[0];
-        }
-        // restrict search by parameters type
-        free = 0;
-        for (int i = 0; i < length; i++)
-        {
-            bool match = true;
-            ParameterInfo[] parameters = methods[i].GetParameters();
-            for (int par = 0; par < parameters.Length; par++)
-            {
-                XPathResultType required = argTypes[par];
-                if (required == XPathResultType.Any)
-                {
-                    continue; // Any means we don't know type and can't discriminate by it
-                }
-                XPathResultType actual = GetXPathType(parameters[par].ParameterType);
-                if (
-                    actual != required
-                    && actual != XPathResultType.Any // actual arg is object and we can pass everithing here.
+            throw new XsltException(
+                string.Format(
+                    CultureInfo.CurrentCulture,
+                    Strings.XsltFunctionAmbiguousOverload,
+                    name
                 )
+            );
+        }
+        return bestMethod;
+    }
+
+    private static bool IsHiddenByDerivedMethod(MethodInfo method, MethodInfo[] methods)
+    {
+        ParameterInfo[] parameters = method.GetParameters();
+        foreach (MethodInfo other in methods)
+        {
+            if (
+                other.Name != method.Name
+                || !other.DeclaringType.IsSubclassOf(method.DeclaringType)
+            )
+            {
+                continue;
+            }
+            ParameterInfo[] otherParameters = other.GetParameters();
+            if (otherParameters.Length != parameters.Length)
+            {
+                continue;
+            }
+            bool sameSignature = true;
+            for (int i = 0; i < parameters.Length; i++)
+            {
+                if (parameters[i].ParameterType != otherParameters[i].ParameterType)
                 {
-                    match = false;
+                    sameSignature = false;
                     break;
                 }
             }
-            if (match)
+            if (sameSignature)
             {
-                methods[free++] = methods[i];
+                return true;
             }
         }
-        length = free;
-        return methods[0];
+        return false;
     }
 
-    private const BindingFlags bindingFlags =
-        BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
-
-    private IXsltContextFunction GetExtensionMethod(
-        string ns,
-        string name,
-        XPathResultType[] argTypes,
-        object extension
-    )
+    private static int GetMinimumArgumentCount(ParameterInfo[] parameters)
     {
-        MethodInfo method = FindBestMethod(
-            extension.GetType().GetMethods(bindingFlags), /*ignoreCase:*/
-            false, /*publicOnly:*/
-            true,
-            name,
-            argTypes
-        );
-        if (method != null)
+        int count = parameters.Length;
+        while (count > 0 && parameters[count - 1].IsOptional)
         {
-            return new FuncExtension(extension, method);
+            count--;
         }
-        return null;
+        return count;
+    }
+
+    private static int GetConversionCost(XPathResultType argumentType, Type parameterType)
+    {
+        if (parameterType.IsByRef || parameterType.IsPointer)
+        {
+            return -1;
+        }
+        if (parameterType == typeof(object))
+        {
+            return argumentType == XPathResultType.Any ? 0 : 2;
+        }
+        bool isNodeSet = parameterType == typeof(XPathNodeIterator);
+        bool isNavigator =
+            parameterType == typeof(XPathNavigator) || parameterType == typeof(IXPathNavigable);
+        TypeCode typeCode = Type.GetTypeCode(parameterType);
+        bool isScalar =
+            typeCode == TypeCode.String
+            || typeCode == TypeCode.Boolean
+            || (typeCode >= TypeCode.SByte && typeCode <= TypeCode.Decimal);
+        if (!isNodeSet && !isNavigator && !isScalar)
+        {
+            return -1;
+        }
+        if (argumentType == XPathResultType.Any)
+        {
+            return 3;
+        }
+        XPathResultType parameterXPathType = GetXPathType(parameterType);
+        if (argumentType == parameterXPathType)
+        {
+            return 0;
+        }
+        if (isScalar && argumentType != XPathResultType.Error)
+        {
+            return 1;
+        }
+        return -1;
     }
 
     public static XPathResultType GetXPathType(Type type)
@@ -288,6 +322,7 @@ public class OrigamXsltContext : XsltContext
         private object extension;
         private MethodInfo method;
         private TypeCode[] typeCodes;
+        private readonly ParameterInfo[] parameters;
 
         public FuncExtension(object extension, MethodInfo method)
         {
@@ -296,27 +331,15 @@ public class OrigamXsltContext : XsltContext
             this.extension = extension;
             this.method = method;
             XPathResultType returnType = GetXPathType(method.ReturnType);
-            ParameterInfo[] parameters = method.GetParameters();
-            int minArgs = parameters.Length;
+            parameters = method.GetParameters();
+            int minArgs = GetMinimumArgumentCount(parameters);
             int maxArgs = parameters.Length;
             this.typeCodes = new TypeCode[parameters.Length];
             XPathResultType[] argTypes = new XPathResultType[parameters.Length];
-            bool optionalParams = true; // we allow only last params be optional. Set false on the first non optional.
-            for (int i = parameters.Length - 1; 0 <= i; i--)
-            { // Revers order is essential: counting optional parameters
+            for (int i = 0; i < parameters.Length; i++)
+            {
                 typeCodes[i] = Type.GetTypeCode(parameters[i].ParameterType);
                 argTypes[i] = GetXPathType(parameters[i].ParameterType);
-                if (optionalParams)
-                {
-                    if (parameters[i].IsOptional)
-                    {
-                        minArgs--;
-                    }
-                    else
-                    {
-                        optionalParams = false;
-                    }
-                }
             }
             base.Init(minArgs, maxArgs, returnType, argTypes);
         }
@@ -327,15 +350,31 @@ public class OrigamXsltContext : XsltContext
             XPathNavigator docContext
         )
         {
-            System.Diagnostics.Debug.Assert(
-                args.Length <= this.Minargs,
-                "We cheking this on resolve time"
-            );
-            for (int i = args.Length - 1; 0 <= i; i--)
+            if (args.Length < Minargs || args.Length > Maxargs)
             {
-                args[i] = ConvertToXPathType(args[i], this.ArgTypes[i], this.typeCodes[i]);
+                throw new XsltException(
+                    string.Format(
+                        CultureInfo.CurrentCulture,
+                        Strings.XsltFunctionArgumentCount,
+                        method.Name,
+                        Minargs,
+                        Maxargs,
+                        args.Length
+                    )
+                );
             }
-            return method.Invoke(extension, args);
+            var invocationArguments = new object[parameters.Length];
+            for (int i = 0; i < args.Length; i++)
+            {
+                invocationArguments[i] = ConvertToXPathType(args[i], ArgTypes[i], typeCodes[i]);
+            }
+            for (int i = args.Length; i < parameters.Length; i++)
+            {
+                invocationArguments[i] = parameters[i].HasDefaultValue
+                    ? parameters[i].DefaultValue
+                    : Type.Missing;
+            }
+            return method.Invoke(extension, invocationArguments);
         }
     }
 

@@ -42,19 +42,25 @@ public abstract class MicrosoftXsltEngine : AbstractXsltEngine
     #region Constructors
     protected MicrosoftXsltEngine()
     {
-        functionsDefinitions = XsltFunctionContainerFactory.Create();
+        functionsDefinitions = ExsltFunctionContainerFactory.Create(
+            XsltFunctionContainerFactory.Create()
+        );
     }
 
     public MicrosoftXsltEngine(IEnumerable<XsltFunctionsDefinition> functionsDefinitions)
         : base()
     {
-        this.functionsDefinitions = functionsDefinitions ?? XsltFunctionContainerFactory.Create();
+        this.functionsDefinitions = ExsltFunctionContainerFactory.Create(
+            functionsDefinitions ?? XsltFunctionContainerFactory.Create()
+        );
     }
 
     public MicrosoftXsltEngine(IPersistenceProvider persistence)
         : base(persistence)
     {
-        functionsDefinitions = XsltFunctionContainerFactory.Create();
+        functionsDefinitions = ExsltFunctionContainerFactory.Create(
+            XsltFunctionContainerFactory.Create()
+        );
     }
     #endregion
     internal override IXmlContainer Transform(
@@ -543,13 +549,6 @@ public abstract class MicrosoftXsltEngine : AbstractXsltEngine
             {
                 origamContainer.TransactionId = transactionId;
             }
-            xslArg.AddExtensionObject(
-                functionsDefinition.NameSpaceUri,
-                functionsDefinition.Container
-            );
-        }
-        foreach (var functionsDefinition in ExsltFunctionContainerFactory.Create())
-        {
             xslArg.AddExtensionObject(
                 functionsDefinition.NameSpaceUri,
                 functionsDefinition.Container

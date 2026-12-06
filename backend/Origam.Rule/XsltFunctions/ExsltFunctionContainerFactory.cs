@@ -21,13 +21,62 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 #endregion
 
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Xml;
 using Mvp.Xml.Exslt;
 
 namespace Origam.Rule.XsltFunctions;
 
 public static class ExsltFunctionContainerFactory
 {
+    /// <summary>
+    /// Combines EXSLT and model functions, rejecting duplicate prefixes and namespace URIs.
+    /// </summary>
+    public static IReadOnlyList<XsltFunctionsDefinition> Create(
+        IEnumerable<XsltFunctionsDefinition> modelFunctions
+    )
+    {
+        var definitions = Create().Concat(modelFunctions).ToList();
+        var prefixes = new HashSet<string>(StringComparer.Ordinal) { "xml", "xmlns" };
+        var namespaceUris = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "http://www.w3.org/XML/1998/namespace",
+            "http://www.w3.org/2000/xmlns/",
+            "http://www.w3.org/1999/XSL/Transform",
+        };
+        foreach (var definition in definitions)
+        {
+            XmlConvert.VerifyNCName(definition.NameSpacePrefix);
+            ArgumentException.ThrowIfNullOrEmpty(definition.NameSpaceUri, nameof(modelFunctions));
+            if (!prefixes.Add(definition.NameSpacePrefix))
+            {
+                throw new ArgumentException(
+                    string.Format(
+                        CultureInfo.CurrentCulture,
+                        Strings.XsltFunctionNamespacePrefixCollision,
+                        definition.NameSpacePrefix
+                    ),
+                    nameof(modelFunctions)
+                );
+            }
+            if (!namespaceUris.Add(definition.NameSpaceUri))
+            {
+                throw new ArgumentException(
+                    string.Format(
+                        CultureInfo.CurrentCulture,
+                        Strings.XsltFunctionNamespaceUriCollision,
+                        definition.NameSpaceUri
+                    ),
+                    nameof(modelFunctions)
+                );
+            }
+        }
+        return definitions;
+    }
+
     public static IEnumerable<XsltFunctionsDefinition> Create()
     {
         return new[]
