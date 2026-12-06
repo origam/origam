@@ -22,11 +22,15 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 #endregion
 
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.XPath;
 using System.Xml.Xsl;
@@ -34,6 +38,7 @@ using Mvp.Xml.Exslt;
 using NUnit.Framework;
 using Origam.Rule.Xslt;
 using Origam.Rule.XsltFunctions;
+using Origam.Service.Core;
 
 namespace Origam.RuleTests;
 
@@ -157,7 +162,17 @@ public class OrigamXsltContextTests
         var xpathError = Assert.Throws<ArgumentException>(() =>
             new OrigamXsltContext(new NameTable(), definitions)
         );
-        var xsltError = Assert.Throws<ArgumentException>(() => new CompiledXsltEngine(definitions));
+        var engine = new CompiledXsltEngine(definitions);
+        var xsltError = Assert.Throws<ArgumentException>(() =>
+            engine.Transform(
+                new XmlContainer("<root />"),
+                StatefulStylesheet("'unused'"),
+                null,
+                null,
+                null,
+                false
+            )
+        );
         Assert.That(xpathError.Message, Is.EqualTo(xsltError.Message));
     }
 
@@ -188,7 +203,6 @@ public class OrigamXsltContextTests
     [TestCase("Required", 0)]
     [TestCase("Required", 1)]
     [TestCase("Missing", 0)]
-    [TestCase("NodesOnly", 1)]
     public void ShouldRejectIncompatibleOverloads(string name, int argumentCount)
     {
         var argumentTypes = Enumerable.Repeat(XPathResultType.String, argumentCount).ToArray();
@@ -319,10 +333,336 @@ public class OrigamXsltContextTests
                 Assert.That(current.Minargs, Is.EqualTo(previous.Minargs), method.ToString());
                 Assert.That(current.Maxargs, Is.EqualTo(previous.Maxargs), method.ToString());
                 Assert.That(current.ReturnType, Is.EqualTo(previous.ReturnType), method.ToString());
+                Assert.That(current.ArgTypes, Is.EqualTo(previous.ArgTypes), method.ToString());
                 supportedSignatures++;
             }
             Assert.That(supportedSignatures, Is.GreaterThan(0), definition.NameSpacePrefix);
         }
+    }
+
+    [TestCase("AsBoolean", "false", true)]
+    [TestCase("AsBoolean", "0", true)]
+    [TestCase("AsBoolean", " ", true)]
+    [TestCase("AsBoolean", "", false)]
+    [TestCase("AsBoolean", double.NaN, false)]
+    [TestCase("AsBoolean", 0.0, false)]
+    [TestCase("AsBoolean", -0.0, false)]
+    [TestCase("AsBoolean", double.PositiveInfinity, true)]
+    [TestCase("AsNumber", true, 1.0)]
+    [TestCase("AsNumber", false, 0.0)]
+    [TestCase("AsNumber", "", double.NaN)]
+    [TestCase("AsNumber", "invalid", double.NaN)]
+    [TestCase("AsNumber", "+1", 1.0)]
+    [TestCase("AsNumber", "1e2", 100.0)]
+    [TestCase("AsNumber", "INF", double.NaN)]
+    [TestCase("AsNumber", "  -1.5  ", -1.5)]
+    [TestCase("AsString", true, "true")]
+    [TestCase("AsString", false, "false")]
+    [TestCase("AsString", double.NaN, "NaN")]
+    [TestCase("AsString", double.PositiveInfinity, "Infinity")]
+    [TestCase("AsString", double.NegativeInfinity, "-Infinity")]
+    [TestCase("AsString", -0.0, "0")]
+    public void ShouldConvertScalarArgumentsLikeXslt(string name, object value, object expected)
+    {
+        var context = CreateBindingContext();
+        var function = context.ResolveFunction(
+            "test",
+            name,
+            new[] { OrigamXsltContext.GetXPathType(value.GetType()) }
+        );
+
+        Assert.That(function.Invoke(context, new[] { value }, null), Is.EqualTo(expected));
+    }
+
+    [TestCase("AsBoolean", "/ROOT/Empty", true)]
+    [TestCase("AsBoolean", "/ROOT/Missing", false)]
+    [TestCase("AsBoolean", "/ROOT/Value", true)]
+    [TestCase("AsNumber", "/ROOT/Missing", double.NaN)]
+    [TestCase("AsNumber", "/ROOT/Text", double.NaN)]
+    [TestCase("AsNumber", "/ROOT/Value", 16.0)]
+    [TestCase("AsString", "/ROOT/Value", "16")]
+    public void ShouldConvertNodesWithoutAdvancingTheArgument(
+        string name,
+        string path,
+        object expected
+    )
+    {
+        var document = CreateParityDocument();
+        var nodes = document.CreateNavigator().Select(path);
+        var context = CreateBindingContext();
+        var function = context.ResolveFunction("test", name, new[] { XPathResultType.NodeSet });
+
+        Assert.That(function.Invoke(context, new object[] { nodes }, null), Is.EqualTo(expected));
+        Assert.That(nodes.CurrentPosition, Is.Zero);
+    }
+
+    [TestCase("test:AsBoolean('false')")]
+    [TestCase("test:AsBoolean('0')")]
+    [TestCase("test:AsBoolean('')")]
+    [TestCase("test:AsBoolean(0 div 0)")]
+    [TestCase("test:AsBoolean(/ROOT/Empty)")]
+    [TestCase("test:AsBoolean(/ROOT/Missing)")]
+    [TestCase("test:AsBoolean(test:EmptyFragment())")]
+    [TestCase("test:AsNumber(true())")]
+    [TestCase("test:AsNumber('')")]
+    [TestCase("test:AsNumber('invalid')")]
+    [TestCase("test:AsNumber('+1')")]
+    [TestCase("test:AsNumber('1e2')")]
+    [TestCase("test:AsNumber('INF')")]
+    [TestCase("test:AsNumber('Infinity')")]
+    [TestCase("test:AsNumber('-Infinity')")]
+    [TestCase("test:AsNumber('1e500')")]
+    [TestCase("test:AsNumber(/ROOT/Missing)")]
+    [TestCase("test:AsNumber(/ROOT/Value)")]
+    [TestCase("test:AsString(true())")]
+    [TestCase("test:AsString(1 div 0)")]
+    [TestCase("test:AsString(-1 div 0)")]
+    [TestCase("test:AsString(0 div 0)")]
+    [TestCase("test:AsString(-0)")]
+    [TestCase("test:AsString(0.0000001)")]
+    [TestCase("test:AsString(1.2345678901234567)")]
+    [TestCase("test:AsString(1000000000000000000000)")]
+    [TestCase("test:AsString(test:SmallestNumber())")]
+    [TestCase("test:AsString(test:LargestNumber())")]
+    [TestCase("test:AsString(test:RoundingSensitiveNumber())")]
+    [TestCase("test:AsInteger(3.5)")]
+    [TestCase("test:AsInteger(2.5)")]
+    [TestCase("test:AsInteger(-3.5)")]
+    [TestCase("test:DescribeNavigator(/ROOT/Value[1])")]
+    [TestCase("test:DescribeNavigator('text')")]
+    [TestCase("test:DescribeNavigator(123)")]
+    [TestCase("test:DescribeNavigator(true())")]
+    [TestCase("test:DescribeNavigator(test:EmptyFragment())")]
+    [TestCase("test:DescribeNodes('text')")]
+    [TestCase("test:DescribeNodes(123)")]
+    [TestCase("test:DescribeNodes(test:EmptyFragment())")]
+    [TestCase("math:sqrt('invalid')")]
+    [TestCase("math:sqrt(/ROOT/Missing)")]
+    [TestCase("str:padding(3.5, 'x')")]
+    [TestCase("str:encode-uri('a/b', 'false')")]
+    public void ShouldMatchXsltArgumentConversions(string xpath)
+    {
+        var document = CreateParityDocument();
+        var navigator = document.CreateNavigator();
+        var expression = navigator.Compile($"string({xpath})");
+        expression.SetContext(CreateBindingContext());
+        var definitions = new[]
+        {
+            new XsltFunctionsDefinition(new BindingFunctions(), "test", "urn:test"),
+        };
+
+        Assert.That(
+            navigator.Evaluate(expression),
+            Is.EqualTo(EvaluateInXslt(document, xpath, definitions))
+        );
+    }
+
+    [TestCase("date:Date('2026-01-02T03:04:05')")]
+    [TestCase("date:date('2026-01-02T03:04:05')")]
+    [TestCase("date:DateTime('2026-01-02T03:04:05')")]
+    [TestCase("date:date-time('2026-01-02T03:04:05')")]
+    [TestCase("date:Year('2026-01-02T03:04:05')")]
+    [TestCase("date:year('2026-01-02T03:04:05')")]
+    [TestCase("math:Sqrt(16)")]
+    [TestCase("math:sqrt(16)")]
+    [TestCase("regexp:Test('abc', 'b')")]
+    [TestCase("regexp:test('ABC', 'b', 'i')")]
+    [TestCase("count(str:Split('a b c'))")]
+    [TestCase("count(str:split('a,b,c', ','))")]
+    [TestCase("count(set:Distinct(/ROOT/Value))")]
+    [TestCase("count(set:distinct(/ROOT/Value))")]
+    [TestCase("count(random:randomSequence(3))")]
+    [TestCase("count(random:random-sequence(3, 0.5))")]
+    [TestCase("date2:day-name('2026-01-02T03:04:05', 'en-US')")]
+    [TestCase("math2:Avg(/ROOT/Value)")]
+    [TestCase("math2:avg(/ROOT/Value)")]
+    [TestCase("count(regexp2:Tokenize('abc', 'b'))")]
+    [TestCase("count(regexp2:tokenize('ABC', 'b', 'i'))")]
+    [TestCase("set2:Subset(/ROOT/Value[1], /ROOT/Value)")]
+    [TestCase("set2:subset(/ROOT/Value[1], /ROOT/Value)")]
+    [TestCase("str2:Uppercase('abc')")]
+    [TestCase("str2:uppercase('abc')")]
+    [TestCase("dyn2:Evaluate(/ROOT, 'count(Value)')")]
+    [TestCase("dyn2:evaluate(/ROOT, 'count(Value)', '')")]
+    public void ShouldPreserveEvaluationOfExsltAliasesAndOverloads(string xpath)
+    {
+        var document = CreateParityDocument();
+        var navigator = document.CreateNavigator();
+        var originalExpression = navigator.Compile($"string({xpath})");
+        originalExpression.SetContext(new ExsltContext(new NameTable()));
+        var expression = navigator.Compile($"string({xpath})");
+        expression.SetContext(
+            new OrigamXsltContext(new NameTable(), Array.Empty<XsltFunctionsDefinition>())
+        );
+
+        Assert.That(
+            navigator.Evaluate(expression),
+            Is.EqualTo(navigator.Evaluate(originalExpression))
+        );
+        Assert.That(navigator.Evaluate(expression), Is.EqualTo(EvaluateInXslt(document, xpath)));
+    }
+
+    [TestCase("str:Padding(3)", "   ")]
+    [TestCase("str:padding(3, 'x')", "xxx")]
+    public void ShouldConvertIntegerOverloadsUnsupportedByOriginalResolver(
+        string xpath,
+        string expected
+    )
+    {
+        var document = CreateParityDocument();
+        var navigator = document.CreateNavigator();
+        var originalExpression = navigator.Compile(xpath);
+        originalExpression.SetContext(new ExsltContext(new NameTable()));
+        Assert.Catch<XPathException>(() => navigator.Evaluate(originalExpression));
+        var expression = navigator.Compile(xpath);
+        expression.SetContext(
+            new OrigamXsltContext(new NameTable(), Array.Empty<XsltFunctionsDefinition>())
+        );
+
+        Assert.That(navigator.Evaluate(expression), Is.EqualTo(expected));
+        Assert.That(EvaluateInXslt(document, xpath), Is.EqualTo(expected));
+    }
+
+    [TestCase("/ROOT/Missing")]
+    [TestCase("/ROOT/Value")]
+    public void ShouldRejectEmptyOrMultipleNodesForNavigatorArguments(string path)
+    {
+        string xpath = $"test:DescribeNavigator({path})";
+        var document = CreateParityDocument();
+        var navigator = document.CreateNavigator();
+        var expression = navigator.Compile(xpath);
+        expression.SetContext(CreateBindingContext());
+        var definitions = new[]
+        {
+            new XsltFunctionsDefinition(new BindingFunctions(), "test", "urn:test"),
+        };
+
+        Assert.Catch<XPathException>(() => navigator.Evaluate(expression));
+        Assert.Catch<XsltException>(() => EvaluateInXslt(document, xpath, definitions));
+    }
+
+    [Test]
+    public void ShouldCreateFunctionContainersForEachTransformation()
+    {
+        var engine = new RecordingXsltEngine(CreateStatefulDefinitions());
+        var stylesheet = StatefulStylesheet("concat(state:Snapshot(), '|', state:Snapshot())");
+
+        Assert.That(RunTransformation(engine, stylesheet, "first"), Is.EqualTo("first:1|first:2"));
+        Assert.That(
+            RunTransformation(engine, stylesheet, "second"),
+            Is.EqualTo("second:1|second:2")
+        );
+        var calls = engine.Calls.ToArray();
+        Assert.That(calls, Has.Length.EqualTo(2));
+        foreach (
+            var definition in ExsltFunctionContainerFactory
+                .Create()
+                .Concat(CreateStatefulDefinitions())
+        )
+        {
+            Assert.That(
+                calls[0].GetExtensionObject(definition.NameSpaceUri),
+                Is.Not.SameAs(calls[1].GetExtensionObject(definition.NameSpaceUri)),
+                definition.NameSpacePrefix
+            );
+        }
+    }
+
+    [Test]
+    public async Task ShouldIsolateTransactionsInConcurrentTransformations()
+    {
+        using var barrier = new Barrier(2);
+        var engine = new RecordingXsltEngine(CreateStatefulDefinitions(barrier));
+        var stylesheet = StatefulStylesheet("state:Snapshot()");
+        var results = await Task.WhenAll(
+            Task.Run(() => RunTransformation(engine, stylesheet, "first")),
+            Task.Run(() => RunTransformation(engine, stylesheet, "second"))
+        );
+
+        Assert.That(results, Is.EqualTo(new[] { "first:1", "second:1" }));
+    }
+
+    private static IEnumerable<XsltFunctionsDefinition> CreateStatefulDefinitions(
+        Barrier barrier = null
+    )
+    {
+        yield return new XsltFunctionsDefinition(
+            new StatefulFunctions(barrier),
+            "state",
+            "urn:state"
+        );
+    }
+
+    private static string RunTransformation(
+        CompiledXsltEngine engine,
+        string stylesheet,
+        string transactionId
+    )
+    {
+        return engine
+            .Transform(new XmlContainer("<ROOT />"), stylesheet, null, transactionId, null, false)
+            .Xml.DocumentElement.InnerText;
+    }
+
+    private static string StatefulStylesheet(string expression)
+    {
+        var stylesheet = new XmlDocument();
+        stylesheet.LoadXml(
+            "<xsl:stylesheet xmlns:xsl='http://www.w3.org/1999/XSL/Transform' xmlns:state='urn:state' version='1.0'><xsl:template match='/'><result><xsl:value-of /></result></xsl:template></xsl:stylesheet>"
+        );
+        ((XmlElement)stylesheet.GetElementsByTagName("xsl:value-of")[0]).SetAttribute(
+            "select",
+            expression
+        );
+        return stylesheet.OuterXml;
+    }
+
+    public class RecordingXsltEngine : CompiledXsltEngine
+    {
+        public RecordingXsltEngine(IEnumerable<XsltFunctionsDefinition> definitions)
+            : base(definitions) { }
+
+        public ConcurrentBag<XsltArgumentList> Calls { get; } = new();
+
+        public override void Transform(
+            object engine,
+            XsltArgumentList arguments,
+            XPathDocument source,
+            IXmlContainer result
+        )
+        {
+            Calls.Add(arguments);
+            base.Transform(engine, arguments, source, result);
+        }
+    }
+
+    public class StatefulFunctions : AbstractOrigamDependentXsltFunctionContainer
+    {
+        private readonly Barrier barrier;
+        private int count;
+
+        public StatefulFunctions(Barrier barrier)
+        {
+            this.barrier = barrier;
+        }
+
+        public string Snapshot()
+        {
+            if (barrier != null)
+            {
+                Assert.That(barrier.SignalAndWait(TimeSpan.FromSeconds(10)), Is.True);
+            }
+            return $"{TransactionId}:{Interlocked.Increment(ref count)}";
+        }
+    }
+
+    private static XmlDocument CreateParityDocument()
+    {
+        var document = new XmlDocument();
+        document.LoadXml(
+            "<ROOT><Empty/><Value>16</Value><Value>25</Value><Value>16</Value><Text>abc</Text></ROOT>"
+        );
+        return document;
     }
 
     private static OrigamXsltContext CreateBindingContext()
@@ -365,6 +705,35 @@ public class OrigamXsltContextTests
 
         public string Ambiguous(int value) => "int";
 
+        public bool AsBoolean(bool value) => value;
+
+        public double AsNumber(double value) => value;
+
+        public double SmallestNumber() => double.Epsilon;
+
+        public double LargestNumber() => double.MaxValue;
+
+        public double RoundingSensitiveNumber() => -1.2850835113639885E+238;
+
+        public string AsString(string value) => value;
+
+        public int AsInteger(int value) => value;
+
+        public string DescribeNavigator(XPathNavigator value) => $"{value.NodeType}:{value.Value}";
+
+        public string DescribeNodes(XPathNodeIterator values)
+        {
+            var nodes = new List<string>();
+            while (values.MoveNext())
+            {
+                nodes.Add($"{values.Current.NodeType}:{values.Current.Value}");
+            }
+            return string.Join("|", nodes);
+        }
+
+        public XPathNavigator EmptyFragment() =>
+            new XmlDocument().CreateDocumentFragment().CreateNavigator();
+
         public string NullDefault(string value = null) => value ?? "null";
 
         public string MissingDefault([Optional] object value)
@@ -373,7 +742,11 @@ public class OrigamXsltContextTests
         }
     }
 
-    private static string EvaluateInXslt(XmlDocument document, string xpath)
+    private static string EvaluateInXslt(
+        XmlDocument document,
+        string xpath,
+        IEnumerable<XsltFunctionsDefinition> modelFunctions = null
+    )
     {
         var stylesheet = new XmlDocument();
         stylesheet.LoadXml(
@@ -382,7 +755,11 @@ public class OrigamXsltContextTests
                 + "<xsl:value-of/></xsl:template></xsl:stylesheet>"
         );
         var arguments = new XsltArgumentList();
-        foreach (var definition in ExsltFunctionContainerFactory.Create())
+        foreach (
+            var definition in ExsltFunctionContainerFactory.Create(
+                modelFunctions ?? Array.Empty<XsltFunctionsDefinition>()
+            )
+        )
         {
             stylesheet.DocumentElement.SetAttribute(
                 $"xmlns:{definition.NameSpacePrefix}",

@@ -42,25 +42,20 @@ public abstract class MicrosoftXsltEngine : AbstractXsltEngine
     #region Constructors
     protected MicrosoftXsltEngine()
     {
-        functionsDefinitions = ExsltFunctionContainerFactory.Create(
-            XsltFunctionContainerFactory.Create()
-        );
+        functionsDefinitions = XsltFunctionContainerFactory.Create();
     }
 
     public MicrosoftXsltEngine(IEnumerable<XsltFunctionsDefinition> functionsDefinitions)
         : base()
     {
-        this.functionsDefinitions = ExsltFunctionContainerFactory.Create(
-            functionsDefinitions ?? XsltFunctionContainerFactory.Create()
-        );
+        // Preserve deferred model factories: enumerating them creates containers for each transform.
+        this.functionsDefinitions = functionsDefinitions ?? XsltFunctionContainerFactory.Create();
     }
 
     public MicrosoftXsltEngine(IPersistenceProvider persistence)
         : base(persistence)
     {
-        functionsDefinitions = ExsltFunctionContainerFactory.Create(
-            XsltFunctionContainerFactory.Create()
-        );
+        functionsDefinitions = XsltFunctionContainerFactory.Create();
     }
     #endregion
     internal override IXmlContainer Transform(
@@ -540,7 +535,9 @@ public abstract class MicrosoftXsltEngine : AbstractXsltEngine
     private XsltArgumentList BuildArgumentListWithFunctions(string transactionId)
     {
         XsltArgumentList xslArg = new XsltArgumentList();
-        foreach (var functionsDefinition in functionsDefinitions)
+        foreach (
+            var functionsDefinition in ExsltFunctionContainerFactory.Create(functionsDefinitions)
+        )
         {
             if (
                 functionsDefinition.Container

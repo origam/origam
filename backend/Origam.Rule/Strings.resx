@@ -357,4 +357,7 @@
   <data name="XsltFunctionArgumentCount" xml:space="preserve">
     <value>XSLT function '{0}' expects between {1} and {2} arguments; received {3}.</value>
   </data>
+  <data name="XsltFunctionSingleNodeArgumentExpected" xml:space="preserve">
+    <value>A single node argument was expected; the node-set contains zero or multiple nodes.</value>
+  </data>
 </root>

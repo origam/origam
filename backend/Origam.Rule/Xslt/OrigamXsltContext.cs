@@ -22,6 +22,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Reflection;
 using System.Xml;
 using System.Xml.XPath;
@@ -241,7 +242,11 @@ public class OrigamXsltContext : XsltContext
 
     private static int GetConversionCost(XPathResultType argumentType, Type parameterType)
     {
-        if (parameterType.IsByRef || parameterType.IsPointer)
+        if (
+            argumentType == XPathResultType.Error
+            || parameterType.IsByRef
+            || parameterType.IsPointer
+        )
         {
             return -1;
         }
@@ -270,11 +275,8 @@ public class OrigamXsltContext : XsltContext
         {
             return 0;
         }
-        if (isScalar && argumentType != XPathResultType.Error)
-        {
-            return 1;
-        }
-        return -1;
+        // XSLT also allows scalar values to be wrapped in result tree fragments.
+        return 1;
     }
 
     public static XPathResultType GetXPathType(Type type)
@@ -432,79 +434,164 @@ public class OrigamXsltContext : XsltContext
             XPathNavigator docContext
         );
 
-        // static helper methods:
         public static XPathNodeIterator ToIterator(object argument)
         {
-            XPathNodeIterator it = argument as XPathNodeIterator;
-            if (it == null)
+            if (argument is XPathNodeIterator iterator)
             {
-                throw new XsltException("Can't convert to nodeset");
+                return iterator.Clone();
             }
-            return it;
+            return ToNavigator(argument).Select(".");
         }
 
         public static XPathNavigator ToNavigator(object argument)
         {
-            XPathNavigator nav = argument as XPathNavigator;
-            if (nav == null)
+            if (argument is XPathNavigator navigator)
             {
-                throw new XsltException("Can't convert to navigator.");
+                return navigator.Clone();
             }
-            return nav;
-        }
-
-        private static string IteratorToString(XPathNodeIterator it)
-        {
-            System.Diagnostics.Debug.Assert(it != null);
-            if (it.MoveNext())
+            if (argument is IXPathNavigable navigable)
             {
-                return it.Current.Value;
+                return navigable.CreateNavigator();
             }
-            return string.Empty;
+            if (argument is XPathNodeIterator iterator)
+            {
+                var nodes = iterator.Clone();
+                if (nodes.Count != 1 || !nodes.MoveNext())
+                {
+                    throw new XsltException(Strings.XsltFunctionSingleNodeArgumentExpected);
+                }
+                return nodes.Current.Clone();
+            }
+            // XSLT wraps scalar extension arguments in result tree fragments.
+            var fragment = new XmlDocument().CreateDocumentFragment();
+            fragment.InnerText = ToString(argument);
+            return fragment.CreateNavigator();
         }
 
         public static string ToString(object argument)
         {
-            XPathNodeIterator it = argument as XPathNodeIterator;
-            if (it != null)
+            if (argument == null)
             {
-                return IteratorToString(it);
+                return string.Empty;
             }
-            //return XmlConvert.ToXPathString(argument);
-            return XmlTools.ConvertToString(argument);
+            if (argument is string text)
+            {
+                return text;
+            }
+            if (argument is XPathNodeIterator nodes)
+            {
+                var iterator = nodes.Clone();
+                return iterator.MoveNext() ? iterator.Current.Value : string.Empty;
+            }
+            if (argument is IXPathNavigable navigable)
+            {
+                return navigable.CreateNavigator().Value;
+            }
+            if (argument is bool boolean)
+            {
+                return boolean ? "true" : "false";
+            }
+            return FormatNumber(Convert.ToDouble(argument, CultureInfo.InvariantCulture));
+        }
+
+        private static readonly Lazy<XslCompiledTransform> numberFormatter = new(
+            CreateNumberFormatter
+        );
+        private static readonly XPathDocument numberFormatterInput = new(
+            new StringReader("<root />")
+        );
+
+        private static XslCompiledTransform CreateNumberFormatter()
+        {
+            var formatter = new XslCompiledTransform();
+            using var input = new StringReader(
+                "<xsl:stylesheet xmlns:xsl='http://www.w3.org/1999/XSL/Transform' version='1.0'>"
+                    + "<xsl:param name='number'/><xsl:output method='text'/>"
+                    + "<xsl:template match='/'><xsl:value-of select='$number'/></xsl:template>"
+                    + "</xsl:stylesheet>"
+            );
+            using var reader = XmlReader.Create(input);
+            formatter.Load(reader);
+            return formatter;
+        }
+
+        private static string FormatNumber(double number)
+        {
+            if (double.IsNaN(number))
+            {
+                return "NaN";
+            }
+            if (number == 0)
+            {
+                return "0";
+            }
+            if (double.IsPositiveInfinity(number))
+            {
+                return "Infinity";
+            }
+            if (double.IsNegativeInfinity(number))
+            {
+                return "-Infinity";
+            }
+            // The XSLT engine's decimal formatting can differ from both CLR and
+            // interpreted XPath formatting. Reuse an immutable compiled formatter;
+            // its arguments and output writer belong to this invocation.
+            var arguments = new XsltArgumentList();
+            arguments.AddParam("number", "", number);
+            using var output = new StringWriter(CultureInfo.InvariantCulture);
+            numberFormatter.Value.Transform(numberFormatterInput, arguments, output);
+            return output.ToString();
         }
 
         public static bool ToBoolean(object argument)
         {
-            XPathNodeIterator it = argument as XPathNodeIterator;
-            if (it != null)
+            if (argument is bool boolean)
             {
-                return Convert.ToBoolean(IteratorToString(it), CultureInfo.InvariantCulture);
+                return boolean;
             }
-            XPathNavigator nav = argument as XPathNavigator;
-            if (nav != null)
+            if (argument is string text)
             {
-                return Convert.ToBoolean(nav.ToString(), CultureInfo.InvariantCulture);
+                return text.Length != 0;
             }
-            return Convert.ToBoolean(argument, CultureInfo.InvariantCulture);
+            if (argument is XPathNodeIterator nodes)
+            {
+                return nodes.Clone().MoveNext();
+            }
+            if (argument is IXPathNavigable)
+            {
+                return true;
+            }
+            double number = Convert.ToDouble(argument, CultureInfo.InvariantCulture);
+            return number != 0 && !double.IsNaN(number);
         }
 
         public static double ToNumber(object argument)
         {
-            XPathNodeIterator it = argument as XPathNodeIterator;
-            if (it != null)
+            if (
+                argument == null
+                || argument is string
+                || argument is XPathNodeIterator
+                || argument is IXPathNavigable
+            )
             {
-                //return XmlConvert.ToXPathDouble(IteratorToString(it));
-                return XmlConvert.ToDouble(IteratorToString(it));
+                string text = ToString(argument);
+                // Match XslCompiledTransform's numeric argument conversion. Invalid strings
+                // become NaN; signed and exponential numeric forms are accepted. Infinite
+                // strings and numeric string overflow become NaN as well.
+                if (
+                    !double.TryParse(
+                        text,
+                        NumberStyles.Float,
+                        CultureInfo.InvariantCulture,
+                        out double number
+                    ) || double.IsInfinity(number)
+                )
+                {
+                    return double.NaN;
+                }
+                return number;
             }
-            XPathNavigator nav = argument as XPathNavigator;
-            if (nav != null)
-            {
-                //return XmlConvert.ToXPathDouble(nav.ToString());
-                return XmlConvert.ToDouble(nav.ToString());
-            }
-            //return XmlConvert.ToXPathDouble(argument);
-            return XmlConvert.ToDouble(XmlTools.ConvertToString(argument));
+            return Convert.ToDouble(argument, CultureInfo.InvariantCulture);
         }
 
         private static object ToNumeric(object argument, TypeCode typeCode)
