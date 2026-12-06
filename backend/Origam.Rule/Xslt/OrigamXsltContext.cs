@@ -22,12 +22,12 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Reflection;
 using System.Security;
 using System.Xml;
 using System.Xml.XPath;
 using System.Xml.Xsl;
-using Mvp.Xml.Exslt;
 using Origam.Rule.XsltFunctions;
 
 namespace Origam.Rule.Xslt;
@@ -35,7 +35,6 @@ namespace Origam.Rule.Xslt;
 public class OrigamXsltContext : XsltContext
 {
     private Dictionary<string, object> _xslFunctionsDict;
-    private XsltContext _exslt;
 
     public static OrigamXsltContext Create(XmlNameTable nameTable, string transactionId)
     {
@@ -49,18 +48,19 @@ public class OrigamXsltContext : XsltContext
     )
         : base((NameTable)nt)
     {
-        _exslt = new ExsltContext(nt);
         _xslFunctionsDict = new Dictionary<string, object>();
-        foreach (var xsltFunctionsDefinition in xsltFunctionsDefinitions)
+        foreach (
+            var xsltFunctionsDefinition in ExsltFunctionContainerFactory
+                .Create()
+                .Concat(xsltFunctionsDefinitions)
+        )
         {
             AddNamespace(
                 xsltFunctionsDefinition.NameSpacePrefix,
                 xsltFunctionsDefinition.NameSpaceUri
             );
-            _xslFunctionsDict.Add(
-                xsltFunctionsDefinition.NameSpaceUri,
-                xsltFunctionsDefinition.Container
-            );
+            _xslFunctionsDict[xsltFunctionsDefinition.NameSpaceUri] =
+                xsltFunctionsDefinition.Container;
         }
     }
 
@@ -110,13 +110,9 @@ public class OrigamXsltContext : XsltContext
                 return func;
             }
         }
-        if (string.IsNullOrEmpty(prefix))
-        {
-            throw new Exception(
-                $"Could not resolve xslt function \"{name}\" with namespace prefix \"{prefix}\""
-            );
-        }
-        return _exslt.ResolveFunction(prefix, name, ArgTypes);
+        throw new Exception(
+            $"Could not resolve xslt function \"{name}\" with namespace prefix \"{prefix}\""
+        );
     }
 
     public override IXsltContextVariable ResolveVariable(string prefix, string name)
