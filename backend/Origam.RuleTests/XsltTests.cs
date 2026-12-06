@@ -35,6 +35,7 @@ using System.Web;
 using System.Xml;
 using System.Xml.XPath;
 using Moq;
+using Mvp.Xml.Exslt;
 using NUnit.Framework;
 using Origam.DA;
 using Origam.Rule;
@@ -249,9 +250,54 @@ public class XsltTests
     [TestCase("date:time('2026-01-02', 'extra')")]
     [TestCase("date:difference('2026-01-02')")]
     [TestCase("date:does-not-exist()")]
-    public void ShouldRejectInvalidExsltDateCalls(string xpath)
+    [TestCase("math:sqrt()")]
+    [TestCase("str:replace('a', 'b')")]
+    [TestCase("set:does-not-exist()")]
+    public void ShouldRejectInvalidExsltCalls(string xpath)
     {
         Assert.Throws<XPathException>(() => RunInXpath(xpath));
+    }
+
+    [TestCase("date:date(/ROOT/@date)", "2026-01-02")]
+    [TestCase("math:sqrt(/ROOT/Value[1])", 4.0)]
+    [TestCase("math:max(/ROOT/Value)", 25.0)]
+    [TestCase("str:replace(/ROOT/Text, 'b', 'X')", "aXc")]
+    [TestCase("str:padding(3, 'x')", "xxx")]
+    [TestCase("str:encode-uri('a/b', true())", "a%2Fb")]
+    [TestCase("str:encode-uri('a/b', false())", "a/b")]
+    [TestCase("regexp:test(/ROOT/Text, /ROOT/Pattern)", true)]
+    [TestCase("regexp:replace(/ROOT/Text, 'b', '', 'X')", "aXc")]
+    [TestCase("count(set:distinct(/ROOT/Value))", 2.0)]
+    [TestCase("count(random:random-sequence(3, 0.5))", 3.0)]
+    [TestCase("date2:day-name(/ROOT/@date, 'en-US')", "Friday")]
+    [TestCase("math2:avg(/ROOT/Value)", 19.0)]
+    [TestCase("count(regexp2:tokenize(/ROOT/Text, /ROOT/Pattern))", 2.0)]
+    [TestCase("set2:subset(/ROOT/Value[1], /ROOT/Value)", true)]
+    [TestCase("str2:uppercase(/ROOT/Text)", "ABC")]
+    [TestCase("dyn2:evaluate(/ROOT, 'count(Value)')", 3.0)]
+    public void ShouldEvaluateAllExsltNamespacesLikeXslt(string xpath, object expected)
+    {
+        var document = new XmlDocument();
+        document.LoadXml(
+            "<ROOT date='2026-01-02T03:04:05'><Text>abc</Text><Pattern>b</Pattern>"
+                + "<Value>16</Value><Value>25</Value><Value>16</Value></ROOT>"
+        );
+        var stylesheet = new XmlDocument();
+        stylesheet.LoadXml(string.Format(xsltScriptTemplate, xpath));
+        var namespaces = new ExsltContext(new NameTable());
+        foreach (var binding in namespaces.GetNamespacesInScope(XmlNamespaceScope.All))
+        {
+            if (binding.Key != "xml")
+            {
+                stylesheet.DocumentElement.SetAttribute($"xmlns:{binding.Key}", binding.Value);
+            }
+        }
+
+        Assert.That(RunInXpath(xpath, document), Is.EqualTo(expected));
+        Assert.That(
+            RunInXslt(xpath, document, stylesheet.OuterXml),
+            Is.EqualTo(XmlTools.ConvertToString(expected))
+        );
     }
 
     [TestCase("<row Date1='2000-01-01T00:00:00' />", true)]
