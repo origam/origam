@@ -44,6 +44,9 @@ export class Action implements IAction {
   showAlways: boolean = false;
 
   get isEnabled() {
+    if (this.mode === IActionMode.MultipleCheckboxes && getDataView(this)?.isSelectionValid === false) {
+      return false;
+    }
     if (this.mode === IActionMode.Always || this.showAlways) {
       return true;
     }

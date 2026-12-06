@@ -153,5 +153,6 @@
   "cancel_workflow_confirmation": "Opravdu chcete zrušit workflow?",
   "hold_ctrl_tool_tip": "Držte klávesu Ctrl a klikněte pro otevření odkazu",
   "hold_cmd_tool_tip": "Držte klávesu Cmd a klikněte pro otevření odkazu",
-  "server_error": "Objevila se chyba na serveru. V log souboru serveru jsou detaily."
+  "server_error": "Objevila se chyba na serveru. V log souboru serveru jsou detaily.",
+  "selection_recovery_discard_missing_records": "Záznamy ovlivněné neúspěšnou změnou výběru již nejsou dostupné (počet: {0}). Zahodit všechny jejich čekající místní úpravy a odebrat je z výběru? Změny již odeslané na server nebudou vráceny zpět."
 }

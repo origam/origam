@@ -26,6 +26,7 @@ import { IProperty } from "model/entities/types/IProperty";
 
 export class ScrollRowContainer implements IRowsContainer {
   $type_ScrollRowContainer: 1 = 1;
+  revision = 0;
 
   constructor(rowIdGetter: (row: any[]) => string, parent: any) {
     makeObservable(this);
@@ -74,10 +75,12 @@ export class ScrollRowContainer implements IRowsContainer {
   }
 
   clear(): void {
+    this.revision++;
     this.rowChunks.length = 0;
   }
 
   delete(row: any[]): void {
+    this.revision++;
     const rowId = this.rowIdGetter(row);
     const chunk = this.findChunkByRowId(rowId);
     if (!chunk) {
@@ -116,6 +119,7 @@ export class ScrollRowContainer implements IRowsContainer {
   }
 
   insert(index: number, row: any[], shouldLockNewRowAtTop?: boolean): Promise<any> {
+    this.revision++;
     const dataTable = getDataTable(this);
     row = fixRowIdentifier(row, dataTable.identifierDataIndex);
     const {chunk, indexInChunk} = this.findChunkByRowIndex(index);
@@ -142,6 +146,7 @@ export class ScrollRowContainer implements IRowsContainer {
   }
 
   substitute(row: any[]): void {
+    this.revision++;
     const dataTable = getDataTable(this);
     row = fixRowIdentifier(row, dataTable.identifierDataIndex);
     for (let chunk of this.rowChunks) {
@@ -184,6 +189,7 @@ export class ScrollRowContainer implements IRowsContainer {
 
   @action.bound
   prependRecords(rowsIn: any[][]) {
+    this.revision++;
     const dataTable = getDataTable(this);
     const rows: any[][] = [];
     for (let row of rowsIn) {
@@ -205,6 +211,7 @@ export class ScrollRowContainer implements IRowsContainer {
 
   @action.bound
   appendRecords(rowsIn: any[][]) {
+    this.revision++;
     const dataTable = getDataTable(this);
     const rows: any[][] = [];
     for (let row of rowsIn) {

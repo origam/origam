@@ -235,6 +235,9 @@ export class DataView implements IDataView {
   dataViewApi: DataViewAPI = null as any;
   dataViewData: DataViewData = null as any;
 
+  // Failed or cancelled checkbox updates must not execute the previous selection.
+  @observable isSelectionValid = true;
+  readonly selectionRecoveryRowIds: Set<string> = new Set();
   @observable selectAllCheckboxChecked = false;
   @observable selectedRowIds: Set<string> = new Set();
 

@@ -17,6 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { uiActionCriticalSection } from "model/actions/actionSync";
 import { action, computed, flow, observable, makeObservable } from "mobx";
 import { onFieldChangeG } from "model/actions-ui/DataView/TableView/onFieldChange";
 import { getSelectedRowIndex } from "model/selectors/DataView/getSelectedRowIndex";
@@ -55,7 +56,7 @@ import { getOpenedScreen } from "model/selectors/getOpenedScreen";
 import { getSelectionMember } from "model/selectors/DataView/getSelectionMember";
 import { getDataSourceFieldByName } from "model/selectors/DataSources/getDataSourceFieldByName";
 import { getFormScreenLifecycle } from "model/selectors/FormScreen/getFormScreenLifecycle";
-import { hasSelectedRowId, setSelectedStateRowId } from "model/actions-tree/selectionCheckboxes";
+import { hasSelectedRowId, resetInvalidSelection, setSelectedStateRowId, updateSelectionHeader } from "model/actions-tree/selectionCheckboxes";
 import { isLazyLoading } from "model/selectors/isLazyLoading";
 
 export class TablePanelView implements ITablePanelView {
@@ -316,7 +317,34 @@ export class TablePanelView implements ITablePanelView {
     }, 0)
   }
 
-  *onSelectionCellClick(event: any, row: any[], rowId: any) {
+  resetSelectionRange() {
+    this.lastSelectedRowId = undefined;
+    this.selectionTargetState = true;
+  }
+
+  *onSelectionCellClick(event: any, row: any[], rowId: any): Generator<any, any, any> {
+    const self = this;
+    return yield*uiActionCriticalSection.runGenerator(function*() {
+      const dataView = getDataView(self);
+      try {
+        if (!(yield*resetInvalidSelection(self))) return;
+        const currentRow = getDataTable(self).getRowById(rowId);
+        if (!currentRow) {
+          dataView.isSelectionValid = false;
+          return;
+        }
+        dataView.isSelectionValid = yield*self.applySelectionCellClick(event, currentRow, rowId);
+        if (dataView.isSelectionValid) dataView.selectionRecoveryRowIds.clear();
+      } catch (error) {
+        dataView.isSelectionValid = false;
+        throw error;
+      } finally {
+        updateSelectionHeader(self);
+      }
+    });
+  }
+
+  private *applySelectionCellClick(event: any, row: any[], rowId: any): Generator<any, boolean, any> {
     const dataTable = getDataTable(this);
     const rowsToSelect: {id: any, row: any[]}[] = [];
     if(this.isMultiSelectEnabled && event.shiftKey && this.lastSelectedRowId !== undefined) {
@@ -339,9 +367,9 @@ export class TablePanelView implements ITablePanelView {
       rowsToSelect.push({row, id: rowId});
     }
 
-    if(rowsToSelect.length > 0) {
-      this.lastSelectedRowId = rowsToSelect.slice(-1)[0].id;
-    }
+    if (rowsToSelect.length === 0) return false;
+
+    this.lastSelectedRowId = rowsToSelect.slice(-1)[0].id;
 
     const newSelectionState = rowsToSelect.length === 1 
       ? !this.getIsRowSelected(rowId, row) 
@@ -354,22 +382,25 @@ export class TablePanelView implements ITablePanelView {
     const selectionMember = getSelectionMember(this);
     if (!!selectionMember) {
       const dataSourceField = getDataSourceFieldByName(this, selectionMember);
-      if (dataSourceField) {
-        for (let rowToSelect of rowsToSelect) {
-          dataTable.setDirtyValue(rowToSelect.row, selectionMember, newSelectionState);
-        }
-        yield*getFormScreenLifecycle(this).onFlushData();
-        for (let rowToSelect of rowsToSelect) {
-          const updatedRow = dataTable.getRowById(rowToSelect.id)!;
-          const updatedSelectionState = dataTable.getCellValueByDataSourceField(updatedRow, dataSourceField);
-          yield*setSelectedStateRowId(this)(rowToSelect.id, updatedSelectionState);
-        }
+      if (!dataSourceField) return false;
+      for (let rowToSelect of rowsToSelect) {
+        getDataView(this).selectionRecoveryRowIds.add(rowToSelect.id);
+        dataTable.setDirtyValue(rowToSelect.row, selectionMember, newSelectionState);
+      }
+      yield*getFormScreenLifecycle(this).onFlushData();
+      for (let rowToSelect of rowsToSelect) {
+        const updatedRow = dataTable.getRowById(rowToSelect.id);
+        if (getDataTable(this) !== dataTable || !updatedRow
+          || dataTable.getDirtyValues(updatedRow).has(selectionMember)) return false;
+        const updatedSelectionState = dataTable.getCellValueByDataSourceField(updatedRow, dataSourceField);
+        yield*setSelectedStateRowId(this)(rowToSelect.id, updatedSelectionState);
       }
     } else {
       for (let rowToSelect of rowsToSelect) {
         yield*setSelectedStateRowId(this)(rowToSelect.id, newSelectionState);
       }
     }
+    return true;
   }
 
 
