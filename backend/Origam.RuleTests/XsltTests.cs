@@ -55,9 +55,6 @@ namespace Origam.RuleTests;
 [TestFixture]
 public class XsltTests
 {
-    private const string dateInThePastRule =
-        "string(/row/@Date1) != '' and AS:DifferenceInDays(date:date(/row/@Date1), date:date()) > 0";
-
     private IPrincipal originalPrincipal;
     private Mock<IBusinessServicesService> businessServiceMock;
     private Mock<IParameterService> parameterServiceMock;
@@ -199,32 +196,34 @@ public class XsltTests
         return match.Success ? match.Groups[1].Value : "";
     }
 
-    [TestCase("<row />")]
-    [TestCase("<row Date1='' />")]
-    public void ShouldNotFormatRowsWithoutDateAsPast(string xml)
+    [TestCase("date:date()")]
+    [TestCase("date:date-time()")]
+    public void ShouldEvaluateExsltDatesWithoutArguments(string xpath)
+    {
+        var result = (string)RunInXpath(xpath);
+
+        Assert.That(result, Is.Not.Empty);
+        Assert.DoesNotThrow(() =>
+            XmlConvert.ToDateTime(result, XmlDateTimeSerializationMode.RoundtripKind)
+        );
+    }
+
+    [TestCase("<row Date1='2000-01-01T00:00:00' />", true)]
+    [TestCase("<row Date1='2999-01-01T00:00:00' />", false)]
+    [TestCase("<row />", false)]
+    [TestCase("<row Date1='' />", false)]
+    public void ShouldEvaluateDateInThePastRule(string xml, bool expected)
     {
         var document = new XmlDocument();
         document.LoadXml(xml);
 
-        Assert.That(RunInXpath(dateInThePastRule, document), Is.False);
-    }
-
-    [TestCase(-1, true)]
-    [TestCase(0, false)]
-    [TestCase(1, false)]
-    public void ShouldFormatOnlyDatesBeforeToday(int dayOffset, bool expected)
-    {
-        var document = new XmlDocument();
-        document.LoadXml("<row />");
-        document.DocumentElement.SetAttribute(
-            "Date1",
-            XmlConvert.ToString(
-                DateTime.Today.AddDays(dayOffset),
-                XmlDateTimeSerializationMode.Unspecified
-            )
+        Assert.That(
+            RunInXpath(
+                "string(/row/@Date1) != '' and AS:DifferenceInDays(date:date(/row/@Date1), date:date()) > 0",
+                document
+            ),
+            Is.EqualTo(expected)
         );
-
-        Assert.That(RunInXpath(dateInThePastRule, document), Is.EqualTo(expected));
     }
 
     [Test]

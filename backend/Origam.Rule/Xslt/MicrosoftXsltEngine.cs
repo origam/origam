@@ -28,6 +28,7 @@ using System.Text;
 using System.Xml;
 using System.Xml.XPath;
 using System.Xml.Xsl;
+using Mvp.Xml.Exslt;
 using Origam.DA.ObjectPersistence;
 using Origam.Rule.XsltFunctions;
 using Origam.Schema.EntityModel;
@@ -48,7 +49,6 @@ public abstract class MicrosoftXsltEngine : AbstractXsltEngine
     public MicrosoftXsltEngine(IEnumerable<XsltFunctionsDefinition> functionsDefinitions)
         : base()
     {
-        // Preserve deferred model factories: enumerating them creates containers for each transform.
         this.functionsDefinitions = functionsDefinitions ?? XsltFunctionContainerFactory.Create();
     }
 
@@ -535,9 +535,7 @@ public abstract class MicrosoftXsltEngine : AbstractXsltEngine
     private XsltArgumentList BuildArgumentListWithFunctions(string transactionId)
     {
         XsltArgumentList xslArg = new XsltArgumentList();
-        foreach (
-            var functionsDefinition in ExsltFunctionContainerFactory.Create(functionsDefinitions)
-        )
+        foreach (var functionsDefinition in functionsDefinitions)
         {
             if (
                 functionsDefinition.Container
@@ -551,6 +549,24 @@ public abstract class MicrosoftXsltEngine : AbstractXsltEngine
                 functionsDefinition.Container
             );
         }
+        xslArg.AddExtensionObject(ExsltNamespaces.DatesAndTimes, new ExsltDatesAndTimes());
+        xslArg.AddExtensionObject(ExsltNamespaces.Strings, new ExsltStrings());
+        xslArg.AddExtensionObject(
+            ExsltNamespaces.RegularExpressions,
+            new ExsltRegularExpressions()
+        );
+        xslArg.AddExtensionObject(ExsltNamespaces.Math, new ExsltMath());
+        xslArg.AddExtensionObject(ExsltNamespaces.Random, new ExsltRandom());
+        xslArg.AddExtensionObject(ExsltNamespaces.Sets, new ExsltSets());
+        xslArg.AddExtensionObject(ExsltNamespaces.GdnDatesAndTimes, new GdnDatesAndTimes());
+        xslArg.AddExtensionObject(ExsltNamespaces.GdnMath, new GdnMath());
+        xslArg.AddExtensionObject(
+            ExsltNamespaces.GdnRegularExpressions,
+            new GdnRegularExpressions()
+        );
+        xslArg.AddExtensionObject(ExsltNamespaces.GdnSets, new GdnSets());
+        xslArg.AddExtensionObject(ExsltNamespaces.GdnStrings, new GdnStrings());
+        xslArg.AddExtensionObject(ExsltNamespaces.GdnDynamic, new GdnDynamic());
         return xslArg;
     }
 

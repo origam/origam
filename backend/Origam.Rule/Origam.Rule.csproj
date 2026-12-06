@@ -37,10 +37,6 @@
     <EmbeddedResource Update="Strings.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Strings.Designer.cs</LastGenOutput>
-      <StronglyTypedLanguage>C#</StronglyTypedLanguage>
-      <StronglyTypedClassName>Strings</StronglyTypedClassName>
-      <StronglyTypedNamespace>Origam.Rule</StronglyTypedNamespace>
-      <StronglyTypedFileName>$(IntermediateOutputPath)Strings.Designer.cs</StronglyTypedFileName>
     </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>

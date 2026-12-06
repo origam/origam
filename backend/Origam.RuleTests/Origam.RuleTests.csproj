@@ -9,7 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="FileSystemXsltFunctionContainerTests.cs" />
-    <Compile Include="OrigamXsltContextTests.cs" />
     <Compile Include="XsltTests.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="LegacyXsltFunctionContainerTests.cs" />

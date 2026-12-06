@@ -342,28 +342,4 @@
   <data name="ErrorAbsAmountInvalid" xml:space="preserve">
     <value>Abs: Amount is not in a valid format</value>
   </data>
-  <data name="XsltFunctionNamespacePrefixCollision" xml:space="preserve">
-    <value>XSLT function namespace prefix '{0}' is already registered.</value>
-  </data>
-  <data name="XsltFunctionNamespaceUriCollision" xml:space="preserve">
-    <value>XSLT function namespace URI '{0}' is already registered.</value>
-  </data>
-  <data name="XsltFunctionNoMatchingOverload" xml:space="preserve">
-    <value>No compatible overload of XSLT function '{0}:{1}' accepts {2} argument(s).</value>
-  </data>
-  <data name="XsltFunctionAmbiguousOverload" xml:space="preserve">
-    <value>More than one compatible overload of XSLT function '{0}' accepts the supplied argument types.</value>
-  </data>
-  <data name="XsltFunctionArgumentCount" xml:space="preserve">
-    <value>XSLT function '{0}' expects between {1} and {2} arguments; received {3}.</value>
-  </data>
-  <data name="XsltFunctionSingleNodeArgumentExpected" xml:space="preserve">
-    <value>A single node argument was expected; the node-set contains zero or multiple nodes.</value>
-  </data>
-  <data name="XsltModelNodeSetArgumentExpected" xml:space="preserve">
-    <value>Can't convert to nodeset</value>
-  </data>
-  <data name="XsltModelNavigatorArgumentExpected" xml:space="preserve">
-    <value>Can't convert to navigator.</value>
-  </data>
 </root>
