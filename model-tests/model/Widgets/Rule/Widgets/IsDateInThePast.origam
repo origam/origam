@@ -11,5 +11,5 @@
     x:id="ead1413b-31d6-4169-a520-a8326faf8315"
     xpr:isPathRelative="false"
     asi:name="IsDateInThePast"
-    xpr:xPath="AS:DifferenceInDays(date:date(/row/@Date1), date:date()) &gt; 0" />
+    xpr:xPath="string(/row/@Date1) != '' and AS:DifferenceInDays(date:date(/row/@Date1), date:date()) &gt; 0" />
 </x:file>

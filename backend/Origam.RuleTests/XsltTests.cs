@@ -55,6 +55,9 @@ namespace Origam.RuleTests;
 [TestFixture]
 public class XsltTests
 {
+    private const string dateInThePastRule =
+        "string(/row/@Date1) != '' and AS:DifferenceInDays(date:date(/row/@Date1), date:date()) > 0";
+
     private IPrincipal originalPrincipal;
     private Mock<IBusinessServicesService> businessServiceMock;
     private Mock<IParameterService> parameterServiceMock;
@@ -194,6 +197,34 @@ public class XsltTests
         var regex = new Regex("d1=\"(.*)\"");
         var match = regex.Match(resultContainer.Xml.OuterXml);
         return match.Success ? match.Groups[1].Value : "";
+    }
+
+    [TestCase("<row />")]
+    [TestCase("<row Date1='' />")]
+    public void ShouldNotFormatRowsWithoutDateAsPast(string xml)
+    {
+        var document = new XmlDocument();
+        document.LoadXml(xml);
+
+        Assert.That(RunInXpath(dateInThePastRule, document), Is.False);
+    }
+
+    [TestCase(-1, true)]
+    [TestCase(0, false)]
+    [TestCase(1, false)]
+    public void ShouldFormatOnlyDatesBeforeToday(int dayOffset, bool expected)
+    {
+        var document = new XmlDocument();
+        document.LoadXml("<row />");
+        document.DocumentElement.SetAttribute(
+            "Date1",
+            XmlConvert.ToString(
+                DateTime.Today.AddDays(dayOffset),
+                XmlDateTimeSerializationMode.Unspecified
+            )
+        );
+
+        Assert.That(RunInXpath(dateInThePastRule, document), Is.EqualTo(expected));
     }
 
     [Test]
