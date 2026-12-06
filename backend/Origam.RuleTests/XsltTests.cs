@@ -208,6 +208,52 @@ public class XsltTests
         );
     }
 
+    [TestCase("date:date('2026-01-02T03:04:05')", "2026-01-02")]
+    [TestCase("date:date(/ROOT/@date)", "2026-01-02")]
+    [TestCase("date:date(/ROOT/Date)", "2026-01-02")]
+    [TestCase("date:date('')", "")]
+    [TestCase("date:date(/ROOT/Missing)", "")]
+    [TestCase("date:date(/ROOT/@empty)", "")]
+    [TestCase("date:date(/ROOT/Empty)", "")]
+    [TestCase("date:date-time(/ROOT/Date)", "2026-01-02T03:04:05")]
+    [TestCase("date:time(/ROOT/@date)", "03:04:05")]
+    [TestCase("date:year(/ROOT/Date)", 2026.0)]
+    [TestCase("date:month-in-year(/ROOT/Date)", 1.0)]
+    [TestCase("date:day-in-month(/ROOT/Date)", 2.0)]
+    [TestCase("date:hour-in-day(/ROOT/Date)", 3.0)]
+    [TestCase("date:minute-in-hour(/ROOT/Date)", 4.0)]
+    [TestCase("date:second-in-minute(/ROOT/Date)", 5.0)]
+    [TestCase("date:leap-year('2024-02-29T00:00:00')", true)]
+    [TestCase("date:leap-year(/ROOT/@date)", false)]
+    [TestCase("date:day-name(/ROOT/Date)", "Friday")]
+    [TestCase("date:month-name(/ROOT/Date)", "January")]
+    [TestCase("date:difference(/ROOT/@date, /ROOT/Later)", "P1D")]
+    [TestCase("date:add(/ROOT/@date, 'P1D')", "2026-01-03T03:04:05")]
+    [TestCase("date:sum(/ROOT/Duration)", "P3D")]
+    [TestCase("date:duration(86400)", "P1D")]
+    public void ShouldEvaluateExsltDateArgumentsLikeXslt(string xpath, object expected)
+    {
+        var document = new XmlDocument();
+        document.LoadXml(
+            "<ROOT date='2026-01-02T03:04:05' empty=''>"
+                + "<Date>2026-01-02T03:04:05</Date><Empty />"
+                + "<Later>2026-01-03T03:04:05</Later>"
+                + "<Duration>P1D</Duration><Duration>P2D</Duration></ROOT>"
+        );
+
+        Assert.That(RunInXpath(xpath, document), Is.EqualTo(expected));
+        Assert.That(RunInXslt(xpath, document), Is.EqualTo(XmlTools.ConvertToString(expected)));
+    }
+
+    [TestCase("date:date('2026-01-02', 'extra')")]
+    [TestCase("date:time('2026-01-02', 'extra')")]
+    [TestCase("date:difference('2026-01-02')")]
+    [TestCase("date:does-not-exist()")]
+    public void ShouldRejectInvalidExsltDateCalls(string xpath)
+    {
+        Assert.Throws<XPathException>(() => RunInXpath(xpath));
+    }
+
     [TestCase("<row Date1='2000-01-01T00:00:00' />", true)]
     [TestCase("<row Date1='2999-01-01T00:00:00' />", false)]
     [TestCase("<row />", false)]
