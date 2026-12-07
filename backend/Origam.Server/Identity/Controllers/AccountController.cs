@@ -53,6 +53,7 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
     private readonly IStringLocalizer<SharedResources> localizer;
     private readonly ILogger<UserManager<IOrigamUser>> logger;
     private readonly IdentityGuiConfig configOptions;
+    private readonly OpenIddictConfig openIddictConfig;
     private readonly RequestLocalizationOptions requestLocalizationOptions;
 
     public AccountController(
@@ -64,7 +65,8 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
         IStringLocalizer<SharedResources> localizer,
         IOptions<RequestLocalizationOptions> requestLocalizationOptions,
         IOptions<IdentityGuiConfig> configOptions,
-        ILogger<UserManager<IOrigamUser>> logger
+        ILogger<UserManager<IOrigamUser>> logger,
+        OpenIddictConfig openIddictConfig
     )
     {
         this.userManager = userManager;
@@ -74,6 +76,7 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
         this.localizer = localizer;
         this.logger = logger;
         this.configOptions = configOptions.Value;
+        this.openIddictConfig = openIddictConfig;
         this.userConfig = userConfig.Value;
         this.requestLocalizationOptions = requestLocalizationOptions.Value;
     }
@@ -323,6 +326,23 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
             Email = mail,
             ReturnUrl = string.IsNullOrEmpty(returnUrl) ? null : Uri.UnescapeDataString(returnUrl),
         };
+        if (!string.IsNullOrEmpty(model.ReturnUrl))
+        {
+            var templates = openIddictConfig.ClientApplicationTemplates;
+            bool isAllowed =
+                (templates.WebClient?.PostLogoutRedirectUris ?? []).Contains(
+                    model.ReturnUrl,
+                    StringComparer.Ordinal
+                )
+                || (templates.MobileClient?.PostLogoutRedirectUris ?? []).Contains(
+                    model.ReturnUrl,
+                    StringComparer.Ordinal
+                );
+            if (!isAllowed)
+            {
+                return BadRequest();
+            }
+        }
         return View(model);
     }
 
