@@ -35,6 +35,7 @@ using System.Web;
 using System.Xml;
 using System.Xml.XPath;
 using Moq;
+using Mvp.Xml.Exslt;
 using NUnit.Framework;
 using Origam.DA;
 using Origam.Rule;
@@ -194,6 +195,127 @@ public class XsltTests
         var regex = new Regex("d1=\"(.*)\"");
         var match = regex.Match(resultContainer.Xml.OuterXml);
         return match.Success ? match.Groups[1].Value : "";
+    }
+
+    [TestCase("date:date()")]
+    [TestCase("date:date-time()")]
+    public void ShouldEvaluateExsltDatesWithoutArguments(string xpath)
+    {
+        var result = (string)RunInXpath(xpath);
+
+        Assert.That(result, Is.Not.Empty);
+        Assert.DoesNotThrow(() =>
+            XmlConvert.ToDateTime(result, XmlDateTimeSerializationMode.RoundtripKind)
+        );
+    }
+
+    [TestCase("date:date('2026-01-02T03:04:05')", "2026-01-02")]
+    [TestCase("date:date(/ROOT/@date)", "2026-01-02")]
+    [TestCase("date:date(/ROOT/Date)", "2026-01-02")]
+    [TestCase("date:date('')", "")]
+    [TestCase("date:date(/ROOT/Missing)", "")]
+    [TestCase("date:date(/ROOT/@empty)", "")]
+    [TestCase("date:date(/ROOT/Empty)", "")]
+    [TestCase("date:date-time(/ROOT/Date)", "2026-01-02T03:04:05")]
+    [TestCase("date:time(/ROOT/@date)", "03:04:05")]
+    [TestCase("date:year(/ROOT/Date)", 2026.0)]
+    [TestCase("date:month-in-year(/ROOT/Date)", 1.0)]
+    [TestCase("date:day-in-month(/ROOT/Date)", 2.0)]
+    [TestCase("date:hour-in-day(/ROOT/Date)", 3.0)]
+    [TestCase("date:minute-in-hour(/ROOT/Date)", 4.0)]
+    [TestCase("date:second-in-minute(/ROOT/Date)", 5.0)]
+    [TestCase("date:leap-year('2024-02-29T00:00:00')", true)]
+    [TestCase("date:leap-year(/ROOT/@date)", false)]
+    [TestCase("date:day-name(/ROOT/Date)", "Friday")]
+    [TestCase("date:month-name(/ROOT/Date)", "January")]
+    [TestCase("date:difference(/ROOT/@date, /ROOT/Later)", "P1D")]
+    [TestCase("date:add(/ROOT/@date, 'P1D')", "2026-01-03T03:04:05")]
+    [TestCase("date:sum(/ROOT/Duration)", "P3D")]
+    [TestCase("date:duration(86400)", "P1D")]
+    public void ShouldEvaluateExsltDateArgumentsLikeXslt(string xpath, object expected)
+    {
+        var document = new XmlDocument();
+        document.LoadXml(
+            "<ROOT date='2026-01-02T03:04:05' empty=''>"
+                + "<Date>2026-01-02T03:04:05</Date><Empty />"
+                + "<Later>2026-01-03T03:04:05</Later>"
+                + "<Duration>P1D</Duration><Duration>P2D</Duration></ROOT>"
+        );
+
+        Assert.That(RunInXpath(xpath, document), Is.EqualTo(expected));
+        Assert.That(RunInXslt(xpath, document), Is.EqualTo(XmlTools.ConvertToString(expected)));
+    }
+
+    [TestCase("date:date('2026-01-02', 'extra')")]
+    [TestCase("date:time('2026-01-02', 'extra')")]
+    [TestCase("date:difference('2026-01-02')")]
+    [TestCase("date:does-not-exist()")]
+    [TestCase("math:sqrt()")]
+    [TestCase("str:replace('a', 'b')")]
+    [TestCase("set:does-not-exist()")]
+    public void ShouldRejectInvalidExsltCalls(string xpath)
+    {
+        Assert.Throws<XPathException>(() => RunInXpath(xpath));
+    }
+
+    [TestCase("date:date(/ROOT/@date)", "2026-01-02")]
+    [TestCase("math:sqrt(/ROOT/Value[1])", 4.0)]
+    [TestCase("math:max(/ROOT/Value)", 25.0)]
+    [TestCase("str:replace(/ROOT/Text, 'b', 'X')", "aXc")]
+    [TestCase("str:padding(3, 'x')", "xxx")]
+    [TestCase("str:encode-uri('a/b', true())", "a%2Fb")]
+    [TestCase("str:encode-uri('a/b', false())", "a/b")]
+    [TestCase("regexp:test(/ROOT/Text, /ROOT/Pattern)", true)]
+    [TestCase("regexp:replace(/ROOT/Text, 'b', '', 'X')", "aXc")]
+    [TestCase("count(set:distinct(/ROOT/Value))", 2.0)]
+    [TestCase("count(random:random-sequence(3, 0.5))", 3.0)]
+    [TestCase("date2:day-name(/ROOT/@date, 'en-US')", "Friday")]
+    [TestCase("math2:avg(/ROOT/Value)", 19.0)]
+    [TestCase("count(regexp2:tokenize(/ROOT/Text, /ROOT/Pattern))", 2.0)]
+    [TestCase("set2:subset(/ROOT/Value[1], /ROOT/Value)", true)]
+    [TestCase("str2:uppercase(/ROOT/Text)", "ABC")]
+    [TestCase("dyn2:evaluate(/ROOT, 'count(Value)')", 3.0)]
+    public void ShouldEvaluateAllExsltNamespacesLikeXslt(string xpath, object expected)
+    {
+        var document = new XmlDocument();
+        document.LoadXml(
+            "<ROOT date='2026-01-02T03:04:05'><Text>abc</Text><Pattern>b</Pattern>"
+                + "<Value>16</Value><Value>25</Value><Value>16</Value></ROOT>"
+        );
+        var stylesheet = new XmlDocument();
+        stylesheet.LoadXml(string.Format(xsltScriptTemplate, xpath));
+        var namespaces = new ExsltContext(new NameTable());
+        foreach (var binding in namespaces.GetNamespacesInScope(XmlNamespaceScope.All))
+        {
+            if (binding.Key != "xml")
+            {
+                stylesheet.DocumentElement.SetAttribute($"xmlns:{binding.Key}", binding.Value);
+            }
+        }
+
+        Assert.That(RunInXpath(xpath, document), Is.EqualTo(expected));
+        Assert.That(
+            RunInXslt(xpath, document, stylesheet.OuterXml),
+            Is.EqualTo(XmlTools.ConvertToString(expected))
+        );
+    }
+
+    [TestCase("<row Date1='2000-01-01T00:00:00' />", true)]
+    [TestCase("<row Date1='2999-01-01T00:00:00' />", false)]
+    [TestCase("<row />", false)]
+    [TestCase("<row Date1='' />", false)]
+    public void ShouldEvaluateDateInThePastRule(string xml, bool expected)
+    {
+        var document = new XmlDocument();
+        document.LoadXml(xml);
+
+        Assert.That(
+            RunInXpath(
+                "string(/row/@Date1) != '' and AS:DifferenceInDays(date:date(/row/@Date1), date:date()) > 0",
+                document
+            ),
+            Is.EqualTo(expected)
+        );
     }
 
     [Test]
