@@ -330,11 +330,11 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
         {
             var templates = openIddictConfig.ClientApplicationTemplates;
             bool isAllowed =
-                (templates.WebClient?.PostLogoutRedirectUris ?? []).Contains(
+                (templates.WebClient?.RedirectUris ?? []).Contains(
                     model.ReturnUrl,
                     StringComparer.Ordinal
                 )
-                || (templates.MobileClient?.PostLogoutRedirectUris ?? []).Contains(
+                || (templates.MobileClient?.RedirectUris ?? []).Contains(
                     model.ReturnUrl,
                     StringComparer.Ordinal
                 );
