@@ -38,7 +38,7 @@ public class ResetPasswordReturnUrlTests
     [TestCase("https://web.example/login")]
     [TestCase("https://mobile.example/login")]
     [TestCase("https%3A%2F%2Fweb.example%2Flogin")]
-    public void ConfiguredPostLogoutReturnUrlStartsReset(string returnUrl)
+    public void ConfiguredRedirectReturnUrlStartsReset(string returnUrl)
     {
         var controller = CreateController();
 
@@ -63,6 +63,7 @@ public class ResetPasswordReturnUrlTests
     [TestCase("https%3A%2F%2Fevil.example%2Flogin")]
     [TestCase("https%253A%252F%252Fweb.example%252Flogin")]
     [TestCase("https://web.example/callback")]
+    [TestCase("https://mobile.example/callback")]
     [TestCase(" ")]
     public void UnconfiguredReturnUrlRefusesReset(string returnUrl)
     {
@@ -102,14 +103,14 @@ public class ResetPasswordReturnUrlTests
         {
             settings[
                 "OpenIddictConfig:ClientApplicationTemplates:WebClient:PostLogoutRedirectUris:0"
-            ] = "https://web.example/login";
+            ] = "https://web.example/callback";
             settings["OpenIddictConfig:ClientApplicationTemplates:WebClient:RedirectUris:0"] =
-                "https://web.example/callback";
+                "https://web.example/login";
             settings[
                 "OpenIddictConfig:ClientApplicationTemplates:MobileClient:PostLogoutRedirectUris:0"
-            ] = "https://mobile.example/login";
+            ] = "https://mobile.example/callback";
             settings["OpenIddictConfig:ClientApplicationTemplates:MobileClient:RedirectUris:0"] =
-                "https://mobile.example/callback";
+                "https://mobile.example/login";
         }
         var config = new OpenIddictConfig(
             new ConfigurationBuilder().AddInMemoryCollection(settings).Build()
