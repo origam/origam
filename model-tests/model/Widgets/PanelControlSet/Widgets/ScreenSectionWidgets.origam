@@ -1,0 +1,1893 @@
+<?xml version="1.0" encoding="utf-8"?>
+<x:file
+  xmlns:x="http://schemas.origam.com/model-persistence/1.0.0"
+  xmlns:acs1="http://schemas.origam.com/Origam.Schema.GuiModel.AbstractControlSet/6.0.0"
+  xmlns:apvi="http://schemas.origam.com/Origam.Schema.GuiModel.AbstractPropertyValueItem/6.0.0"
+  xmlns:asi="http://schemas.origam.com/Origam.Schema.AbstractSchemaItem/6.0.0"
+  xmlns:csi="http://schemas.origam.com/Origam.Schema.GuiModel.ControlSetItem/6.0.0"
+  xmlns:pbi="http://schemas.origam.com/Origam.Schema.GuiModel.PropertyBindingInfo/6.0.0"
+  xmlns:pcs="http://schemas.origam.com/Origam.Schema.GuiModel.PanelControlSet/6.0.0"
+  xmlns:pvi1="http://schemas.origam.com/Origam.Schema.GuiModel.PropertyValueItem/6.0.0">
+  <pcs:PanelControlSet
+    asi:abstract="false"
+    pcs:entity="Widgets/DataEntity/Widgets/ScreenSectionWidgets.origam#ScreenSectionWidgets/369a0395-5394-42f4-9b92-14cdf34d5837"
+    x:id="7296e4e9-ac1f-44c2-8633-a8a59a88d080"
+    asi:name="ScreenSectionWidgets">
+    <csi:ControlSetItem
+      asi:abstract="false"
+      x:id="1d78d76d-3f3f-4686-9e76-5d7f305cd704"
+      csi:isAlternative="false"
+      csi:level="100"
+      asi:name="ScreenSectionWidgets"
+      csi:requestSaveAfterChange="false"
+      csi:widget="Root/Control/_Basic Controls/AsPanel.origam#AsPanel/47a20d1a-ae4b-482c-949f-a81bee8ea28d">
+      <csi:ControlSetItem
+        asi:abstract="false"
+        x:id="0daa6e15-4fd4-4125-807f-6ed6f086ed63"
+        csi:isAlternative="false"
+        csi:level="100"
+        asi:name="Polymorph"
+        csi:requestSaveAfterChange="false"
+        csi:widget="Root/Control/_Basic Controls/MultiColumnAdapterFieldWrapper.origam#MultiColumnAdapterFieldWrapper/68c7e64a-02a8-41ce-bf0e-f0e08dd6bf83">
+        <csi:ControlSetItem
+          asi:abstract="false"
+          x:id="2c06ca86-3c0e-460d-8fc6-77477a7516a8"
+          csi:isAlternative="false"
+          csi:level="100"
+          csi:multiColumnAdapterFieldCondition="95362586-2d5e-4ddf-baa4-943751d3d98e"
+          asi:name="AdapterDate"
+          csi:requestSaveAfterChange="false"
+          csi:widget="Root/Control/_Basic Controls/AsDateBox.origam#AsDateBox/c527a9ef-cd7b-44c5-ae2f-00e547c53d78">
+          <pbi:PropertyBindingInfo
+            asi:abstract="false"
+            pbi:designDataSetPath="ScreenSectionWidgets.AdapterDate"
+            x:id="2cab9c23-a14f-4e64-ab29-e4fc8fb05e23"
+            asi:name="DateValue"
+            apvi:propertyId="84e84a32-9b0a-4e60-9bf4-c0c5bffdc80d"
+            pbi:value="AdapterDate" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="02d0faa0-3ca3-4b93-9660-06fc62dc8e76"
+            asi:name="GridColumnWidth"
+            apvi:propertyId="1fb7f2e5-c911-4a2c-9277-7f335a8fdb6a"
+            pvi1:value="100" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="0c917846-3fc2-4573-806a-a73118226353"
+            asi:name="GridColumnCaption"
+            apvi:propertyId="5b74b18e-19fe-4ef5-9dab-73ac10b0e702" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="12d56512-866a-465f-87d1-7f1478f4cdfd"
+            asi:name="Format"
+            apvi:propertyId="13f625fb-60d8-409d-99a2-d9a4f3f2698d"
+            pvi1:value="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-16&quot;?&gt;&#xD;&#xA;&lt;DateTimePickerFormat&gt;Short&lt;/DateTimePickerFormat&gt;" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="2c47b275-99d5-4258-921f-c0ff35a9a291"
+            asi:name="Width"
+            apvi:propertyId="c4c0f5bd-eb95-4671-bda8-4193fe779bd7"
+            pvi1:value="150" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="2f302e89-8377-4600-b5bb-0458d513b080"
+            asi:name="ReadOnly"
+            apvi:propertyId="236ebc42-33b8-4056-a2f5-33a02bcb2b01"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="3e7defa2-cfb3-49c0-ad8d-bdeecc24f725"
+            asi:name="StyleId"
+            apvi:propertyId="f2a3ae34-0a77-4a36-a384-4b46bfd1098b"
+            pvi1:value="00000000-0000-0000-0000-000000000000" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="5584eaa5-2d69-425b-89c6-c4cf0bd38746"
+            asi:name="CaptionLength"
+            apvi:propertyId="86ce608e-66fd-4647-92c5-f2e02390e578"
+            pvi1:value="100" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="6b9977c1-b2ec-418b-8c80-08f623989d06"
+            asi:name="TabIndex"
+            apvi:propertyId="7df57fd4-61c3-4469-946b-35080ecad243"
+            pvi1:value="1" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="8c373faf-3596-4d8c-82d2-a5c3c2503abb"
+            asi:name="Caption"
+            apvi:propertyId="6ca7186a-12a9-45b4-840e-cceb9eeac07f" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="987db289-eb1a-4050-9075-c8ac2cbd272f"
+            asi:name="Top"
+            apvi:propertyId="ec1ae2ca-eb8f-4844-a5c9-555e00cf4b43"
+            pvi1:value="40" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="9e264508-ec52-49fa-8df6-0a1eea40f1c5"
+            asi:name="CustomFormat"
+            apvi:propertyId="2b9a48c5-5eef-4376-954a-49dcb3d23910" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="b3fe7574-82f3-43f0-901a-28577e6cb3c0"
+            asi:name="Left"
+            apvi:propertyId="78691c7e-dd8b-4dd2-9854-8273e0f93390"
+            pvi1:value="108" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="da7821be-b0e9-4d4e-94f4-3a40b9aa4b78"
+            asi:name="DateValue"
+            apvi:propertyId="84e84a32-9b0a-4e60-9bf4-c0c5bffdc80d" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="ddea08ec-d640-434b-a125-55a50fabe912"
+            asi:name="Height"
+            apvi:propertyId="8cf3e9f0-5c54-4b32-b102-93e6310654ec"
+            pvi1:value="20" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="e11abaf3-c49c-4f5a-a54c-38bdce057989"
+            asi:name="HideOnForm"
+            apvi:propertyId="011efcbf-b762-4b40-810e-88c093657da8"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="fc1246b6-e503-4d43-8ea2-d089f8be9984"
+            asi:name="CaptionPosition"
+            apvi:propertyId="6f7371e1-b0a0-40c8-856c-1de5aa63f150"
+            pvi1:value="0" />
+        </csi:ControlSetItem>
+        <csi:ControlSetItem
+          asi:abstract="false"
+          x:id="b15fee2a-9d44-4b8b-9dd2-51d8250a80a9"
+          csi:isAlternative="false"
+          csi:level="100"
+          csi:multiColumnAdapterFieldCondition="760d0ed1-c0d5-40b7-bb42-36f5793e52bd"
+          asi:name="AdapterText"
+          csi:requestSaveAfterChange="false"
+          csi:widget="Root/Control/_Basic Controls/AsTextBox.origam#AsTextBox/7d1ec946-017e-4a00-9d92-d4d6b9fabffc">
+          <pbi:PropertyBindingInfo
+            asi:abstract="false"
+            pbi:designDataSetPath="ScreenSectionWidgets.AdapterText"
+            x:id="9f38e457-9837-4468-a0ff-ebb885bb0215"
+            asi:name="Value"
+            apvi:propertyId="e4c1751b-7b33-42d3-b945-11971cdf7c56"
+            pbi:value="AdapterText" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="05e92514-49cd-4ae6-b309-27d486610549"
+            asi:name="Multiline"
+            apvi:propertyId="c2abd09e-17b2-4a60-9a62-c28078dc632a"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="193b1d02-c2e3-46bb-b393-23f44a93b85d"
+            asi:name="Left"
+            apvi:propertyId="729b0402-6d81-47bc-936a-c26328136607"
+            pvi1:value="108" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="2bc68bdb-7094-416f-9f72-32af58c6cb45"
+            asi:name="Caption"
+            apvi:propertyId="340fed3d-87c0-4c4b-a474-d28ebe2a7a14" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="31de6f0b-fa73-47ed-87ef-2359b43afa08"
+            asi:name="IsPassword"
+            apvi:propertyId="d943815e-c6df-4236-99e8-566aaf4acc20"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="4a9569e0-2283-476b-9a33-cb766e06070a"
+            asi:name="CaptionLength"
+            apvi:propertyId="0a68bbf8-dc94-415f-baba-768e947f19e8"
+            pvi1:value="100" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="4c6848bd-2924-43d6-819f-dcb552de79c7"
+            asi:name="StyleId"
+            apvi:propertyId="02a5fdbd-f29d-408e-ac4a-0ef7e7be7a40"
+            pvi1:value="00000000-0000-0000-0000-000000000000" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="55f6b916-1733-4eab-8acc-ad201cad4635"
+            asi:name="Width"
+            apvi:propertyId="f40ac6ea-026c-4e8d-89e7-a13db97bd37c"
+            pvi1:value="300" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="61c03905-0cb8-4a1c-ab76-0c80a2a697a7"
+            asi:name="IsRichText"
+            apvi:propertyId="6a6e791e-0854-4779-9150-e70725b5d279"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="6711e414-bd71-409c-a6b4-87e91dd78a51"
+            asi:name="CaptionPosition"
+            apvi:propertyId="2b6c0455-a35e-4eef-9eaa-740f66732087"
+            pvi1:value="0" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="67f21c41-1f36-4138-b730-0a59883a4ed5"
+            asi:name="Dock"
+            apvi:propertyId="24326c8e-8fa1-40f5-9e52-ba02e755127c"
+            pvi1:value="0" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="8724c892-0432-48da-a175-c5cbf20e0cd3"
+            asi:name="AllowTab"
+            apvi:propertyId="1cfe8847-15cd-4bc6-80a5-481107a5b61f"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="89a02c6c-3c1f-4df3-a156-73af3a3d30f2"
+            asi:name="TabIndex"
+            apvi:propertyId="47cd5ccd-1e49-40d0-bc82-ac6c98fee39f"
+            pvi1:value="0" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="a0261026-a157-4f82-babb-0a585fb5c637"
+            asi:name="CustomNumericFormat"
+            apvi:propertyId="1713bfc4-d991-4c6d-a26e-93bd8ef8046b" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="b6e5a9cc-e6af-4091-ae2c-8a233d6da1c0"
+            asi:name="ReadOnly"
+            apvi:propertyId="2240ad59-99a5-4429-89e6-94a3d9fd62b8"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="d584a9ed-9d63-4077-b962-db60877826cc"
+            asi:name="GridColumnWidth"
+            apvi:propertyId="16162dee-452f-4290-b8d5-753b89647f48"
+            pvi1:value="100" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="dd97b8db-d05f-47ff-bd7e-e913a6f308f4"
+            asi:name="Top"
+            apvi:propertyId="bf2e55d0-5859-4b26-9e82-f187a61f53f7"
+            pvi1:value="15" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="deeddccd-1801-4cbf-bf65-b0657d89b413"
+            asi:name="HideOnForm"
+            apvi:propertyId="5ec12c37-3a98-4d95-ac90-9a3045969728"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="e7d993f9-6396-4f74-8531-92142d963ead"
+            asi:name="Height"
+            apvi:propertyId="c84ec964-046e-4a30-8941-a4eb234a2303"
+            pvi1:value="20" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="ebe277c4-497b-4b49-96e2-9ff4771161b6"
+            asi:name="GridColumnCaption"
+            apvi:propertyId="2feb3117-3bcd-4779-baa8-ef742e1eb108" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="f5f6239e-43b6-4f03-813d-024873af7d01"
+            asi:name="Value"
+            apvi:propertyId="e4c1751b-7b33-42d3-b945-11971cdf7c56" />
+        </csi:ControlSetItem>
+        <pbi:PropertyBindingInfo
+          asi:abstract="false"
+          pbi:designDataSetPath="ScreenSectionWidgets.Polymorph"
+          x:id="f1267128-abfe-42c3-9df3-4f98efa9f08c"
+          asi:name="ControlMember"
+          apvi:propertyId="b7a66be0-2ecd-47a2-ab05-157ed658e726"
+          pbi:value="Polymorph" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="1f6a042e-eeb0-457f-aef1-7045296fd662"
+          asi:name="Top"
+          apvi:propertyId="24822806-85da-473b-85c1-8c7ba5a2afcd"
+          pvi1:value="64" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="3f2242de-fafa-462c-a7b1-5e08660a21f6"
+          asi:name="Height"
+          apvi:propertyId="d9c418f2-e4ce-4baf-8648-48d27958aed4"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="5348fa6c-90b9-4eb1-a106-555414d58e2c"
+          asi:name="ControlMember"
+          apvi:propertyId="b7a66be0-2ecd-47a2-ab05-157ed658e726"
+          pvi1:value="RadioValue" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="6560055b-a7c6-4d97-b181-3616efd219ba"
+          asi:name="TabIndex"
+          apvi:propertyId="d8ec7433-8fe3-4438-8f3e-8389c1e7b1b3"
+          pvi1:value="2" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="815f822a-946a-41db-bfb4-7344d7617d2f"
+          asi:name="Left"
+          apvi:propertyId="fcbc767f-afe4-4e0d-8253-ef362c76dd85"
+          pvi1:value="0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="aff6b9a0-9f15-4008-a965-deea34461293"
+          asi:name="Width"
+          apvi:propertyId="3b4fe98d-71e1-4216-bd6c-eab10dbfa4b4"
+          pvi1:value="408" />
+      </csi:ControlSetItem>
+      <csi:ControlSetItem
+        asi:abstract="false"
+        x:id="52066e7f-0099-4514-8a1f-28a7e9883151"
+        csi:isAlternative="false"
+        csi:level="100"
+        asi:name="refScreenSectionWidgetsSourceId"
+        csi:requestSaveAfterChange="false"
+        csi:widget="Root/Control/_Basic Controls/AsCombo.origam#AsCombo/aebc5761-339d-4787-9289-704f7ed7ecbe">
+        <pbi:PropertyBindingInfo
+          asi:abstract="false"
+          pbi:designDataSetPath="ScreenSectionWidgets.refScreenSectionWidgetsSourceId"
+          x:id="f07bed04-7808-4f17-8755-228aa2ccb371"
+          asi:name="LookupValue"
+          apvi:propertyId="e8a88c70-c3f8-4e39-b041-3b829967fd51"
+          pbi:value="refScreenSectionWidgetsSourceId" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="03c2dfc2-076a-43f5-a254-f6fc6525a5f6"
+          asi:name="LookupId"
+          apvi:propertyId="61c678bc-15aa-4ffc-a696-5524ae54c93f"
+          pvi1:value="e5598c07-386d-4df2-b093-b9a23877e0f5" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="092b1161-b529-4c35-aa68-259c62f4414f"
+          asi:name="Caption"
+          apvi:propertyId="38431081-97d8-451d-a32e-e196e423d2a9" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="225efef3-f03d-4ae9-acfa-6dbb7bff5976"
+          asi:name="ShowUniqueValues"
+          apvi:propertyId="77c32072-8741-4f3a-bec8-3df9253b386e"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="23c9dd31-2873-48e0-ba87-5c64ea247631"
+          asi:name="CaptionPosition"
+          apvi:propertyId="d0bc8e8c-21c2-40c2-989b-b3f662ce2067"
+          pvi1:value="0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="28f331d5-ceef-454f-a70b-bd97a5b2fe4d"
+          asi:name="StyleId"
+          apvi:propertyId="bbf66711-08cc-4c28-aada-72cfd4304b27"
+          pvi1:value="00000000-0000-0000-0000-000000000000" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="310496aa-5c00-4da8-bddb-826e93f4763e"
+          asi:name="GridColumnCaption"
+          apvi:propertyId="8afeb337-2647-4eaf-8a53-bcd7d08c5809" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="3a5d6442-c437-4158-93ae-73b6d4a9c846"
+          asi:name="ReadOnly"
+          apvi:propertyId="cbdb1533-38e1-455e-98c8-229b65694747"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="50308377-315b-4c97-a605-2c3419aa73a1"
+          asi:name="GridColumnWidth"
+          apvi:propertyId="ff85b9f1-e0c2-4ca9-a4ce-b65fc5401141"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="5514920f-3e0f-49e6-a383-3394a740c2dc"
+          asi:name="Left"
+          apvi:propertyId="b8e55ffb-706a-42bb-a39d-97b7299d7c15"
+          pvi1:value="108" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="7b8f35af-6d86-408d-b77e-c27984e08823"
+          asi:name="CaptionLength"
+          apvi:propertyId="258cbfc3-3cdd-4bf5-89fa-c95418b81aea"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="9fcc6031-4c78-459d-8dbc-cb842fca0b3f"
+          asi:name="Width"
+          apvi:propertyId="f2c1af55-8df8-411e-a623-d683a5f85e4b"
+          pvi1:value="300" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="a8ec63ca-ca2a-4e74-b06f-7076e52590e0"
+          asi:name="Top"
+          apvi:propertyId="a538e6a9-8524-4504-ac2e-b9b997daa235"
+          pvi1:value="225" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="c86a5da0-98d3-4185-83e7-204354f545c3"
+          asi:name="TabIndex"
+          apvi:propertyId="d4b8b61f-0d27-4303-ab31-44edaf8178ff"
+          pvi1:value="5" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="ceceae78-a0b2-43e2-89d0-6bb7f9705d6d"
+          asi:name="LookupValue"
+          apvi:propertyId="e8a88c70-c3f8-4e39-b041-3b829967fd51" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="de512615-efb2-4a0b-ba12-d945dead67ec"
+          asi:name="Height"
+          apvi:propertyId="2ba24e12-e9fd-4ac7-aaa2-b1dfecb751fc"
+          pvi1:value="20" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="fde7c041-49d1-4184-9ef1-1393b6d6e711"
+          asi:name="HideOnForm"
+          apvi:propertyId="1c8e3b95-7989-464a-9f2a-c1fd2e134222"
+          pvi1:value="false" />
+      </csi:ControlSetItem>
+      <csi:ControlSetItem
+        asi:abstract="false"
+        x:id="54330b3a-ebf5-4a66-b0d5-a9f669ea906c"
+        csi:isAlternative="false"
+        csi:level="100"
+        asi:name="ChecklistArray"
+        csi:requestSaveAfterChange="false"
+        csi:widget="Root/Control/_Basic Controls/Checklist.origam#Checklist/200f819a-cf61-4ab8-bc3b-4b21e33789d4">
+        <pbi:PropertyBindingInfo
+          asi:abstract="false"
+          pbi:designDataSetPath="ScreenSectionWidgets.ChecklistArray"
+          x:id="f75d76eb-e6e0-4992-bc09-94d906b6eba3"
+          asi:name="Value"
+          apvi:propertyId="38c75ffb-7509-440a-b6f3-b95a381ff576"
+          pbi:value="ChecklistArray" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="038eb96d-5a44-4575-ba96-169b3faba44f"
+          asi:name="CaptionPosition"
+          apvi:propertyId="d70445c5-09ce-4d8e-bb6d-dab6bd43aa51"
+          pvi1:value="0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="0e261977-7079-4aac-9ad8-998e68c34151"
+          asi:name="Top"
+          apvi:propertyId="4c86350e-9435-4364-874e-e7b0bcf4e4fb"
+          pvi1:value="305" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="13787bdb-8918-4182-94b7-e6ca7408a0b0"
+          asi:name="ColumnWidth"
+          apvi:propertyId="7a69119a-298d-49fd-8800-1d1a13c0837d"
+          pvi1:value="140" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="152711d3-19dc-498c-94e6-8c34a15c189c"
+          asi:name="CaptionLength"
+          apvi:propertyId="9b79858c-4cad-48c1-b742-9c4f5fa58f7d"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="1d2f261e-8b0a-46cc-9c14-4f270f765a4d"
+          asi:name="GridColumnWidth"
+          apvi:propertyId="4b5ca923-4d78-4910-bc0b-ec3e5e099bad"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="32e2c85c-2477-4cb6-96d0-a63f3d161aaf"
+          asi:name="ReadOnly"
+          apvi:propertyId="0088350d-3054-4311-9320-e308eee98eee"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="3373f934-a668-4392-9ab1-69d553bf9a44"
+          asi:name="GridColumnCaption"
+          apvi:propertyId="c3136209-1567-4560-8843-d9e925be9c3a" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="37b17276-10dc-4006-b0c6-2f1c4ec23095"
+          asi:name="Height"
+          apvi:propertyId="e495eb62-2c54-44d1-bb22-6c33c7b9303a"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="3f937deb-8c83-4762-9947-daf4a9221d6d"
+          asi:name="HideOnForm"
+          apvi:propertyId="e2c4f290-9878-473a-83b1-0df4cbead736"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="9b5eb5ca-7f67-4ee3-8551-c341ac3af8ee"
+          asi:name="Left"
+          apvi:propertyId="5d6904df-6d4f-44f5-93ab-deae8bd1f6b1"
+          pvi1:value="108" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="c33ec6c2-a732-45c1-b14b-0695fcf9acc2"
+          asi:name="StyleId"
+          apvi:propertyId="7bdd9341-bbff-4afd-bfd3-390e0e2472d5"
+          pvi1:value="00000000-0000-0000-0000-000000000000" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="cbe2bf05-928f-4598-a82e-2bd44c2a75ba"
+          asi:name="Caption"
+          apvi:propertyId="c56b392a-d3e9-419b-a8f2-65f23d853d66" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="d0b471af-5e01-487b-8979-39a42efb63d0"
+          asi:name="Value"
+          apvi:propertyId="38c75ffb-7509-440a-b6f3-b95a381ff576" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="d12e58de-5775-4b7f-a6c7-47350d8c6245"
+          asi:name="Width"
+          apvi:propertyId="68390a8e-7f03-4a26-b8ad-64e8aaa194fa"
+          pvi1:value="300" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="e799ed77-881c-4806-8a01-726566839101"
+          asi:name="LookupId"
+          apvi:propertyId="4432a6c2-76b4-4347-af1e-335d3e292dbf"
+          pvi1:value="e5598c07-386d-4df2-b093-b9a23877e0f5" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="f2725c7f-7075-4816-a715-d5ee209443bf"
+          asi:name="TabIndex"
+          apvi:propertyId="89b1e384-500a-4554-a91f-a5bcacbf192c"
+          pvi1:value="8" />
+      </csi:ControlSetItem>
+      <csi:ControlSetItem
+        asi:abstract="false"
+        x:id="5e5fab26-bf77-49a9-b508-7acda940f8aa"
+        csi:isAlternative="false"
+        csi:level="100"
+        asi:name="FileName"
+        csi:requestSaveAfterChange="false"
+        csi:widget="Root/Control/_Basic Controls/BlobControl.origam#BlobControl/7dc84301-dc35-44b0-b766-390b4b6d3a9a">
+        <pbi:PropertyBindingInfo
+          asi:abstract="false"
+          pbi:designDataSetPath="ScreenSectionWidgets.FileName"
+          x:id="81de693b-7055-4d1d-b499-62814cf628c6"
+          asi:name="FileName"
+          apvi:propertyId="a02996d3-7766-4e1b-a5dc-125fa0fe165e"
+          pbi:value="FileName" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="000970f8-6d0d-4925-8e44-c90f92e6b826"
+          asi:name="HideOnForm"
+          apvi:propertyId="58ab5e69-2ed1-44bb-a7a0-2b8c051f1fec"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="09b2c876-fb12-4cd8-9c2b-d83169fe4aa8"
+          asi:name="Top"
+          apvi:propertyId="b1f2c5cb-1db8-4a33-b75e-b0a426fcf52e"
+          pvi1:value="449" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="16b5eee5-eaf8-4020-9e78-b6ed9dbdc5e1"
+          asi:name="DateCreatedMember"
+          apvi:propertyId="89fb9640-c3fa-4fb0-a6a6-6a687f210e08" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="19d61a39-fac8-4edb-9a45-f7d9a76f537a"
+          asi:name="FileName"
+          apvi:propertyId="a02996d3-7766-4e1b-a5dc-125fa0fe165e" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="1f57596d-79c4-46ef-9c70-47787f1240ff"
+          asi:name="GridColumnCaption"
+          apvi:propertyId="0b90fcf9-f088-4f5d-a02e-0bf98c663b0f" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="217fb421-38cb-41b9-a038-792a383440d2"
+          asi:name="Width"
+          apvi:propertyId="73523f9a-1245-4ff3-a791-bdae1073fe34"
+          pvi1:value="300" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="2985a067-b3a1-40f6-8c37-8a24d779f345"
+          asi:name="TabIndex"
+          apvi:propertyId="5b4bcc0c-460c-45fe-9a16-8a7f2fbde3c5"
+          pvi1:value="10" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="300a8539-02cb-4faa-b545-3e119ae4393c"
+          asi:name="BlobMember"
+          apvi:propertyId="43b39340-4393-4572-9ce4-b08c935a61bc"
+          pvi1:value="BlobData" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="3520bd0c-c3e1-4c00-8048-f38759941e1d"
+          asi:name="ThumbnailHeightConstantId"
+          apvi:propertyId="a34fee43-2b66-4f5e-80da-faa69874c8a7"
+          pvi1:value="00000000-0000-0000-0000-000000000000" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="38eb81d9-9913-4974-a907-3287431cde40"
+          asi:name="Left"
+          apvi:propertyId="8f64ef81-2387-48f1-a236-56dc8d1122af"
+          pvi1:value="108" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="3de99429-aa11-4a25-b13c-9e1f71036bb9"
+          asi:name="Caption"
+          apvi:propertyId="837c02e0-7450-40c2-b9dc-b47cabe71c7a" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="58353ea0-d429-42df-9292-5a99777a26d0"
+          asi:name="ThumbnailWidthConstantId"
+          apvi:propertyId="8010b240-ceef-4f57-8676-f1487c860fa5"
+          pvi1:value="00000000-0000-0000-0000-000000000000" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="59f906ab-30c4-4d39-acc7-17132f99e251"
+          asi:name="StyleId"
+          apvi:propertyId="7b5321fa-9854-4071-b640-11e9bac51187"
+          pvi1:value="00000000-0000-0000-0000-000000000000" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="6206f769-1172-4996-895d-649aef57fec9"
+          asi:name="CompressionStateMember"
+          apvi:propertyId="0ba1502a-68c9-433c-aca5-99bb38e57edb" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="63871262-e512-4175-86b1-dc5013459052"
+          asi:name="Height"
+          apvi:propertyId="1428b6fb-8731-4fbd-9dfe-56bf77197528"
+          pvi1:value="20" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="64a1f48b-6249-4b5e-83c5-f1af73d967c0"
+          asi:name="CaptionPosition"
+          apvi:propertyId="ad4ff415-a8fb-41c1-ae9a-daa820f1aa7c"
+          pvi1:value="0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="7dc3f64c-acd3-455d-8f3e-65f2583d4cb2"
+          asi:name="StorageTypeDefaultConstantId"
+          apvi:propertyId="53dd0142-42c1-437b-8541-a005e3d6371e"
+          pvi1:value="00000000-0000-0000-0000-000000000000" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="981fc16a-5a44-48d5-bfc1-4cbc8a8a0675"
+          asi:name="RemarkMember"
+          apvi:propertyId="74c43504-beee-4943-844b-07f41453a5f5" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="9ba2b97b-96ee-4cd9-8b12-544550cb45e3"
+          asi:name="FileSizeMember"
+          apvi:propertyId="caaa1592-7173-42ec-9de3-de49f108de90" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="a34efeca-946f-43bb-a111-8a4ee37cc97d"
+          asi:name="OriginalPathMember"
+          apvi:propertyId="36fd2a84-70ec-4585-b936-55659ce472a5" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="ad0fd583-f3d5-4de2-aaa3-69c3af38a41b"
+          asi:name="ThumbnailMember"
+          apvi:propertyId="92065f56-34b8-4075-a3eb-361efa4b7bc5" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="ae4780f9-4962-4375-87be-04013cfb28ad"
+          asi:name="AuthorMember"
+          apvi:propertyId="444dd5a4-1e41-4821-afac-57941467adc0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="b34842c2-57d5-4c7d-94ee-6825851ab557"
+          asi:name="DefaultCompressionConstantId"
+          apvi:propertyId="bf7fa9b2-2233-43c0-b59e-8d9c6723a69b"
+          pvi1:value="00000000-0000-0000-0000-000000000000" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="b3e508cf-63b6-46d2-aec5-b4ff68a0a73c"
+          asi:name="CaptionLength"
+          apvi:propertyId="30800df0-1923-4198-a1f7-6366401def7f"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="bc923c6c-caf0-4fa4-bd36-c44972ffc0f5"
+          asi:name="BlobLookupId"
+          apvi:propertyId="0f2ecc41-44b9-4959-bc7d-3a9a07a9b99d"
+          pvi1:value="00000000-0000-0000-0000-000000000000" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="ca46aca0-7143-4502-bd3d-9f4ab4a3d09b"
+          asi:name="DateLastModifiedMember"
+          apvi:propertyId="09d7e50b-c48c-4673-8614-d3502fa73cac" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="dff77b9c-eef0-4a14-a19b-ed11ff69f30c"
+          asi:name="DisplayStorageTypeSelection"
+          apvi:propertyId="0d493370-4dbd-466a-8663-d846be197de6"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="eea0254a-de62-4a70-a31b-566e0e697814"
+          asi:name="ReadOnly"
+          apvi:propertyId="b4d508b4-ca6a-4174-a71c-3a7c24c975bc"
+          pvi1:value="false" />
+      </csi:ControlSetItem>
+      <csi:ControlSetItem
+        asi:abstract="false"
+        x:id="60ea7fed-a295-4aab-94c2-389cdfc7e158"
+        csi:isAlternative="false"
+        csi:level="100"
+        asi:name="GroupBox"
+        csi:requestSaveAfterChange="false"
+        csi:widget="Root/Control/_Basic Controls/GroupBox.origam#GroupBox/b29b7cf9-d149-468a-b65a-dc01cb7694af">
+        <csi:ControlSetItem
+          asi:abstract="false"
+          x:id="43beee36-36c0-4f1b-a93d-ff695fcdb462"
+          csi:isAlternative="false"
+          csi:level="100"
+          asi:name="Label"
+          csi:requestSaveAfterChange="false"
+          csi:widget="Root/Control/_Basic Controls/Label.origam#Label/9aed7683-d366-405a-ab93-041bb3275dbd">
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="07f07765-c5df-45ee-b3a1-25151e07e3a1"
+            asi:name="Left"
+            apvi:propertyId="2b52432e-0538-401a-a588-f6104de9eae8"
+            pvi1:value="10" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="a6191284-1269-4e70-9d8e-df392d6a290b"
+            asi:name="Text"
+            apvi:propertyId="cd98b347-1225-4211-b577-e2ab19222e8f"
+            pvi1:value="Label inside a group box" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="afc6193b-b16b-456d-a0d6-fa1ab179912c"
+            asi:name="Top"
+            apvi:propertyId="8765f6f7-6456-4785-8f3f-0017f339b9ba"
+            pvi1:value="25" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="b137f63f-9675-4367-873e-8f4b8f5b6f44"
+            asi:name="TabIndex"
+            apvi:propertyId="857e50f9-f9f7-4c6e-9943-f8d9b53a76e0"
+            pvi1:value="0" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="d887d817-4e36-4923-9430-2ab154b4c5f8"
+            asi:name="Width"
+            apvi:propertyId="2ecdf86d-09e4-4082-8564-dc5e8b29027d"
+            pvi1:value="300" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="f48aef52-76d4-4936-82a4-2c005303da37"
+            asi:name="Height"
+            apvi:propertyId="5cc29d23-955d-476d-b974-8b5e2bd5e79b"
+            pvi1:value="20" />
+        </csi:ControlSetItem>
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="2264777c-959e-4bc8-9f19-89e09badd61e"
+          asi:name="Left"
+          apvi:propertyId="dbdcdf16-c3f6-4888-9238-e2b210827627"
+          pvi1:value="8" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="233d5f8a-9132-4809-9bce-79d8faccd250"
+          asi:name="Width"
+          apvi:propertyId="f393a4f4-2dca-4402-8fc5-079de12d24f7"
+          pvi1:value="400" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="5365595a-0330-471a-9545-6b53df340d5f"
+          asi:name="TabIndex"
+          apvi:propertyId="cddb2f99-cbfa-44da-ab6a-a5ff7c328df7"
+          pvi1:value="12" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="5d99072e-b3d4-45d3-b559-7ad55714eff6"
+          asi:name="Text"
+          apvi:propertyId="a0d1eb04-4430-4039-a913-7eaf82455e17"
+          pvi1:value="Group Box" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="610d3d92-ec07-4176-8840-4b16469f0fc5"
+          asi:name="Height"
+          apvi:propertyId="80bfd4f3-93b2-4950-8374-18ee0645926d"
+          pvi1:value="60" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="bda27540-ffcb-4502-815b-2cb96bb8f314"
+          asi:name="StyleId"
+          apvi:propertyId="db3efafd-a492-4c6f-8d02-8d3e8a22652e"
+          pvi1:value="00000000-0000-0000-0000-000000000000" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="e0d7ab6c-2f0f-4f69-8c7a-82745f7187bd"
+          asi:name="Top"
+          apvi:propertyId="9c88f0c3-427e-4761-ab62-cb12b01ae4dc"
+          pvi1:value="569" />
+      </csi:ControlSetItem>
+      <csi:ControlSetItem
+        asi:abstract="false"
+        x:id="6d4d2d65-f521-43b5-8433-b8c1a8101744"
+        csi:isAlternative="false"
+        csi:level="100"
+        asi:name="ColorValue"
+        csi:requestSaveAfterChange="false"
+        csi:widget="Root/Control/_Basic Controls/ColorPicker.origam#ColorPicker/91cb9548-9557-4b25-84cd-fa26ee9390be">
+        <pbi:PropertyBindingInfo
+          asi:abstract="false"
+          pbi:designDataSetPath="ScreenSectionWidgets.ColorValue"
+          x:id="9f3c2e36-e187-483d-b72c-daab29a5e1da"
+          asi:name="SelectedColor"
+          apvi:propertyId="4a7a98f3-d3be-4ad8-9cb8-62f05442c90f"
+          pbi:value="ColorValue" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="0e76d02d-f886-4bd0-b116-7f34edc972be"
+          asi:name="StyleId"
+          apvi:propertyId="c95dec94-b36e-4f7e-a38a-2fc9ac7dcc34"
+          pvi1:value="00000000-0000-0000-0000-000000000000" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="1c621753-c3c0-407c-a970-5eac77d1807e"
+          asi:name="GridColumnWidth"
+          apvi:propertyId="2c5c5607-7911-4a59-a529-76cf3e6278de"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="351fca2b-fb83-4252-8362-63aebc570a89"
+          asi:name="Left"
+          apvi:propertyId="210bc2f6-3329-4d38-af95-b586adfd33e2"
+          pvi1:value="108" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="3bbad636-757c-40fd-a309-ddb500b726d1"
+          asi:name="HideOnForm"
+          apvi:propertyId="bad8ab8a-71c4-4cc2-a71e-3acbc7f6c766"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="3e8fb9a4-6705-440a-ad21-7070d2d856b7"
+          asi:name="TabIndex"
+          apvi:propertyId="671e22bc-1a50-4d16-b09c-a66deb3f4fd8"
+          pvi1:value="9" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="634e5d35-5190-495c-b56a-f6c8c31225db"
+          asi:name="Top"
+          apvi:propertyId="64384748-0dfb-4fac-a2f7-c4d439351ff8"
+          pvi1:value="415" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="6feaa95a-6063-4779-8a1b-1f85482b7f3c"
+          asi:name="Height"
+          apvi:propertyId="740fc66d-6444-404b-822b-03bbf9016df5"
+          pvi1:value="24" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="74131167-6b34-4f26-8803-a22b7a4efbd2"
+          asi:name="Width"
+          apvi:propertyId="c6b8e1e5-4047-4321-9f24-d60575f3d509"
+          pvi1:value="24" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="934cccf2-e375-4893-8009-54306d40a943"
+          asi:name="CaptionLength"
+          apvi:propertyId="fcbaaaae-dee4-484b-b0ea-05d01da13cf4"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="939dffdb-b06b-4725-a13f-1b8eed448f26"
+          asi:name="Caption"
+          apvi:propertyId="a7a21a25-005e-4ddc-ab5a-8eb620fd7f19" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="9d9b25f4-08bc-4087-a2b7-23942ba62dc7"
+          asi:name="CaptionPosition"
+          apvi:propertyId="adbda41a-68f3-48e3-bf04-12c1cbe7a2ce"
+          pvi1:value="0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="a1b3e30f-a400-437a-9aaf-094b026aaddd"
+          asi:name="SelectedColor"
+          apvi:propertyId="4a7a98f3-d3be-4ad8-9cb8-62f05442c90f"
+          pvi1:value="0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="eb1c80ce-566e-4019-a34b-2690f2a5aa43"
+          asi:name="GridColumnCaption"
+          apvi:propertyId="9caa6a4c-62c8-4a09-8352-40933edc2422" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="ec2a38a4-f5fa-4470-8b70-f7d153fedf1c"
+          asi:name="ReadOnly"
+          apvi:propertyId="14398415-e50c-40a5-9e65-000dbd23df62"
+          pvi1:value="false" />
+      </csi:ControlSetItem>
+      <csi:ControlSetItem
+        asi:abstract="false"
+        x:id="7ab1fd2d-3797-43db-8a07-65a5bfa8930e"
+        csi:isAlternative="false"
+        csi:level="100"
+        asi:name="DateValue"
+        csi:requestSaveAfterChange="false"
+        csi:widget="Root/Control/_Basic Controls/AsDateBox.origam#AsDateBox/c527a9ef-cd7b-44c5-ae2f-00e547c53d78">
+        <pbi:PropertyBindingInfo
+          asi:abstract="false"
+          pbi:designDataSetPath="ScreenSectionWidgets.DateValue"
+          x:id="97c53490-bf2f-46b5-bd3f-c2352f65e7b9"
+          asi:name="DateValue"
+          apvi:propertyId="84e84a32-9b0a-4e60-9bf4-c0c5bffdc80d"
+          pbi:value="DateValue" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="07800858-95a2-4879-acb8-6364cbffcb4e"
+          asi:name="Caption"
+          apvi:propertyId="6ca7186a-12a9-45b4-840e-cceb9eeac07f" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="09ad8710-95c9-4a5a-b331-23a0ddcca711"
+          asi:name="CustomFormat"
+          apvi:propertyId="2b9a48c5-5eef-4376-954a-49dcb3d23910" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="15f412d7-3922-451b-b6ac-dbd3edd96284"
+          asi:name="HideOnForm"
+          apvi:propertyId="011efcbf-b762-4b40-810e-88c093657da8"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="1659629d-4c58-4944-a788-a2885fc83d91"
+          asi:name="CaptionLength"
+          apvi:propertyId="86ce608e-66fd-4647-92c5-f2e02390e578"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="22c701de-f839-4749-bc0e-031a7f3c85ba"
+          asi:name="Format"
+          apvi:propertyId="13f625fb-60d8-409d-99a2-d9a4f3f2698d"
+          pvi1:value="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-16&quot;?&gt;&#xD;&#xA;&lt;DateTimePickerFormat&gt;Short&lt;/DateTimePickerFormat&gt;" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="309f0dc0-0499-45a0-a32b-6c2da27678f2"
+          asi:name="Width"
+          apvi:propertyId="c4c0f5bd-eb95-4671-bda8-4193fe779bd7"
+          pvi1:value="150" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="3db2a588-573b-4662-b978-1f9fc65efd9b"
+          asi:name="ReadOnly"
+          apvi:propertyId="236ebc42-33b8-4056-a2f5-33a02bcb2b01"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="59edb3f8-2d7d-42bc-909d-d21eff48d4a2"
+          asi:name="Height"
+          apvi:propertyId="8cf3e9f0-5c54-4b32-b102-93e6310654ec"
+          pvi1:value="20" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="7e1e35be-c471-4717-8fbe-e1c9095fcf49"
+          asi:name="StyleId"
+          apvi:propertyId="f2a3ae34-0a77-4a36-a384-4b46bfd1098b"
+          pvi1:value="00000000-0000-0000-0000-000000000000" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="7ff87003-0046-44f9-aae0-fcaa76b4866b"
+          asi:name="GridColumnCaption"
+          apvi:propertyId="5b74b18e-19fe-4ef5-9dab-73ac10b0e702" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="b30b31e8-69f4-4448-b1c8-da25d1567219"
+          asi:name="DateValue"
+          apvi:propertyId="84e84a32-9b0a-4e60-9bf4-c0c5bffdc80d" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="b969f296-63a9-4106-99fd-a5e152ade22c"
+          asi:name="TabIndex"
+          apvi:propertyId="7df57fd4-61c3-4469-946b-35080ecad243"
+          pvi1:value="4" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="c1b2b215-f6a3-4c7e-b5c9-ef380571eb24"
+          asi:name="CaptionPosition"
+          apvi:propertyId="6f7371e1-b0a0-40c8-856c-1de5aa63f150"
+          pvi1:value="0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="c2066432-3e96-4180-9a22-e69d1af78990"
+          asi:name="Top"
+          apvi:propertyId="ec1ae2ca-eb8f-4844-a5c9-555e00cf4b43"
+          pvi1:value="200" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="dbdb9e95-6605-4664-af59-ec597e08eb8d"
+          asi:name="GridColumnWidth"
+          apvi:propertyId="1fb7f2e5-c911-4a2c-9277-7f335a8fdb6a"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="ef5217d2-ec66-45ae-bfc9-6b2b20f37a9c"
+          asi:name="Left"
+          apvi:propertyId="78691c7e-dd8b-4dd2-9854-8273e0f93390"
+          pvi1:value="108" />
+      </csi:ControlSetItem>
+      <csi:ControlSetItem
+        asi:abstract="false"
+        x:id="94120b1b-e96c-4471-99b6-97411d77cd06"
+        csi:isAlternative="false"
+        csi:level="100"
+        asi:name="TextValue"
+        csi:requestSaveAfterChange="false"
+        csi:widget="Root/Control/_Basic Controls/AsTextBox.origam#AsTextBox/7d1ec946-017e-4a00-9d92-d4d6b9fabffc">
+        <pbi:PropertyBindingInfo
+          asi:abstract="false"
+          pbi:designDataSetPath="ScreenSectionWidgets.TextValue"
+          x:id="2149965b-4181-465b-93f9-e038c1299907"
+          asi:name="Value"
+          apvi:propertyId="e4c1751b-7b33-42d3-b945-11971cdf7c56"
+          pbi:value="TextValue" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="12ad47c9-0ec2-4da1-ae48-078ca14ca739"
+          asi:name="Top"
+          apvi:propertyId="bf2e55d0-5859-4b26-9e82-f187a61f53f7"
+          pvi1:value="175" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="25da3a44-733d-4270-824c-737da17cae6a"
+          asi:name="ReadOnly"
+          apvi:propertyId="2240ad59-99a5-4429-89e6-94a3d9fd62b8"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="2c4872d7-5982-413e-8980-009bc7765055"
+          asi:name="Dock"
+          apvi:propertyId="24326c8e-8fa1-40f5-9e52-ba02e755127c"
+          pvi1:value="0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="467c611b-2943-4c1b-9f24-0b3daffa7f1c"
+          asi:name="Caption"
+          apvi:propertyId="340fed3d-87c0-4c4b-a474-d28ebe2a7a14" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="4b1967a4-5f47-4b18-96b6-32be91d7b199"
+          asi:name="IsRichText"
+          apvi:propertyId="6a6e791e-0854-4779-9150-e70725b5d279"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="4ecc31af-f2cc-4233-bf97-d500c3a3109b"
+          asi:name="Value"
+          apvi:propertyId="e4c1751b-7b33-42d3-b945-11971cdf7c56" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="4f8ff62b-f5c2-458f-83df-3361490fa509"
+          asi:name="Multiline"
+          apvi:propertyId="c2abd09e-17b2-4a60-9a62-c28078dc632a"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="85174672-483a-4ac7-8f5e-456353f091ab"
+          asi:name="Width"
+          apvi:propertyId="f40ac6ea-026c-4e8d-89e7-a13db97bd37c"
+          pvi1:value="300" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="902f4f43-e154-4ef9-a9b8-0f46ef438c36"
+          asi:name="GridColumnCaption"
+          apvi:propertyId="2feb3117-3bcd-4779-baa8-ef742e1eb108" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="93d21006-a291-41fa-b6ed-df8945531ac4"
+          asi:name="Height"
+          apvi:propertyId="c84ec964-046e-4a30-8941-a4eb234a2303"
+          pvi1:value="20" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="a1d38719-35f1-4642-84a8-96777d7301aa"
+          asi:name="AllowTab"
+          apvi:propertyId="1cfe8847-15cd-4bc6-80a5-481107a5b61f"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="ad5cb7a8-55ba-447e-bf8e-a15ebcda1ea9"
+          asi:name="CustomNumericFormat"
+          apvi:propertyId="1713bfc4-d991-4c6d-a26e-93bd8ef8046b" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="b077807f-9e82-424a-8362-92a0326d12c5"
+          asi:name="Left"
+          apvi:propertyId="729b0402-6d81-47bc-936a-c26328136607"
+          pvi1:value="108" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="bf2b56f6-d77d-4ba0-a897-d3c0c44c750b"
+          asi:name="StyleId"
+          apvi:propertyId="02a5fdbd-f29d-408e-ac4a-0ef7e7be7a40"
+          pvi1:value="00000000-0000-0000-0000-000000000000" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="c0a81040-5bec-4169-848d-426c223eb60a"
+          asi:name="HideOnForm"
+          apvi:propertyId="5ec12c37-3a98-4d95-ac90-9a3045969728"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="c6025cf4-9226-419f-9468-2b42f1176e4d"
+          asi:name="TabIndex"
+          apvi:propertyId="47cd5ccd-1e49-40d0-bc82-ac6c98fee39f"
+          pvi1:value="3" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="d3173b08-df5f-415d-8060-06e0e47f7b4c"
+          asi:name="CaptionLength"
+          apvi:propertyId="0a68bbf8-dc94-415f-baba-768e947f19e8"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="d7d26a6a-fdf7-4a3b-b159-aa577d966310"
+          asi:name="IsPassword"
+          apvi:propertyId="d943815e-c6df-4236-99e8-566aaf4acc20"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="f2085790-3fd4-4ac1-a277-aca205d63122"
+          asi:name="GridColumnWidth"
+          apvi:propertyId="16162dee-452f-4290-b8d5-753b89647f48"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="fbd008b2-0258-4523-a86a-f585c0c47820"
+          asi:name="CaptionPosition"
+          apvi:propertyId="2b6c0455-a35e-4eef-9eaa-740f66732087"
+          pvi1:value="0" />
+      </csi:ControlSetItem>
+      <csi:ControlSetItem
+        asi:abstract="false"
+        x:id="a2262bc5-b4d7-428b-98eb-96b27291053a"
+        csi:isAlternative="false"
+        csi:level="100"
+        asi:name="RadioButtonB"
+        csi:requestSaveAfterChange="false"
+        csi:widget="Root/Control/_Basic Controls/RadioButton.origam#RadioButton/677e312b-c149-4c74-8f78-7f17d91cd37a">
+        <pbi:PropertyBindingInfo
+          asi:abstract="false"
+          pbi:designDataSetPath="ScreenSectionWidgets.RadioValue"
+          x:id="2ca658da-d555-40e8-ad0c-b5d14e728cbe"
+          asi:name="Value"
+          apvi:propertyId="f9be9e38-d92f-423b-9380-f7095680908f"
+          pbi:value="RadioValue" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="2f589e84-81ab-41a1-bd93-cea8dd03bf96"
+          asi:name="TabIndex"
+          apvi:propertyId="5d1524b9-3e27-4023-8e07-4d5d946fb6b4"
+          pvi1:value="1" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="324440bf-eb5b-401a-973e-8235b6d7847d"
+          asi:name="ReadOnly"
+          apvi:propertyId="1bcc4d22-8944-4879-ace3-be0c2cc48334"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="5aba1343-ef3f-454e-b5ac-bed1056745cc"
+          asi:name="Value"
+          apvi:propertyId="f9be9e38-d92f-423b-9380-f7095680908f"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="6041d795-4f60-4ca5-bfc3-af2e9690512c"
+          asi:name="Width"
+          apvi:propertyId="066511a6-978d-45e2-a51b-b2383b3086f2"
+          pvi1:value="150" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="6ae5a073-3236-4257-998b-169eba004e98"
+          asi:name="Text"
+          apvi:propertyId="5931fc5e-bca5-4a52-a319-7f920f22aefc"
+          pvi1:value="Choice B" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="9d1254d6-eb0b-4def-a15a-682c1131c8d5"
+          asi:name="DataConstantId"
+          apvi:propertyId="0e70eff4-ede4-499a-8630-39f7b7967086"
+          pvi1:value="95362586-2d5e-4ddf-baa4-943751d3d98e" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="9db4b4f1-2658-465d-8682-b6805a297d01"
+          asi:name="Left"
+          apvi:propertyId="288c5a48-e2bb-4135-ba93-629a93426891"
+          pvi1:value="216" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="db5fb0e8-9997-4b40-8c74-9f3431ca2e65"
+          asi:name="Top"
+          apvi:propertyId="24cb69bb-9cce-4739-8c43-7be5892aea60"
+          pvi1:value="39" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="f4f6c050-aef8-47ed-b3e2-c93f80f0e4ed"
+          asi:name="Height"
+          apvi:propertyId="a89bc6d7-cd6b-46ed-88a3-709b4816cd13"
+          pvi1:value="20" />
+      </csi:ControlSetItem>
+      <csi:ControlSetItem
+        asi:abstract="false"
+        x:id="a79fee5e-64a9-4daf-b5ab-f42a8db87cc0"
+        csi:isAlternative="false"
+        csi:level="100"
+        asi:name="RadioButtonA"
+        csi:requestSaveAfterChange="false"
+        csi:widget="Root/Control/_Basic Controls/RadioButton.origam#RadioButton/677e312b-c149-4c74-8f78-7f17d91cd37a">
+        <pbi:PropertyBindingInfo
+          asi:abstract="false"
+          pbi:designDataSetPath="ScreenSectionWidgets.RadioValue"
+          x:id="b13f6ca1-9ba8-4a7c-9968-e2008331c04b"
+          asi:name="Value"
+          apvi:propertyId="f9be9e38-d92f-423b-9380-f7095680908f"
+          pbi:value="RadioValue" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="125ea052-6738-4190-a3e5-03fc3cb898de"
+          asi:name="Width"
+          apvi:propertyId="066511a6-978d-45e2-a51b-b2383b3086f2"
+          pvi1:value="150" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="315cdf61-3b78-4c99-ab78-7242d4142f4c"
+          asi:name="TabIndex"
+          apvi:propertyId="5d1524b9-3e27-4023-8e07-4d5d946fb6b4"
+          pvi1:value="0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="3f6d0f4f-de79-4fd8-95ac-6eaf11206b64"
+          asi:name="ReadOnly"
+          apvi:propertyId="1bcc4d22-8944-4879-ace3-be0c2cc48334"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="800c926c-fe4f-49c0-8d59-3220c479a114"
+          asi:name="Left"
+          apvi:propertyId="288c5a48-e2bb-4135-ba93-629a93426891"
+          pvi1:value="50" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="a58dad5e-a0aa-4eb6-bc15-3184295211b8"
+          asi:name="DataConstantId"
+          apvi:propertyId="0e70eff4-ede4-499a-8630-39f7b7967086"
+          pvi1:value="760d0ed1-c0d5-40b7-bb42-36f5793e52bd" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="b4aa7435-0f28-43eb-86f3-956e2779c9ec"
+          asi:name="Height"
+          apvi:propertyId="a89bc6d7-cd6b-46ed-88a3-709b4816cd13"
+          pvi1:value="20" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="b6c92db0-7361-426a-8076-38a374bffcc5"
+          asi:name="Value"
+          apvi:propertyId="f9be9e38-d92f-423b-9380-f7095680908f"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="c669c2a3-3826-4cae-b5ce-716de5ffd9c1"
+          asi:name="Text"
+          apvi:propertyId="5931fc5e-bca5-4a52-a319-7f920f22aefc"
+          pvi1:value="Choice A" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="d8ea949e-5d66-4852-b28a-627bb1a5d01a"
+          asi:name="Top"
+          apvi:propertyId="24cb69bb-9cce-4739-8c43-7be5892aea60"
+          pvi1:value="39" />
+      </csi:ControlSetItem>
+      <csi:ControlSetItem
+        asi:abstract="false"
+        x:id="b8f9f7da-75a5-49bf-bc16-cd20960b7c27"
+        csi:isAlternative="false"
+        csi:level="100"
+        asi:name="ImageData"
+        csi:requestSaveAfterChange="false"
+        csi:widget="Root/Control/_Basic Controls/ImageBox.origam#ImageBox/42314a5f-7951-43c5-bf8b-cfe83a12855d">
+        <pbi:PropertyBindingInfo
+          asi:abstract="false"
+          pbi:designDataSetPath="ScreenSectionWidgets.ImageData"
+          x:id="420c272e-9dd6-4eb6-82e4-06fe9e8f6235"
+          asi:name="ImageData"
+          apvi:propertyId="d97cb877-ea98-4eab-8de0-063745f5fd88"
+          pbi:value="ImageData" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="2088a9df-db88-43bf-aa44-ed912889d424"
+          asi:name="TabIndex"
+          apvi:propertyId="5d9a09e8-4569-4a6b-8a11-f7a20e15bafb"
+          pvi1:value="11" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="266d8322-8fff-4490-8261-b8455587a0aa"
+          asi:name="GridColumnWidth"
+          apvi:propertyId="1a0b94e0-2243-4e03-959b-5168c33eccd8"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="2b5cc8fc-d144-43d4-b16b-9664a7bc6e6a"
+          asi:name="Height"
+          apvi:propertyId="02266b5d-b7ca-4f7c-b315-b41eb641575a"
+          pvi1:value="80" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="7aa5cb13-a47c-4047-9fd8-de95d89f0814"
+          asi:name="SourceType"
+          apvi:propertyId="9e59b419-d42b-47f7-b0f5-b544227644fe"
+          pvi1:value="0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="7ff8399f-15fc-4d41-a2ae-6967e0690371"
+          asi:name="Left"
+          apvi:propertyId="e8179fd8-24ae-4dc5-8d5a-f785c3d3b759"
+          pvi1:value="108" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="bbfdf102-60b7-473c-b2ee-c95ce87bc700"
+          asi:name="Top"
+          apvi:propertyId="92300cc8-c76e-4698-a428-a1229732e17c"
+          pvi1:value="479" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="ce1b8813-1087-487a-af63-e36ad79ef2cf"
+          asi:name="ImageData"
+          apvi:propertyId="d97cb877-ea98-4eab-8de0-063745f5fd88" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="f6fc92c2-7ad3-4aa0-87ce-0d362970d6c5"
+          asi:name="Width"
+          apvi:propertyId="bb607038-9976-4dfe-a708-e05529d5b474"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="f957476d-ac76-450e-b578-477283689cad"
+          asi:name="GridColumnCaption"
+          apvi:propertyId="6790cc04-4c4d-4876-8984-908bbd883833" />
+      </csi:ControlSetItem>
+      <csi:ControlSetItem
+        asi:abstract="false"
+        x:id="de4cf7a1-ea1d-43d7-9cdf-9afa261c6801"
+        csi:isAlternative="false"
+        csi:level="100"
+        asi:name="BooleanValue"
+        csi:requestSaveAfterChange="false"
+        csi:widget="Root/Control/_Basic Controls/AsCheckBox.origam#AsCheckBox/48dc8d6a-21c1-4e12-96de-c3a5eb67434d">
+        <pbi:PropertyBindingInfo
+          asi:abstract="false"
+          pbi:designDataSetPath="ScreenSectionWidgets.BooleanValue"
+          x:id="5c299715-2695-4af3-99a7-3fa702aeeb65"
+          asi:name="Value"
+          apvi:propertyId="a53a1860-c6dd-4659-ac33-6d6c7bf8d6f2"
+          pbi:value="BooleanValue" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="066154f4-93d4-4037-a5fd-5ba9fd782945"
+          asi:name="GridColumnWidth"
+          apvi:propertyId="4e4711db-5d57-4673-9344-20cf03953e15"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="0dde08a0-4b93-49bd-b1b5-ea50a7ad2e10"
+          asi:name="HideOnForm"
+          apvi:propertyId="c750fd0e-7553-4e96-9293-6e089f6ade74"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="2847ae48-a991-4c3c-9234-6fca4d2d10df"
+          asi:name="ReadOnly"
+          apvi:propertyId="627a6911-cb5c-483c-bfdf-8d1d7a71f928"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="3259a9c2-e63d-442e-a6c9-8118af630ea1"
+          asi:name="Left"
+          apvi:propertyId="b424c509-cf88-4dfa-938d-2005d5adf5e3"
+          pvi1:value="108" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="442a2066-97b5-4a3c-8de2-e85168df5036"
+          asi:name="Width"
+          apvi:propertyId="99ff07e3-5f43-4bb2-b3de-46657a2f4bfb"
+          pvi1:value="200" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="4a183f85-f5ea-4bc2-90a1-cb3a175554b4"
+          asi:name="TabIndex"
+          apvi:propertyId="3e03172f-fc92-4f7b-b09d-9f562c256040"
+          pvi1:value="6" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="56a8ffb2-ae6a-4b8a-ad46-676c2da533cd"
+          asi:name="Height"
+          apvi:propertyId="cb27c257-509d-4121-bdef-caf2ebf9fa2a"
+          pvi1:value="20" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="74ef2e97-06a5-4e99-b457-959ec8bd2781"
+          asi:name="StyleId"
+          apvi:propertyId="d41d1c01-1aea-436c-aa9f-dd681134b003"
+          pvi1:value="00000000-0000-0000-0000-000000000000" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="9bd7842d-0084-43c7-9847-0f04ee904a9a"
+          asi:name="Text"
+          apvi:propertyId="562004f3-48f7-460d-b8f6-e8c911235a36"
+          pvi1:value="Check Box" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="ce8ba5e1-8c29-43eb-a430-c0b4a2d0eabc"
+          asi:name="Top"
+          apvi:propertyId="340d9566-e8ca-4eff-af06-80221a495f71"
+          pvi1:value="250" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="f6aa2d6f-3423-42a5-9ccc-9390bf04d47e"
+          asi:name="Value"
+          apvi:propertyId="a53a1860-c6dd-4659-ac33-6d6c7bf8d6f2"
+          pvi1:value="false" />
+      </csi:ControlSetItem>
+      <csi:ControlSetItem
+        asi:abstract="false"
+        x:id="f319030e-8069-43c9-8234-3c0475c6a8f9"
+        csi:isAlternative="false"
+        csi:level="100"
+        asi:name="TagArray"
+        csi:requestSaveAfterChange="false"
+        csi:widget="Root/Control/_Basic Controls/TagInput.origam#TagInput/91f24905-44d2-46e9-b040-80e3f64eefea">
+        <pbi:PropertyBindingInfo
+          asi:abstract="false"
+          pbi:designDataSetPath="ScreenSectionWidgets.TagArray"
+          x:id="66250d0d-bcbd-4635-91b4-4194c1552965"
+          asi:name="Value"
+          apvi:propertyId="8dff4eb2-e609-405d-9716-4d4595a71f72"
+          pbi:value="TagArray" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="08aaacb9-9acf-427f-888f-870897a4d269"
+          asi:name="Value"
+          apvi:propertyId="8dff4eb2-e609-405d-9716-4d4595a71f72" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="13d452dd-0ba7-4be6-8d91-201d9744d5e9"
+          asi:name="Caption"
+          apvi:propertyId="0a7d60b0-2f20-4085-a0fd-f55413774b8a" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="2119ef21-53ec-428e-9410-eb72b87c3631"
+          asi:name="StyleId"
+          apvi:propertyId="fe7a2edb-d5ba-4760-97b8-025231d9393f"
+          pvi1:value="00000000-0000-0000-0000-000000000000" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="2ba9ac58-09ce-4298-835c-1ff8b91b2b01"
+          asi:name="CaptionLength"
+          apvi:propertyId="a59e4922-11cc-4a1b-8bac-fb74b5f51a6a"
+          pvi1:value="100" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="4e60cbe4-3818-4d8a-a683-7ca562709a0f"
+          asi:name="Width"
+          apvi:propertyId="1ac52547-cde9-499c-81ea-b15bebe3fe68"
+          pvi1:value="300" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="781de45c-392d-4d04-87f2-118f0e832626"
+          asi:name="Top"
+          apvi:propertyId="bed406c7-eff2-420b-9456-2217fc4677d1"
+          pvi1:value="275" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="8bf67c9e-beb5-4faf-98e3-d0cfc539e638"
+          asi:name="TabIndex"
+          apvi:propertyId="aa8e940a-dca0-4194-a5e9-74360751e9be"
+          pvi1:value="7" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="8c8a4761-4b11-49dc-af96-295eaffa2ef6"
+          asi:name="CaptionPosition"
+          apvi:propertyId="9ee04769-9974-4c0d-a878-be0596e1e39b"
+          pvi1:value="0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="98e357ce-ef17-457e-9b01-2712ae4ff3b1"
+          asi:name="LookupId"
+          apvi:propertyId="127a03e9-d7a9-4f97-82dc-961b0bbad9ce"
+          pvi1:value="e5598c07-386d-4df2-b093-b9a23877e0f5" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="a6dc4bfa-897c-43b9-9bce-1b30955cb446"
+          asi:name="ReadOnly"
+          apvi:propertyId="dd03f762-29b3-4382-93e3-b8bc81e540b3"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="be768f84-0023-46d2-9f77-28d6fad5b84e"
+          asi:name="GridColumnCaption"
+          apvi:propertyId="c3e648c1-d2af-4678-af6c-57bd3324f865" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="d03f4f7c-2ad6-41e2-ba8d-e9e3b44ecf46"
+          asi:name="Left"
+          apvi:propertyId="e50fb2eb-82a1-4955-ba18-ca3f94d7877a"
+          pvi1:value="108" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="dedee770-328c-478d-b959-5e983d052ba0"
+          asi:name="Height"
+          apvi:propertyId="1d5b8679-2e7b-49a0-b9c7-008d9feaca02"
+          pvi1:value="20" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="e44c7575-8c8b-4d7c-a3c7-9282eab66257"
+          asi:name="HideOnForm"
+          apvi:propertyId="548df2b2-2e9b-4c8e-ab05-f55a0d798490"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="ea83c234-eb0b-42b5-a1c7-b0d19c161e5d"
+          asi:name="GridColumnWidth"
+          apvi:propertyId="8be4ed84-02e9-473c-9edd-d6e7c6282412"
+          pvi1:value="100" />
+      </csi:ControlSetItem>
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="0011e75f-275f-43ad-8749-d863fa280ccd"
+        asi:name="PipelinePriceMember"
+        apvi:propertyId="63642a1c-b4ad-4984-b487-befbd0a4b216" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="030b954e-fef3-4cb3-bdf3-d54d2664ea28"
+        asi:name="IsMapSupported"
+        apvi:propertyId="d4ecde27-8521-4983-b99a-5e8821b881cb"
+        pvi1:value="false" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="049049ea-1659-48d7-82d7-a2d98e710164"
+        asi:name="Width"
+        apvi:propertyId="16c346fc-561e-404b-a76a-7198ab488710"
+        pvi1:value="600" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="08e0a754-d872-4493-aa72-db902742d50c"
+        asi:name="CalendarResourceNameLookupField"
+        apvi:propertyId="fa8c5b1c-42fa-4eeb-9c5f-a073625e5a22" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="0d061e72-e8cc-47b1-b70d-f5ece8f5be01"
+        asi:name="CalendarResourceIdMember"
+        apvi:propertyId="8ae87ccd-e465-4fc9-be2c-fc7cadb3df0f" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="0db40b05-a10d-453b-894f-444bfbef7cad"
+        asi:name="CalendarViewStyleId"
+        apvi:propertyId="85e7c9e2-0c94-47a2-b297-63c19270cf40"
+        pvi1:value="00000000-0000-0000-0000-000000000000" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="10c3c226-34e6-44a7-884e-dc57bb2d3a46"
+        asi:name="HideNavigationPanel"
+        apvi:propertyId="298b927a-509d-4c65-930c-c871746fb7e2"
+        pvi1:value="false" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="147fa33d-3ea8-4d4d-957f-0bc6366dc231"
+        asi:name="MapLayers"
+        apvi:propertyId="032cc7ad-fcdf-4abc-b848-3be01947a5b8" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="1ff513ea-4c52-495f-bf84-54e15c1919a2"
+        asi:name="DefaultCalendarView"
+        apvi:propertyId="35a06531-13c7-4cf4-bec9-1406ff912040"
+        pvi1:value="0" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="26bdab27-f06c-4a04-ad58-445cd44b85fc"
+        asi:name="SelectionMember"
+        apvi:propertyId="f3a804f3-61c9-4215-8c42-2b9edd0c4ba1" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="343963e1-7d83-4e2e-9bba-b20217a3b0d7"
+        asi:name="ShowDeleteButton"
+        apvi:propertyId="c9e691f4-520e-46a8-b1a1-941ae833bf88"
+        pvi1:value="true" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="36af0061-66ec-4ef9-ab61-d4b4d3f31df3"
+        asi:name="IsCalendarSupported"
+        apvi:propertyId="a3bfb334-aa7d-4507-ba2c-75017676892f"
+        pvi1:value="false" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="39fd777e-dac5-4c68-85eb-6de141ff77b0"
+        asi:name="MapIconMember"
+        apvi:propertyId="76f51292-1b14-43e3-b044-89d6c1234d5c" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="3adf74d2-479f-4838-b36f-2c8c2437ee6e"
+        asi:name="TabIndex"
+        apvi:propertyId="3496cb84-734e-4100-b8fc-f54431d82770"
+        pvi1:value="0" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="3cc7b071-e8cc-4c5f-be14-6f84eb3eb40f"
+        asi:name="CalendarCustomSortMember"
+        apvi:propertyId="d3e6cd08-af2d-412f-927f-d4e972a0e380" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="407a2f20-117b-4062-bd4d-93564599a9d9"
+        asi:name="ShowNewButton"
+        apvi:propertyId="af590ff2-4668-40e3-8195-e1a1f735d433"
+        pvi1:value="true" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="43435d3d-5def-4ae8-bf36-eb77295da3a9"
+        asi:name="Top"
+        apvi:propertyId="0ab85221-d0b8-4df7-bfcc-ac196db06439"
+        pvi1:value="0" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="4ac8742d-6f35-4cd0-ae97-6a0f8f0d8c1e"
+        asi:name="OrderMember"
+        apvi:propertyId="5e622365-4906-444e-a802-443bee69c542" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="4fc95cd4-2b86-44c2-b411-4a8c8be4b88e"
+        asi:name="IsGridHeightDynamic"
+        apvi:propertyId="d7a13674-7f44-4463-a595-2fb3ab1dbb61"
+        pvi1:value="false" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="50410dad-7617-46c6-b185-8a1850b75e45"
+        asi:name="MapTextMember"
+        apvi:propertyId="cd590061-51dc-4cce-a423-d427357d5a03" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="580e932e-0e8d-4c67-a232-d7950f48f352"
+        asi:name="GridVisible"
+        apvi:propertyId="84ee631d-39c1-4ecd-91f9-24e434507bc7"
+        pvi1:value="true" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="5a9ea89a-e848-4850-9292-153f83de75fe"
+        asi:name="IsPipelineVisible"
+        apvi:propertyId="c679d676-0489-44d8-a604-77b1c0dbdeb6"
+        pvi1:value="false" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="5b46298d-5967-4c65-8556-8fe9cd9e13af"
+        asi:name="IsVisualEditorVisible"
+        apvi:propertyId="b1b2e6a0-f7f5-44f1-abea-0f3b34da6b76"
+        pvi1:value="false" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="5b763a94-5ab3-441f-83fe-4a011142e790"
+        asi:name="CalendarShowAllResources"
+        apvi:propertyId="9e6a6536-c207-4c72-9374-12b6a31d1395"
+        pvi1:value="false" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="5cabc2b3-d315-4b27-aadf-e52c438af760"
+        asi:name="PipelineStateMember"
+        apvi:propertyId="e5434a33-cb85-47d9-a56f-f81456706911" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="618a4eb5-e89b-4ec2-b6db-946b12b2938d"
+        asi:name="PipelineDateMember"
+        apvi:propertyId="b8048914-a6a8-4ec2-9063-ba40ea7643b0" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="666a0e74-4ce7-4723-b750-b1936b6cc7cb"
+        asi:name="CalendarDateToMember"
+        apvi:propertyId="f8a067fe-7753-4393-9ab9-70ca3c0c0b11" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="688a2010-fc3d-4a22-8e54-778b85d330ef"
+        asi:name="DefaultConfiguration"
+        apvi:propertyId="76adc867-8e5c-4d20-869f-e47ecadedf47" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="6ae6fdf5-886e-46ce-8e88-63199ac93aa5"
+        asi:name="DataMember"
+        apvi:propertyId="8c12e0ab-e4bd-4675-8f12-c5930a07be14" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="73df8e30-13db-412c-8972-afae2bc4c218"
+        asi:name="MapAzimuthMember"
+        apvi:propertyId="049c3765-137e-4f7c-a9f5-bef4d9561e61" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="73f0b119-df6a-4e23-b66c-764250ba8b0d"
+        asi:name="MapTextRotationMember"
+        apvi:propertyId="0688ff2b-b946-463f-9e87-069fa03387c9" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="77abb749-4b9f-4763-918c-138d748b5f4a"
+        asi:name="IndependentDataSourceId"
+        apvi:propertyId="e47201b5-5334-4748-8f04-1626ef9ee93c"
+        pvi1:value="00000000-0000-0000-0000-000000000000" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="80160c54-f4ef-4d05-acb8-5633686cad13"
+        asi:name="CalendarDateFromMember"
+        apvi:propertyId="30e6c918-04b4-4628-90c9-1ba607c9d998" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="87af80e0-5c6d-4c23-ba19-ffa2522066c0"
+        asi:name="MapTextLocationMember"
+        apvi:propertyId="1ca1946f-3b37-4c49-8443-10c1503dc76c" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="8899f688-38f4-4971-9045-a5288709e63f"
+        asi:name="PipelineNameMember"
+        apvi:propertyId="6cc64b12-082f-48cd-be8f-6780211718fe" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="8f06547a-48bb-4d38-b2ff-8b7b6cb6f786"
+        asi:name="NewRecordInDetailView"
+        apvi:propertyId="dfed9e9e-2ab8-4ea8-b9de-2b6a31d1b1af"
+        pvi1:value="false" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="9176613c-68b7-4e31-8b94-812871c8e3ee"
+        asi:name="IsVisualEditorSupported"
+        apvi:propertyId="ba13e820-a44c-43e4-8927-f5026ab11a3a"
+        pvi1:value="false" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="9adb35a1-585c-481f-af3a-33d48a456bb4"
+        asi:name="Height"
+        apvi:propertyId="2e965f41-7fea-480b-a44a-095637d0af7d"
+        pvi1:value="639" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="9ebd700e-5c85-4351-a010-ff4599e91234"
+        asi:name="IsDraggingEnabled"
+        apvi:propertyId="f142959e-1909-4769-acf8-e035a345642a"
+        pvi1:value="false" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="a92b0221-0031-403d-bc0a-335536d4fe03"
+        asi:name="PipelineStateLookupId"
+        apvi:propertyId="91c94efb-ef4a-4851-a427-4d10f6c0a923"
+        pvi1:value="00000000-0000-0000-0000-000000000000" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="a959619a-86c2-4880-ac56-dee0392afcb3"
+        asi:name="DisableActionButtons"
+        apvi:propertyId="c7625dc7-56c7-4072-a107-390de90a13e5"
+        pvi1:value="false" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="ab88df21-51a1-4931-824a-b3f68e2ff507"
+        asi:name="HideCopyButton"
+        apvi:propertyId="4cbf6280-e2ca-4fdf-b621-66df94961094"
+        pvi1:value="false" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="ad666f8b-1061-4d94-8fda-136915d75976"
+        asi:name="StyleId"
+        apvi:propertyId="5dc5a7d0-4ce9-496e-b528-c10e73368ee5"
+        pvi1:value="00000000-0000-0000-0000-000000000000" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="b2fe07af-0ff9-4f55-bc6e-a2228ec0a40d"
+        asi:name="CalendarDateDueMember"
+        apvi:propertyId="87bb70a8-a0a7-4c4e-9f18-5724d74b3b98" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="b6132de8-c8f2-40da-8476-0e138b0390e3"
+        asi:name="Left"
+        apvi:propertyId="2ed67118-feb2-4529-bf0b-524d38ab408c"
+        pvi1:value="0" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="b6a18d41-6a6a-47f3-9dff-c6b6e0a19b07"
+        asi:name="IndependentDataSourceMethodId"
+        apvi:propertyId="cf2165e0-27f2-4155-a003-a861bbe396ef"
+        pvi1:value="00000000-0000-0000-0000-000000000000" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="bc5072f7-e2aa-4581-986c-1c8c56b571fb"
+        asi:name="CalendarRowHeightConstantId"
+        apvi:propertyId="8842aa84-6723-411f-ab53-7bf69c00e05a"
+        pvi1:value="00000000-0000-0000-0000-000000000000" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="ca6f6fec-1269-4eec-8e93-0e7f1e4a8dd4"
+        asi:name="MapLocationMember"
+        apvi:propertyId="2e429e40-0776-4de8-b6d8-2a3b4e56548c" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="cce45cf0-fe4f-4f42-8b57-50ccbc3c9d22"
+        asi:name="IconId"
+        apvi:propertyId="c9a65ec4-4a73-4351-b86a-deb76329b98f"
+        pvi1:value="00000000-0000-0000-0000-000000000000" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="cf7deff4-e140-4122-8ac3-19001c7eb78b"
+        asi:name="IsCalendarVisible"
+        apvi:propertyId="4f2ad140-c94b-49eb-9e65-4a52e3cb3e4e"
+        pvi1:value="false" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="cf944563-f78e-4e15-bd36-45835c7f8fcd"
+        asi:name="MaxDynamicGridHeight"
+        apvi:propertyId="147afba9-d58f-4d82-9388-b1f7954efc96"
+        pvi1:value="0" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="d4110535-e862-4790-b508-f72b4b1927ce"
+        asi:name="ImplicitFilter"
+        apvi:propertyId="c3f96d4c-f4c3-42ca-af5b-e46b4e7536e6" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="d5946b5a-3d25-4f13-a9bd-6fb4229abcaa"
+        asi:name="DraggingLabelMember"
+        apvi:propertyId="cc52b1dd-ac5c-41e9-b054-688e18c91a97" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="d683de7b-5200-480f-9f09-a7966caa598f"
+        asi:name="CalendarDescriptionMember"
+        apvi:propertyId="0646ac0a-46ff-419f-a7b4-3892877ba9dc" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="d86aea8b-8b2e-4644-84e0-ab64075ea795"
+        asi:name="CalendarIsFinishedMember"
+        apvi:propertyId="ff52e0c4-c2a8-4d47-ae9b-7cb5bcbb415a" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="e2fbd31b-c739-49da-b282-9694cb76163d"
+        asi:name="IsPipelineSupported"
+        apvi:propertyId="32a68d80-174e-46ba-b0ca-b86c6fb5abc0"
+        pvi1:value="false" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="ea402ddf-5996-4a39-8e0e-e99fa23a3773"
+        asi:name="IndependentDataSourceSortId"
+        apvi:propertyId="dc3ab7b2-3183-4ad4-bafe-886a2407c1bf"
+        pvi1:value="00000000-0000-0000-0000-000000000000" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="ed7eae21-89d3-4887-9614-446f63417084"
+        asi:name="MapTextColorMember"
+        apvi:propertyId="02d9ba6b-e6ec-46f4-8073-6dc398c081e5" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="ef28d6b3-e725-4067-88a6-1affb5b4ce98"
+        asi:name="IsMapVisible"
+        apvi:propertyId="4584fc29-2af7-404e-83ec-3f4847afa367"
+        pvi1:value="false" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="f04f1864-e005-4e79-812e-c8eb459355b3"
+        asi:name="PanelTitle"
+        apvi:propertyId="8e2ee6f6-ef26-4954-ae70-b864e3ef21f2"
+        pvi1:value="Screen Section Widgets" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="f08b861b-4254-4bf7-b07b-d1a33f482b56"
+        asi:name="CalendarNameMember"
+        apvi:propertyId="6441ece9-86a8-4394-a33a-4a4bdd4489e9" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="f54b8232-08e6-4c20-b08c-ca99caa3134a"
+        asi:name="MapResolution"
+        apvi:propertyId="ac6384aa-a8b8-4344-8402-7a53e1f94c13"
+        pvi1:value="0" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="f9650e22-99e1-4a0c-a655-00b0ced1cf1c"
+        asi:name="MapCenter"
+        apvi:propertyId="9724950e-a16b-4844-9038-15f0242a09c8" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="f9d1c34f-5885-4e45-bbdc-8c4f848b4347"
+        asi:name="MapColorMember"
+        apvi:propertyId="9c6b43b4-df9a-455d-bbe3-70921e0790db" />
+    </csi:ControlSetItem>
+  </pcs:PanelControlSet>
+</x:file>
