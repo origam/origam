@@ -23,10 +23,14 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
+using Moq;
 using NUnit.Framework;
+using Origam.Security.Common;
+using Origam.Server.Authorization;
 using Origam.Server.Configuration;
 using Origam.Server.Identity.Controllers;
 using Origam.Server.Identity.Models;
@@ -47,6 +51,14 @@ public class ResetPasswordReturnUrlTests
         Assert.That(result, Is.InstanceOf<ViewResult>());
         var model = (ResetPasswordViewModel)((ViewResult)result).Model;
         Assert.That(model.ReturnUrl, Is.EqualTo(Uri.UnescapeDataString(returnUrl)));
+
+        var confirmation = controller.ResetPasswordConfirmation(returnUrl);
+
+        Assert.That(confirmation, Is.InstanceOf<ViewResult>());
+        Assert.That(
+            ((ResetPasswordConfirmationViewModel)((ViewResult)confirmation).Model).ReturnUrl,
+            Is.EqualTo(model.ReturnUrl)
+        );
     }
 
     [TestCase("https://evil.example/login")]
@@ -65,13 +77,22 @@ public class ResetPasswordReturnUrlTests
     [TestCase("https://web.example/callback")]
     [TestCase("https://mobile.example/callback")]
     [TestCase(" ")]
-    public void UnconfiguredReturnUrlRefusesReset(string returnUrl)
+    public async Task UnconfiguredReturnUrlRefusesReset(string returnUrl)
     {
         var controller = CreateController();
 
         var result = controller.ResetPassword("token", "user@example.com", returnUrl);
 
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
+        Assert.That(
+            controller.ResetPasswordConfirmation(returnUrl),
+            Is.InstanceOf<BadRequestResult>()
+        );
+        var postedModel = new ResetPasswordViewModel { ReturnUrl = returnUrl };
+        Assert.That(await controller.ResetPassword(postedModel), Is.InstanceOf<BadRequestResult>());
+
+        controller.ModelState.AddModelError("Password", "Invalid password");
+        Assert.That(await controller.ResetPassword(postedModel), Is.InstanceOf<BadRequestResult>());
     }
 
     [TestCase(null)]
@@ -82,18 +103,110 @@ public class ResetPasswordReturnUrlTests
 
         Assert.That(result, Is.InstanceOf<ViewResult>());
         Assert.That(((ResetPasswordViewModel)((ViewResult)result).Model).ReturnUrl, Is.Null);
+
+        var confirmation = CreateController().ResetPasswordConfirmation(returnUrl);
+        Assert.That(confirmation, Is.InstanceOf<ViewResult>());
+        Assert.That(
+            ((ResetPasswordConfirmationViewModel)((ViewResult)confirmation).Model).ReturnUrl,
+            Is.Null
+        );
     }
 
     [Test]
-    public void MissingClientConfigurationRefusesSuppliedReturnUrl()
+    public async Task MissingClientConfigurationRefusesSuppliedReturnUrl()
     {
-        var result = CreateController(configureClients: false)
-            .ResetPassword("token", "user@example.com", "https://web.example/login");
+        var controller = CreateController(configureClients: false);
+        const string returnUrl = "https://web.example/login";
+        var result = controller.ResetPassword("token", "user@example.com", returnUrl);
 
         Assert.That(result, Is.InstanceOf<BadRequestResult>());
+        Assert.That(
+            controller.ResetPasswordConfirmation(returnUrl),
+            Is.InstanceOf<BadRequestResult>()
+        );
+        Assert.That(
+            await controller.ResetPassword(new ResetPasswordViewModel { ReturnUrl = returnUrl }),
+            Is.InstanceOf<BadRequestResult>()
+        );
     }
 
-    private static AccountController CreateController(bool configureClients = true)
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("https://web.example/login")]
+    [TestCase("https://mobile.example/login")]
+    public async Task ValidReturnUrlSurvivesPostAndConfirmation(string returnUrl)
+    {
+        foreach (bool userExists in new[] { false, true })
+        {
+            var userManager = new Mock<UserManager<IOrigamUser>>(
+                Mock.Of<IUserStore<IOrigamUser>>(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+            );
+            IOrigamUser user = userExists ? new User() : null;
+            userManager
+                .Setup(manager => manager.FindByEmailAsync("user@example.com"))
+                .ReturnsAsync(user);
+            userManager
+                .Setup(manager => manager.ResetPasswordAsync(user, "token", "password"))
+                .ReturnsAsync(IdentityResult.Success);
+            var controller = CreateController(userManager: userManager.Object);
+
+            var result = await controller.ResetPassword(
+                new ResetPasswordViewModel
+                {
+                    Email = "user@example.com",
+                    Code = "token",
+                    Password = "password",
+                    ReturnUrl = returnUrl,
+                }
+            );
+
+            Assert.That(result, Is.InstanceOf<RedirectToActionResult>());
+            var redirect = (RedirectToActionResult)result;
+            Assert.That(
+                redirect.ActionName,
+                Is.EqualTo(nameof(AccountController.ResetPasswordConfirmation))
+            );
+            var confirmation = controller.ResetPasswordConfirmation(
+                (string)redirect.RouteValues["returnUrl"]
+            );
+            Assert.That(confirmation, Is.InstanceOf<ViewResult>());
+            Assert.That(
+                ((ResetPasswordConfirmationViewModel)((ViewResult)confirmation).Model).ReturnUrl,
+                Is.EqualTo(string.IsNullOrEmpty(returnUrl) ? null : returnUrl)
+            );
+            userManager.Verify(
+                manager => manager.ResetPasswordAsync(user, "token", "password"),
+                userExists ? Times.Once() : Times.Never()
+            );
+        }
+    }
+
+    [TestCase("https://web.example/login")]
+    [TestCase("https://mobile.example/login")]
+    public async Task AllowedReturnUrlPreservesInvalidPasswordForm(string returnUrl)
+    {
+        var controller = CreateController();
+        controller.ModelState.AddModelError("Password", "Invalid password");
+        var model = new ResetPasswordViewModel { ReturnUrl = returnUrl };
+
+        var result = await controller.ResetPassword(model);
+
+        Assert.That(result, Is.InstanceOf<ViewResult>());
+        Assert.That(((ViewResult)result).Model, Is.SameAs(model));
+    }
+
+    private static AccountController CreateController(
+        bool configureClients = true,
+        UserManager<IOrigamUser> userManager = null
+    )
     {
         var settings = new Dictionary<string, string>
         {
@@ -116,7 +229,7 @@ public class ResetPasswordReturnUrlTests
             new ConfigurationBuilder().AddInMemoryCollection(settings).Build()
         );
         return new AccountController(
-            userManager: null,
+            userManager: userManager,
             signInManager: null,
             schemeProvider: null,
             mailService: null,

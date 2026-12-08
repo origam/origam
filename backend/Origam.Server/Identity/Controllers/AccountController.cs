@@ -326,24 +326,25 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
             Email = mail,
             ReturnUrl = string.IsNullOrEmpty(returnUrl) ? null : Uri.UnescapeDataString(returnUrl),
         };
-        if (!string.IsNullOrEmpty(model.ReturnUrl))
+        if (!IsPasswordResetReturnUrlAllowed(model.ReturnUrl))
         {
-            var templates = openIddictConfig.ClientApplicationTemplates;
-            bool isAllowed =
-                (templates.WebClient?.RedirectUris ?? []).Contains(
-                    model.ReturnUrl,
-                    StringComparer.Ordinal
-                )
-                || (templates.MobileClient?.RedirectUris ?? []).Contains(
-                    model.ReturnUrl,
-                    StringComparer.Ordinal
-                );
-            if (!isAllowed)
-            {
-                return BadRequest();
-            }
+            return BadRequest();
         }
         return View(model);
+    }
+
+    private bool IsPasswordResetReturnUrlAllowed(string returnUrl)
+    {
+        if (string.IsNullOrEmpty(returnUrl))
+        {
+            return true;
+        }
+        var templates = openIddictConfig.ClientApplicationTemplates;
+        return (templates.WebClient?.RedirectUris ?? []).Contains(returnUrl, StringComparer.Ordinal)
+            || (templates.MobileClient?.RedirectUris ?? []).Contains(
+                returnUrl,
+                StringComparer.Ordinal
+            );
     }
 
     [HttpPost]
@@ -354,6 +355,10 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
         if (!configOptions.AllowPasswordReset)
         {
             return RedirectToAction(nameof(Login), controllerName: "Account");
+        }
+        if (!IsPasswordResetReturnUrlAllowed(model.ReturnUrl))
+        {
+            return BadRequest();
         }
         if (!ModelState.IsValid)
         {
@@ -368,7 +373,9 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
                 controllerName: "Account",
                 routeValues: new
                 {
-                    returnUrl = Uri.EscapeDataString(model.ReturnUrl ?? "/account/login"),
+                    returnUrl = string.IsNullOrEmpty(model.ReturnUrl)
+                        ? null
+                        : Uri.EscapeDataString(model.ReturnUrl),
                 }
             );
         }
@@ -381,7 +388,9 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
                 controllerName: "Account",
                 routeValues: new
                 {
-                    returnUrl = Uri.EscapeDataString(model.ReturnUrl ?? "/account/login"),
+                    returnUrl = string.IsNullOrEmpty(model.ReturnUrl)
+                        ? null
+                        : Uri.EscapeDataString(model.ReturnUrl),
                 }
             );
         }
@@ -397,6 +406,10 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
         {
             ReturnUrl = string.IsNullOrEmpty(returnUrl) ? null : Uri.UnescapeDataString(returnUrl),
         };
+        if (!IsPasswordResetReturnUrlAllowed(model.ReturnUrl))
+        {
+            return BadRequest();
+        }
         return View(model);
     }
 
