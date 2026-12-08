@@ -251,12 +251,12 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
     {
         if (string.IsNullOrEmpty(returnUrl))
         {
-            return "/";
+            return null;
         }
         string decodedUrl = Uri.UnescapeDataString(returnUrl);
         string pattern = @"redirect_uri=([^&#]+)";
         Match match = Regex.Match(decodedUrl, pattern);
-        return match.Success ? match.Groups[1].Value : "/";
+        return match.Success ? match.Groups[1].Value : null;
     }
 
     [HttpPost]
@@ -289,7 +289,7 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
             mailService.SendPasswordResetToken(
                 user,
                 passwordResetToken,
-                model.ReturnUrl,
+                model.ReturnUrl ?? string.Empty,
                 tokenValidityHours: 24
             );
             logger.LogInformation("ForgotPassword - " + model.Email + " Mail was sent.");

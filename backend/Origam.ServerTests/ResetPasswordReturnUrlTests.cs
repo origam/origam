@@ -39,6 +39,40 @@ namespace Origam.ServerTests;
 
 public class ResetPasswordReturnUrlTests
 {
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("/")]
+    [TestCase("/connect/authorize?client_id=web")]
+    [TestCase("/connect/authorize?redirect_uri=")]
+    public void MissingRedirectUriDoesNotProduceRejectedResetReturnUrl(string returnUrl)
+    {
+        var controller = CreateController();
+
+        var result = controller.ForgotPassword(returnUrl);
+
+        Assert.That(result, Is.InstanceOf<ViewResult>());
+        var model = (ForgotPasswordViewModel)((ViewResult)result).Model;
+        Assert.That(model.ReturnUrl, Is.Null);
+        Assert.That(
+            controller.ResetPassword("token", "user@example.com", model.ReturnUrl),
+            Is.InstanceOf<ViewResult>()
+        );
+    }
+
+    [Test]
+    public void ForgotPasswordPreservesConfiguredRedirectUri()
+    {
+        var controller = CreateController();
+
+        var result = controller.ForgotPassword(
+            "/connect/authorize?redirect_uri=https%3A%2F%2Fweb.example%2Flogin&client_id=web"
+        );
+
+        Assert.That(result, Is.InstanceOf<ViewResult>());
+        var model = (ForgotPasswordViewModel)((ViewResult)result).Model;
+        Assert.That(model.ReturnUrl, Is.EqualTo("https://web.example/login"));
+    }
+
     [TestCase("https://web.example/login")]
     [TestCase("https://mobile.example/login")]
     [TestCase("https%3A%2F%2Fweb.example%2Flogin")]
