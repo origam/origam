@@ -136,13 +136,13 @@ public class ResetPasswordReturnUrlTests
         var result = CreateController().ResetPassword("token", "user@example.com", returnUrl);
 
         Assert.That(result, Is.InstanceOf<ViewResult>());
-        Assert.That(((ResetPasswordViewModel)((ViewResult)result).Model).ReturnUrl, Is.Null);
+        Assert.That(((ResetPasswordViewModel)((ViewResult)result).Model).ReturnUrl, Is.Empty);
 
         var confirmation = CreateController().ResetPasswordConfirmation(returnUrl);
         Assert.That(confirmation, Is.InstanceOf<ViewResult>());
         Assert.That(
             ((ResetPasswordConfirmationViewModel)((ViewResult)confirmation).Model).ReturnUrl,
-            Is.Null
+            Is.Empty
         );
     }
 
@@ -214,7 +214,7 @@ public class ResetPasswordReturnUrlTests
             Assert.That(confirmation, Is.InstanceOf<ViewResult>());
             Assert.That(
                 ((ResetPasswordConfirmationViewModel)((ViewResult)confirmation).Model).ReturnUrl,
-                Is.EqualTo(string.IsNullOrEmpty(returnUrl) ? null : returnUrl)
+                Is.EqualTo(returnUrl ?? string.Empty)
             );
             userManager.Verify(
                 manager => manager.ResetPasswordAsync(user, "token", "password"),

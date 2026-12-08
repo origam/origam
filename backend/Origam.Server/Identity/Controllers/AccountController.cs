@@ -249,11 +249,7 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
 
     private string ExtractRedirectUriFromReturnUrl(string returnUrl)
     {
-        if (string.IsNullOrEmpty(returnUrl))
-        {
-            return null;
-        }
-        string decodedUrl = Uri.UnescapeDataString(returnUrl);
+        string decodedUrl = Uri.UnescapeDataString(returnUrl ?? string.Empty);
         string pattern = @"redirect_uri=([^&#]+)";
         Match match = Regex.Match(decodedUrl, pattern);
         return match.Success ? match.Groups[1].Value : null;
@@ -324,7 +320,7 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
         var model = new ResetPasswordViewModel
         {
             Email = mail,
-            ReturnUrl = string.IsNullOrEmpty(returnUrl) ? null : Uri.UnescapeDataString(returnUrl),
+            ReturnUrl = Uri.UnescapeDataString(returnUrl ?? string.Empty),
         };
         if (!IsPasswordResetReturnUrlAllowed(model.ReturnUrl))
         {
@@ -373,9 +369,7 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
                 controllerName: "Account",
                 routeValues: new
                 {
-                    returnUrl = string.IsNullOrEmpty(model.ReturnUrl)
-                        ? null
-                        : Uri.EscapeDataString(model.ReturnUrl),
+                    returnUrl = Uri.EscapeDataString(model.ReturnUrl ?? string.Empty),
                 }
             );
         }
@@ -388,9 +382,7 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
                 controllerName: "Account",
                 routeValues: new
                 {
-                    returnUrl = string.IsNullOrEmpty(model.ReturnUrl)
-                        ? null
-                        : Uri.EscapeDataString(model.ReturnUrl),
+                    returnUrl = Uri.EscapeDataString(model.ReturnUrl ?? string.Empty),
                 }
             );
         }
@@ -404,7 +396,7 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
     {
         var model = new ResetPasswordConfirmationViewModel
         {
-            ReturnUrl = string.IsNullOrEmpty(returnUrl) ? null : Uri.UnescapeDataString(returnUrl),
+            ReturnUrl = Uri.UnescapeDataString(returnUrl ?? string.Empty),
         };
         if (!IsPasswordResetReturnUrlAllowed(model.ReturnUrl))
         {
