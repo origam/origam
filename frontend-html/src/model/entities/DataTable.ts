@@ -386,7 +386,9 @@ export class DataTable implements IDataTable {
         // Returned rows may contain values that are not exposed by this screen's model.
         for (const dataSourceField of this.dataSource.fields) {
           const i = dataSourceField.index;
-          if (!(i in row)) continue;
+          if (!(i in row)) {
+            continue;
+          }
           if (oldRow && row[i] !== oldRow[i]) {
             rowData.dirtyFormValues.delete(dataSourceField.name);
             rowData.dirtyValues.delete(dataSourceField.name);

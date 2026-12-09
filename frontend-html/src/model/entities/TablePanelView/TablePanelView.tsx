@@ -327,14 +327,18 @@ export class TablePanelView implements ITablePanelView {
     return yield*uiActionCriticalSection.runGenerator(function*() {
       const dataView = getDataView(self);
       try {
-        if (!(yield*resetInvalidSelection(self))) return;
+        if (!(yield*resetInvalidSelection(self))) {
+          return;
+        }
         const currentRow = getDataTable(self).getRowById(rowId);
         if (!currentRow) {
           dataView.isSelectionValid = false;
           return;
         }
         dataView.isSelectionValid = yield*self.applySelectionCellClick(event, currentRow, rowId);
-        if (dataView.isSelectionValid) dataView.selectionRecoveryRowIds.clear();
+        if (dataView.isSelectionValid) {
+          dataView.selectionRecoveryRowIds.clear();
+        }
       } catch (error) {
         dataView.isSelectionValid = false;
         throw error;
@@ -367,7 +371,9 @@ export class TablePanelView implements ITablePanelView {
       rowsToSelect.push({row, id: rowId});
     }
 
-    if (rowsToSelect.length === 0) return false;
+    if (rowsToSelect.length === 0) {
+      return false;
+    }
 
     this.lastSelectedRowId = rowsToSelect.slice(-1)[0].id;
 
@@ -382,7 +388,9 @@ export class TablePanelView implements ITablePanelView {
     const selectionMember = getSelectionMember(this);
     if (!!selectionMember) {
       const dataSourceField = getDataSourceFieldByName(this, selectionMember);
-      if (!dataSourceField) return false;
+      if (!dataSourceField) {
+        return false;
+      }
       for (let rowToSelect of rowsToSelect) {
         getDataView(this).selectionRecoveryRowIds.add(rowToSelect.id);
         dataTable.setDirtyValue(rowToSelect.row, selectionMember, newSelectionState);
@@ -391,7 +399,9 @@ export class TablePanelView implements ITablePanelView {
       for (let rowToSelect of rowsToSelect) {
         const updatedRow = dataTable.getRowById(rowToSelect.id);
         if (getDataTable(this) !== dataTable || !updatedRow
-          || dataTable.getDirtyValues(updatedRow).has(selectionMember)) return false;
+          || dataTable.getDirtyValues(updatedRow).has(selectionMember)) {
+          return false;
+        }
         const updatedSelectionState = dataTable.getCellValueByDataSourceField(updatedRow, dataSourceField);
         yield*setSelectedStateRowId(this)(rowToSelect.id, updatedSelectionState);
       }

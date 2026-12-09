@@ -77,8 +77,11 @@ function createContext() {
       : selectedRowIds.has(id),
     hasSelectedRowId: (id: string) => selectedRowIds.has(id),
     setSelectedState: jest.fn((id: string, state: boolean) => {
-      if (state) selectedRowIds.add(id);
-      else selectedRowIds.delete(id);
+      if (state) {
+        selectedRowIds.add(id);
+      } else {
+        selectedRowIds.delete(id);
+      }
     }),
     updateSelectedIds() {},
     *reselectOrSelectFirst() {},
@@ -89,7 +92,9 @@ function createContext() {
       *onFlushData() {
         for (const row of ctx.dataTable.getDirtyValueRows()) {
           const dirty = ctx.dataTable.getDirtyValues(row);
-          if (dirty.has(ctx.selectionMember)) row[1] = dirty.get(ctx.selectionMember);
+          if (dirty.has(ctx.selectionMember)) {
+            row[1] = dirty.get(ctx.selectionMember);
+          }
           dirty.clear();
         }
       },
@@ -98,7 +103,9 @@ function createContext() {
       rows: [["A"], ["B"]],
       get allRows() { return this.rows; },
       setDirtyValue: jest.fn((row: string[], field: string, value: any) => {
-        if (!dirtyValues.has(row[0])) dirtyValues.set(row[0], new Map());
+        if (!dirtyValues.has(row[0])) {
+          dirtyValues.set(row[0], new Map());
+        }
         dirtyValues.get(row[0])!.set(field, value);
       }),
       deleteAdditionalCellData(row: string[], field: string) { dirtyValues.get(row[0])?.delete(field); },

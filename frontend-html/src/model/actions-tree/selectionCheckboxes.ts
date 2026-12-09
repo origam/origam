@@ -44,7 +44,9 @@ export function setSelectedStateRowId(ctx: any) {
 // and the caller successfully applies the user's new choice.
 export function* resetInvalidSelection(ctx: any): Generator<any, boolean, any> {
   const dataView = getDataView(ctx);
-  if (dataView.isSelectionValid) return true;
+  if (dataView.isSelectionValid) {
+    return true;
+  }
 
   getTablePanelView(ctx)?.resetSelectionRange();
   const dataTable = getDataTable(ctx);
@@ -52,7 +54,9 @@ export function* resetInvalidSelection(ctx: any): Generator<any, boolean, any> {
   const selectionMember = getSelectionMember(ctx);
   if (selectionMember && rowIds.length > 0) {
     const field = getDataSourceFieldByName(ctx, selectionMember);
-    if (!field) return false;
+    if (!field) {
+      return false;
+    }
     const missingIds = rowIds.filter(id => !dataTable.getRowById(id));
     if (missingIds.length > 0) {
       const discard = yield askYesNoQuestion(
@@ -64,10 +68,14 @@ export function* resetInvalidSelection(ctx: any): Generator<any, boolean, any> {
           missingIds.length
         )
       );
-      if (!discard || getDataTable(ctx) !== dataTable) return false;
+      if (!discard || getDataTable(ctx) !== dataTable) {
+        return false;
+      }
       for (const id of missingIds) {
         // A row may have reappeared while the question was open. Recover it normally.
-        if (dataTable.getRowById(id)) continue;
+        if (dataTable.getRowById(id)) {
+          continue;
+        }
         // This also removes pending form edits, but only after explicit confirmation.
         dataTable.additionalRowData.delete(id);
         dataView.selectedRowIds.delete(id);
@@ -78,13 +86,17 @@ export function* resetInvalidSelection(ctx: any): Generator<any, boolean, any> {
     if (rowIds.length > 0) {
       // Resolve hidden affected rows by ID, rather than resetting all loaded rows.
       const rows = rowIds.map(id => dataTable.getRowById(id));
-      if (rows.some(row => !row)) return false;
+      if (rows.some(row => !row)) {
+        return false;
+      }
       for (const row of rows) {
         dataTable.deleteAdditionalCellData(row!, selectionMember);
         dataTable.setDirtyValue(row!, selectionMember, false);
       }
       yield*getFormScreenLifecycle(ctx).onFlushData();
-      if (getDataTable(ctx) !== dataTable) return false;
+      if (getDataTable(ctx) !== dataTable) {
+        return false;
+      }
       for (const id of rowIds) {
         const row = dataTable.getRowById(id);
         if (!row || dataTable.getDirtyValues(row).has(selectionMember)
@@ -94,7 +106,9 @@ export function* resetInvalidSelection(ctx: any): Generator<any, boolean, any> {
       }
     }
   }
-  for (const id of rowIds) dataView.selectedRowIds.delete(id);
+  for (const id of rowIds) {
+    dataView.selectedRowIds.delete(id);
+  }
   dataView.selectionRecoveryRowIds.clear();
   dataView.selectAllCheckboxChecked = false;
   return true;
@@ -104,7 +118,9 @@ export function* resetInvalidSelection(ctx: any): Generator<any, boolean, any> {
 export function updateSelectionHeader(ctx: any): void {
   const dataView = getDataView(ctx);
   dataView.selectAllCheckboxChecked = false;
-  if (!dataView.isSelectionValid) return;
+  if (!dataView.isSelectionValid) {
+    return;
+  }
   try {
     const table = dataView.dataTable;
     dataView.selectAllCheckboxChecked = table.rows.length > 0

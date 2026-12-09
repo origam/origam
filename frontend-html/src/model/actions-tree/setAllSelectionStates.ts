@@ -43,7 +43,9 @@ export function setAllSelectionStates(ctx: any, selectionState: boolean) {
           dataView.isSelectionValid = false;
           return;
         }
-        if (!(yield*resetInvalidSelection(ctx))) return;
+        if (!(yield*resetInvalidSelection(ctx))) {
+          return;
+        }
         // Recovery may flush field-backed selection changes, which legitimately replaces
         // the row objects. Compare IDs only and re-read rows by ID afterwards.
         if (getDataTable(ctx) !== dataTable || !hasSameRowIds(dataTable, rowIds)) {
