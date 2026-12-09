@@ -118,7 +118,13 @@ function createContext() {
     },
   };
   ctx.dataTable.parent = ctx;
-  const action: any = { isEnabled: true, mode: IActionMode.MultipleCheckboxes };
+  const action: any = {
+    // Like Action.isEnabled, a MultipleCheckboxes action is disabled by an invalid selection.
+    get isEnabled() {
+      return ctx.checkboxSelection.isValid;
+    },
+    mode: IActionMode.MultipleCheckboxes,
+  };
   return { ctx, action, execute };
 }
 
@@ -285,7 +291,7 @@ test("an invalidated Select All cannot execute the previous selection", async ()
 
 test("a new checkbox choice restores validity after cancelled Select All", async () => {
   const { ctx } = createContext();
-  ctx.checkboxSelection.isValid = false;
+  ctx.checkboxSelection.invalidate();
   ctx.applySelectionCellClick = (TablePanelView.prototype as any).applySelectionCellClick;
   ctx.isMultiSelectEnabled = true;
   ctx.getIsRowSelected = (id: string) => ctx.checkboxSelection.selectedIds.has(id);
@@ -298,7 +304,9 @@ test("a new checkbox choice restores validity after cancelled Select All", async
 test.each([true, false])("missing selection field never restores validity (initially valid: %s)", async valid => {
   const { ctx } = createContext();
   enableIndividualSelection(ctx);
-  ctx.checkboxSelection.isValid = valid;
+  if (!valid) {
+    ctx.checkboxSelection.invalidate();
+  }
   ctx.selectionMember = "MissingField";
   await clickCheckbox(ctx, "A");
   expect(ctx.checkboxSelection.isValid).toBe(false);
@@ -314,7 +322,7 @@ test.each(["regular", "dialog"])("%s action rechecks enablement after acquiring 
   const execution = handler === "regular"
     ? actions.onActionClick(ctx)({}, action)
     : onSelectionDialogActionButtonClick(ctx)({}, action);
-  action.isEnabled = false;
+  Object.defineProperty(action, "isEnabled", { get: () => false });
   loading.resolve();
   await Promise.all([selection, execution]);
   expect(execute).not.toHaveBeenCalled();
@@ -381,8 +389,8 @@ test("a failed reset keeps actions blocked and does not apply the new choice", a
   const { ctx, action, execute } = createContext();
   enableIndividualSelection(ctx);
   enableFieldSelection(ctx);
-  ctx.checkboxSelection.isValid = false;
-  ctx.checkboxSelection.recoveryRowIds.add("A");
+  ctx.checkboxSelection.invalidate();
+  ctx.checkboxSelection.trackUpdatedRow("A");
   ctx.dataTable.rows[0][1] = true;
   ctx.lifecycle.onFlushData = function*() { throw new Error("reset failed"); };
   await expect(clickCheckbox(ctx, "B")).rejects.toThrow("reset failed");
@@ -395,8 +403,8 @@ test("a reset denied by a rule cannot restore selection validity", async () => {
   const { ctx } = createContext();
   enableIndividualSelection(ctx);
   enableFieldSelection(ctx);
-  ctx.checkboxSelection.isValid = false;
-  ctx.checkboxSelection.recoveryRowIds.add("A");
+  ctx.checkboxSelection.invalidate();
+  ctx.checkboxSelection.trackUpdatedRow("A");
   const flush = ctx.lifecycle.onFlushData;
   ctx.lifecycle.onFlushData = function*() {
     yield*flush();
@@ -424,10 +432,10 @@ test.each(["list", "scroll"])("same-ID row substitution invalidates pending Sele
 
 test("successful Select All recovery clears only tracked selections outside the refreshed rows", async () => {
   const { ctx } = createContext();
-  ctx.checkboxSelection.isValid = false;
+  ctx.checkboxSelection.invalidate();
   ctx.checkboxSelection.selectedIds.add("old-partial-row");
   ctx.checkboxSelection.selectedIds.add("unaffected-row");
-  ctx.checkboxSelection.recoveryRowIds.add("old-partial-row");
+  ctx.checkboxSelection.trackUpdatedRow("old-partial-row");
   await setAllSelectionStates(ctx, true);
   expect([...ctx.checkboxSelection.selectedIds]).toEqual(["unaffected-row", "A", "B"]);
   expect(ctx.checkboxSelection.isValid).toBe(true);
@@ -514,10 +522,10 @@ test("header read failures keep the selection invalid without escaping cleanup",
 test("recovery resets the Shift anchor before applying a new checkbox choice", async () => {
   const { ctx } = createContext();
   enableIndividualSelection(ctx);
-  ctx.checkboxSelection.isValid = false;
+  ctx.checkboxSelection.invalidate();
   ctx.lastSelectedRowId = "A";
   ctx.selectionTargetState = false;
-  ctx.checkboxSelection.recoveryRowIds.add("A");
+  ctx.checkboxSelection.trackUpdatedRow("A");
   ctx.checkboxSelection.selectedIds.add("A");
   ctx.dataTable.getExistingRowIdxById = (id: string) => ctx.dataTable.rows.findIndex((row: string[]) => row[0] === id);
   ctx.dataTable.getRowByExistingIdx = (index: number) => ctx.dataTable.rows[index];
@@ -530,7 +538,7 @@ test("recovery resets the Shift anchor before applying a new checkbox choice", a
 
 test("Select All recovery also resets the range-selection anchor", async () => {
   const { ctx } = createContext();
-  ctx.checkboxSelection.isValid = false;
+  ctx.checkboxSelection.invalidate();
   ctx.tablePanelView.lastSelectedRowId = "A";
   ctx.tablePanelView.selectionTargetState = false;
   await setAllSelectionStates(ctx, true);
@@ -551,11 +559,11 @@ async function prepareMissingRecovery() {
   table.setFormDirtyValue(missingRow, "Other", "pending form edit");
   table.setDirtyValue(table.getRowById("B")!, "Selected", true);
   table.setDirtyValue(table.getRowById("D")!, "Other", "unrelated edit");
-  ctx.checkboxSelection.recoveryRowIds.add("A");
-  ctx.checkboxSelection.recoveryRowIds.add("B");
+  ctx.checkboxSelection.trackUpdatedRow("A");
+  ctx.checkboxSelection.trackUpdatedRow("B");
   ctx.checkboxSelection.selectedIds.add("A");
   ctx.checkboxSelection.selectedIds.add("D");
-  ctx.checkboxSelection.isValid = false;
+  ctx.checkboxSelection.invalidate();
   // Simulate unloading/deletion without removing the pending edits stored by ID.
   await table.rowsContainer.set([["B", false], ["C", false], ["D", true]], 0, undefined);
   (table.rowsContainer as ListRowContainer).sortedIds = ["C"];

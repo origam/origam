@@ -332,17 +332,17 @@ export class TablePanelView implements ITablePanelView {
         }
         const currentRow = getDataTable(self).getRowById(rowId);
         if (!currentRow) {
-          dataView.checkboxSelection.isValid = false;
+          dataView.checkboxSelection.invalidate();
           return;
         }
         const isApplied = yield*self.applySelectionCellClick(event, currentRow, rowId);
         if (isApplied) {
           dataView.checkboxSelection.markUpdateSucceeded();
         } else {
-          dataView.checkboxSelection.isValid = false;
+          dataView.checkboxSelection.invalidate();
         }
       } catch (error) {
-        dataView.checkboxSelection.isValid = false;
+        dataView.checkboxSelection.invalidate();
         throw error;
       } finally {
         updateSelectionHeader(self);
@@ -394,7 +394,7 @@ export class TablePanelView implements ITablePanelView {
         return false;
       }
       for (let rowToSelect of rowsToSelect) {
-        getDataView(this).checkboxSelection.recoveryRowIds.add(rowToSelect.id);
+        getDataView(this).checkboxSelection.trackUpdatedRow(rowToSelect.id);
         dataTable.setDirtyValue(rowToSelect.row, selectionMember, newSelectionState);
       }
       yield*getFormScreenLifecycle(this).onFlushData();

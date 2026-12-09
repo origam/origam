@@ -34,7 +34,7 @@ export function hasSelectedRowId(ctx: any, id: string) {
 export function setSelectedStateRowId(ctx: any) {
   return function*toggleSelectedId(id: string, newState: boolean) {
     const dataView = getDataView(ctx);
-    dataView.checkboxSelection.recoveryRowIds.add(id);
+    dataView.checkboxSelection.trackUpdatedRow(id);
     dataView.setSelectedState(id, newState);
   }
 }
@@ -106,11 +106,7 @@ export function* resetInvalidSelection(ctx: any): Generator<any, boolean, any> {
       }
     }
   }
-  for (const id of rowIds) {
-    dataView.checkboxSelection.selectedIds.delete(id);
-  }
-  dataView.checkboxSelection.recoveryRowIds.clear();
-  dataView.checkboxSelection.isSelectAllChecked = false;
+  dataView.checkboxSelection.unselectRecoveryRows();
   return true;
 }
 
@@ -126,6 +122,6 @@ export function updateSelectionHeader(ctx: any): void {
     dataView.checkboxSelection.isSelectAllChecked = table.rows.length > 0
       && table.rows.every(row => dataView.isSelected(table.getRowId(row)));
   } catch {
-    dataView.checkboxSelection.isValid = false;
+    dataView.checkboxSelection.invalidate();
   }
 }

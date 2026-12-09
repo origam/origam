@@ -30,16 +30,42 @@ export class CheckboxSelection {
 
   @observable isSelectAllChecked = false;
 
-  // Failed or cancelled checkbox updates must not execute the previous selection.
-  @observable isValid = true;
+  @observable private valid = true;
 
   // Rows changed by checkbox updates since the selection was last valid. Recovery
   // resets these rows before the user's next choice is applied.
   readonly recoveryRowIds: Set<string> = new Set();
 
+  // Failed or cancelled checkbox updates must not execute the previous selection.
+  get isValid() {
+    return this.valid;
+  }
+
+  // Remember the row so it can be reset if the update fails.
+  @action.bound
+  trackUpdatedRow(rowId: string) {
+    this.recoveryRowIds.add(rowId);
+  }
+
+  @action.bound
+  invalidate() {
+    this.valid = false;
+  }
+
   @action.bound
   markUpdateSucceeded() {
-    this.isValid = true;
+    this.valid = true;
     this.recoveryRowIds.clear();
+  }
+
+  // Called once recovery has reset the rows the failed update touched: they are no
+  // longer selected. Validity is restored only after the user's next choice succeeds.
+  @action.bound
+  unselectRecoveryRows() {
+    for (const id of this.recoveryRowIds) {
+      this.selectedIds.delete(id);
+    }
+    this.recoveryRowIds.clear();
+    this.isSelectAllChecked = false;
   }
 }

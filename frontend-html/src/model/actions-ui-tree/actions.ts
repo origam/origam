@@ -34,10 +34,8 @@ export default {
     return flow(function*onActionClick(event: any, action: IAction, beforeHandleError?: () => void) {
       try {
         yield*uiActionCriticalSection.runGenerator(function*() {
-          if (
-            !action.isEnabled
-            || (action.mode === IActionMode.MultipleCheckboxes && getDataView(ctx).checkboxSelection.isValid === false)
-          ) {
+          // isEnabled also rejects MultipleCheckboxes actions while the selection is invalid.
+          if (!action.isEnabled) {
             return;
           }
           getDataView(ctx).formFocusManager.stopAutoFocus();

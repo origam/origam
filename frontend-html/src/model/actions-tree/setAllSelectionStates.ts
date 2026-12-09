@@ -40,7 +40,7 @@ export function setAllSelectionStates(ctx: any, selectionState: boolean) {
         yield getRowStates(ctx).loadValues(rowIds);
         // A refresh or filter may replace the rows while their states are loading.
         if (getDataTable(ctx) !== dataTable || !hasSameRows(dataTable.rows, rowsAtStart)) {
-          dataView.checkboxSelection.isValid = false;
+          dataView.checkboxSelection.invalidate();
           return;
         }
         if (!(yield*resetInvalidSelection(ctx))) {
@@ -49,18 +49,18 @@ export function setAllSelectionStates(ctx: any, selectionState: boolean) {
         // Recovery may flush field-backed selection changes, which legitimately replaces
         // the row objects. Compare IDs only and re-read rows by ID afterwards.
         if (getDataTable(ctx) !== dataTable || !hasSameRowIds(dataTable, rowIds)) {
-          dataView.checkboxSelection.isValid = false;
+          dataView.checkboxSelection.invalidate();
           return;
         }
         const selectionMember = getSelectionMember(ctx);
         if (selectionMember) {
           const dataSourceField = getDataSourceFieldByName(ctx, selectionMember);
           if (!dataSourceField) {
-            dataView.checkboxSelection.isValid = false;
+            dataView.checkboxSelection.invalidate();
             return;
           }
           for (const rowId of rowIds) {
-            dataView.checkboxSelection.recoveryRowIds.add(rowId);
+            dataView.checkboxSelection.trackUpdatedRow(rowId);
             dataTable.setDirtyValue(dataTable.getRowById(rowId)!, selectionMember, selectionState);
           }
           yield*getFormScreenLifecycle(ctx).onFlushData();
@@ -68,7 +68,7 @@ export function setAllSelectionStates(ctx: any, selectionState: boolean) {
             const row = dataTable.getRowById(rowId);
             if (getDataTable(ctx) !== dataTable || !row
               || dataTable.getDirtyValues(row).has(selectionMember)) {
-              dataView.checkboxSelection.isValid = false;
+              dataView.checkboxSelection.invalidate();
               return;
             }
             const newSelectionState = dataTable.getCellValueByDataSourceField(row, dataSourceField);
@@ -82,7 +82,7 @@ export function setAllSelectionStates(ctx: any, selectionState: boolean) {
         dataView.checkboxSelection.markUpdateSucceeded();
       });
     } catch (e) {
-      dataView.checkboxSelection.isValid = false;
+      dataView.checkboxSelection.invalidate();
       yield*handleError(ctx)(e);
       throw e;
     } finally {
