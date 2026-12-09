@@ -22,6 +22,7 @@ import { DataTable } from "model/entities/DataTable";
 import { DataSource } from "model/entities/DataSource";
 import { DataSourceField } from "model/entities/DataSourceField";
 import { DataView } from "model/entities/DataView";
+import { CheckboxSelection } from "model/entities/CheckboxSelection";
 import { ScrollRowContainer } from "model/entities/ScrollRowContainer";
 import { IProperty } from "model/entities/types/IProperty";
 import { IRowState } from "model/entities/types/IRowState";
@@ -44,7 +45,7 @@ function createTable(fields = [new DataSourceField({ name: "Id", index: 0 }),
     dataSource,
     dataTable: table,
     tablePanelView: { groupingConfiguration: { isGrouping: false } },
-    selectionRecoveryRowIds: new Set<string>(),
+    checkboxSelection: new CheckboxSelection(),
   };
   table.parent = view;
   table.rowsContainer = new ScrollRowContainer(row => row[0], view);

@@ -36,7 +36,7 @@ export default {
         yield*uiActionCriticalSection.runGenerator(function*() {
           if (
             !action.isEnabled
-            || (action.mode === IActionMode.MultipleCheckboxes && getDataView(ctx).isSelectionValid === false)
+            || (action.mode === IActionMode.MultipleCheckboxes && getDataView(ctx).checkboxSelection.isValid === false)
           ) {
             return;
           }

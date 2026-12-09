@@ -34,7 +34,7 @@ export function hasSelectedRowId(ctx: any, id: string) {
 export function setSelectedStateRowId(ctx: any) {
   return function*toggleSelectedId(id: string, newState: boolean) {
     const dataView = getDataView(ctx);
-    dataView.selectionRecoveryRowIds.add(id);
+    dataView.checkboxSelection.recoveryRowIds.add(id);
     dataView.setSelectedState(id, newState);
   }
 }
@@ -44,13 +44,13 @@ export function setSelectedStateRowId(ctx: any) {
 // and the caller successfully applies the user's new choice.
 export function* resetInvalidSelection(ctx: any): Generator<any, boolean, any> {
   const dataView = getDataView(ctx);
-  if (dataView.isSelectionValid) {
+  if (dataView.checkboxSelection.isValid) {
     return true;
   }
 
   getTablePanelView(ctx)?.resetSelectionRange();
   const dataTable = getDataTable(ctx);
-  let rowIds = Array.from(dataView.selectionRecoveryRowIds);
+  let rowIds = Array.from(dataView.checkboxSelection.recoveryRowIds);
   const selectionMember = getSelectionMember(ctx);
   if (selectionMember && rowIds.length > 0) {
     const field = getDataSourceFieldByName(ctx, selectionMember);
@@ -78,10 +78,10 @@ export function* resetInvalidSelection(ctx: any): Generator<any, boolean, any> {
         }
         // This also removes pending form edits, but only after explicit confirmation.
         dataTable.additionalRowData.delete(id);
-        dataView.selectedRowIds.delete(id);
-        dataView.selectionRecoveryRowIds.delete(id);
+        dataView.checkboxSelection.selectedIds.delete(id);
+        dataView.checkboxSelection.recoveryRowIds.delete(id);
       }
-      rowIds = Array.from(dataView.selectionRecoveryRowIds);
+      rowIds = Array.from(dataView.checkboxSelection.recoveryRowIds);
     }
     if (rowIds.length > 0) {
       // Resolve hidden affected rows by ID, rather than resetting all loaded rows.
@@ -107,25 +107,25 @@ export function* resetInvalidSelection(ctx: any): Generator<any, boolean, any> {
     }
   }
   for (const id of rowIds) {
-    dataView.selectedRowIds.delete(id);
+    dataView.checkboxSelection.selectedIds.delete(id);
   }
-  dataView.selectionRecoveryRowIds.clear();
-  dataView.selectAllCheckboxChecked = false;
+  dataView.checkboxSelection.recoveryRowIds.clear();
+  dataView.checkboxSelection.isSelectAllChecked = false;
   return true;
 }
 
 // Cleanup must not replace the original failure with an error reading checkbox state.
 export function updateSelectionHeader(ctx: any): void {
   const dataView = getDataView(ctx);
-  dataView.selectAllCheckboxChecked = false;
-  if (!dataView.isSelectionValid) {
+  dataView.checkboxSelection.isSelectAllChecked = false;
+  if (!dataView.checkboxSelection.isValid) {
     return;
   }
   try {
     const table = dataView.dataTable;
-    dataView.selectAllCheckboxChecked = table.rows.length > 0
+    dataView.checkboxSelection.isSelectAllChecked = table.rows.length > 0
       && table.rows.every(row => dataView.isSelected(table.getRowId(row)));
   } catch {
-    dataView.isSelectionValid = false;
+    dataView.checkboxSelection.isValid = false;
   }
 }

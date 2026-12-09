@@ -39,11 +39,11 @@ export class SelectionCheckBoxHeader extends React.Component<React.PropsWithChil
 
   @action.bound
   handleCheckAllClick(event: any) {
-    this.props.dataView.selectAllCheckboxChecked = 
-      !this.props.dataView.selectAllCheckboxChecked;
+    this.props.dataView.checkboxSelection.isSelectAllChecked = 
+      !this.props.dataView.checkboxSelection.isSelectAllChecked;
     return setAllSelectionStates(
       this.props.dataView, 
-      this.props.dataView.selectAllCheckboxChecked
+      this.props.dataView.checkboxSelection.isSelectAllChecked
     );
   }
 
@@ -63,7 +63,7 @@ export class SelectionCheckBoxHeader extends React.Component<React.PropsWithChil
     const selectionMember: string | null | undefined =
       this.props.dataView.selectionMember;
 
-    const isChecked = this.props.dataView.selectAllCheckboxChecked;
+    const isChecked = this.props.dataView.checkboxSelection.isSelectAllChecked;
     return (
       <div style={{minWidth: this.props.width + "px"}} className={S.root}>
         <div className={S.allChecker} onClick={this.handleCheckAllClick}>

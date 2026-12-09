@@ -46,14 +46,14 @@ export function onSelectionDialogActionButtonClick(ctx: any) {
           const dataView = getDataView(ctx);
           if (
             !action.isEnabled
-            || (action.mode === IActionMode.MultipleCheckboxes && dataView.isSelectionValid === false)
+            || (action.mode === IActionMode.MultipleCheckboxes && dataView.checkboxSelection.isValid === false)
           ) {
             return;
           }
           if (rowId) {
             yield*lifecycle.onFlushData();
             const selectedItems: string[] = action.mode === IActionMode.MultipleCheckboxes
-              ? Array.from(dataView.selectedRowIds)
+              ? Array.from(dataView.checkboxSelection.selectedIds)
               : [rowId];
             yield*lifecycle.onExecuteAction(
               gridId,

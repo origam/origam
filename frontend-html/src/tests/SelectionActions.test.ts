@@ -29,12 +29,13 @@ import { DataTable } from "model/entities/DataTable";
 import { ScrollRowContainer } from "model/entities/ScrollRowContainer";
 import { ListRowContainer } from "model/entities/ListRowContainer";
 import { TablePanelView } from "model/entities/TablePanelView/TablePanelView";
+import { CheckboxSelection } from "model/entities/CheckboxSelection";
 
 jest.mock("gui/Components/Dialog/DialogUtils", () => ({ askYesNoQuestion: jest.fn() }));
 jest.mock("model/selectors/getOpenedScreen", () => ({ getOpenedScreen: () => ({ tabTitle: "Screen" }) }));
 jest.mock("uuid", () => ({ v4: () => "test-id" }));
 jest.mock("xmlInterpreters/screenXml", () => ({}));
-jest.mock("model/selectors/DataView/getDataView", () => ({ getDataView: (ctx: any) => ctx.selectedRowIds ? ctx : ctx.parent }));
+jest.mock("model/selectors/DataView/getDataView", () => ({ getDataView: (ctx: any) => ctx.checkboxSelection ? ctx : ctx.parent }));
 jest.mock("model/selectors/DataView/getDataTable", () => ({ getDataTable: (ctx: any) => ctx.dataTable ?? ctx.parent?.dataTable }));
 jest.mock("model/selectors/DataView/getSelectionMember", () => ({ getSelectionMember: (ctx: any) => ctx.selectionMember }));
 jest.mock("model/selectors/RowState/getRowStates", () => ({ getRowStates: (ctx: any) => ctx.rowStates }));
@@ -44,7 +45,7 @@ jest.mock("model/selectors/DataView/getEntity", () => ({ getEntity: () => "Recor
 jest.mock("model/selectors/TablePanelView/getSelectedRowId", () => ({ getSelectedRowId: () => "A" }));
 jest.mock("model/selectors-tree", () => ({
   __esModule: true,
-  default: { selectionCheckboxes: { getSelectedRowIds: (ctx: any) => ctx.selectedRowIds } },
+  default: { selectionCheckboxes: { getSelectedRowIds: (ctx: any) => ctx.checkboxSelection.selectedIds } },
 }));
 jest.mock("model/actions/handleError", () => ({ handleError: () => function*() {} }));
 jest.mock("model/selectors/getRowContainer", () => ({ getRowContainer: () => ({}) }));
@@ -59,28 +60,24 @@ function deferred() {
 }
 
 function createContext() {
-  const selectedRowIds = new Set<string>();
   const execute = jest.fn();
   const dirtyValues = new Map<string, Map<string, any>>();
   const ctx: any = {
-    selectedRowIds,
-    selectionRecoveryRowIds: new Set<string>(),
+    checkboxSelection: new CheckboxSelection(),
     tablePanelView: {
       lastSelectedRowId: undefined,
       selectionTargetState: true,
       resetSelectionRange: TablePanelView.prototype.resetSelectionRange,
     },
-    isSelectionValid: true,
-    selectAllCheckboxChecked: false,
     isSelected: (id: string) => ctx.selectionMember
       ? ctx.dataTable.getCellValueByDataSourceField(ctx.dataTable.getRowById(id), ctx.selectionField)
-      : selectedRowIds.has(id),
-    hasSelectedRowId: (id: string) => selectedRowIds.has(id),
+      : ctx.checkboxSelection.selectedIds.has(id),
+    hasSelectedRowId: (id: string) => ctx.checkboxSelection.selectedIds.has(id),
     setSelectedState: jest.fn((id: string, state: boolean) => {
       if (state) {
-        selectedRowIds.add(id);
+        ctx.checkboxSelection.selectedIds.add(id);
       } else {
-        selectedRowIds.delete(id);
+        ctx.checkboxSelection.selectedIds.delete(id);
       }
     }),
     updateSelectedIds() {},
@@ -174,7 +171,7 @@ test("workflow waits for Select All before taking a selection snapshot", async (
   const { ctx, action, execute } = createContext();
   const loading = deferred();
   ctx.rowStates.loadValues.mockReturnValue(loading.promise);
-  ctx.selectedRowIds.add("A");
+  ctx.checkboxSelection.selectedIds.add("A");
   const selection = setAllSelectionStates(ctx, true);
   const execution = actions.onActionClick(ctx)({}, action);
   expect(execute).not.toHaveBeenCalled();
@@ -191,8 +188,8 @@ test("Select All does not select replacement rows after a refresh", async () => 
   ctx.dataTable.rows = [["C"], ["D"]];
   loading.resolve();
   await selection;
-  expect(Array.from(ctx.selectedRowIds)).toEqual([]);
-  expect(ctx.selectAllCheckboxChecked).toBe(false);
+  expect(Array.from(ctx.checkboxSelection.selectedIds)).toEqual([]);
+  expect(ctx.checkboxSelection.isSelectAllChecked).toBe(false);
 });
 
 test("Select All is discarded when the table is replaced with the same IDs", async () => {
@@ -203,7 +200,7 @@ test("Select All is discarded when the table is replaced with the same IDs", asy
   ctx.dataTable = { ...ctx.dataTable, rows: [["A"], ["B"]] };
   loading.resolve();
   await selection;
-  expect(Array.from(ctx.selectedRowIds)).toEqual([]);
+  expect(Array.from(ctx.checkboxSelection.selectedIds)).toEqual([]);
 });
 
 test("an individual checkbox change waits for pending Select All", async () => {
@@ -212,12 +209,12 @@ test("an individual checkbox change waits for pending Select All", async () => {
   ctx.rowStates.loadValues.mockReturnValue(loading.promise);
   ctx.applySelectionCellClick = (TablePanelView.prototype as any).applySelectionCellClick;
   ctx.isMultiSelectEnabled = true;
-  ctx.getIsRowSelected = (id: string) => ctx.selectedRowIds.has(id);
+  ctx.getIsRowSelected = (id: string) => ctx.checkboxSelection.selectedIds.has(id);
   const selection = setAllSelectionStates(ctx, true);
   const individual = flow(() => TablePanelView.prototype.onSelectionCellClick.call(ctx, {}, ["A"], "A"))();
   loading.resolve();
   await Promise.all([selection, individual]);
-  expect(Array.from(ctx.selectedRowIds)).toEqual(["B"]);
+  expect(Array.from(ctx.checkboxSelection.selectedIds)).toEqual(["B"]);
 });
 
 test("overlapping Select All changes finish in click order", async () => {
@@ -232,17 +229,17 @@ test("overlapping Select All changes finish in click order", async () => {
   await select;
   second.resolve();
   await deselect;
-  expect(Array.from(ctx.selectedRowIds)).toEqual([]);
-  expect(ctx.selectAllCheckboxChecked).toBe(false);
+  expect(Array.from(ctx.checkboxSelection.selectedIds)).toEqual([]);
+  expect(ctx.checkboxSelection.isSelectAllChecked).toBe(false);
 });
 
 test("failed row-state loading releases the lock and restores the header", async () => {
   const { ctx } = createContext();
   const error = new Error("Row states failed");
-  ctx.selectAllCheckboxChecked = true;
+  ctx.checkboxSelection.isSelectAllChecked = true;
   ctx.rowStates.loadValues.mockRejectedValue(error);
   await expect(setAllSelectionStates(ctx, true)).rejects.toThrow(error);
-  expect(ctx.selectAllCheckboxChecked).toBe(false);
+  expect(ctx.checkboxSelection.isSelectAllChecked).toBe(false);
 });
 
 
@@ -261,8 +258,8 @@ test("selection-dialog actions also wait for checkbox changes", async () => {
 test("an action rechecks its enabled state after pending deselection", async () => {
   const { ctx, action, execute } = createContext();
   const loading = deferred();
-  ctx.selectedRowIds.add("A");
-  Object.defineProperty(action, "isEnabled", { get: () => ctx.selectedRowIds.size > 0 });
+  ctx.checkboxSelection.selectedIds.add("A");
+  Object.defineProperty(action, "isEnabled", { get: () => ctx.checkboxSelection.selectedIds.size > 0 });
   ctx.rowStates.loadValues.mockReturnValue(loading.promise);
   const selection = setAllSelectionStates(ctx, false);
   const execution = actions.onActionClick(ctx)({}, action);
@@ -275,42 +272,42 @@ test("an action rechecks its enabled state after pending deselection", async () 
 test("an invalidated Select All cannot execute the previous selection", async () => {
   const { ctx, action, execute } = createContext();
   const loading = deferred();
-  ctx.selectedRowIds.add("A");
+  ctx.checkboxSelection.selectedIds.add("A");
   ctx.rowStates.loadValues.mockReturnValue(loading.promise);
   const selection = setAllSelectionStates(ctx, true);
   const execution = actions.onActionClick(ctx)({}, action);
   ctx.dataTable.rows = [["A"], ["C"]];
   loading.resolve();
   await Promise.all([selection, execution]);
-  expect(ctx.isSelectionValid).toBe(false);
+  expect(ctx.checkboxSelection.isValid).toBe(false);
   expect(execute).not.toHaveBeenCalled();
 });
 
 test("a new checkbox choice restores validity after cancelled Select All", async () => {
   const { ctx } = createContext();
-  ctx.isSelectionValid = false;
+  ctx.checkboxSelection.isValid = false;
   ctx.applySelectionCellClick = (TablePanelView.prototype as any).applySelectionCellClick;
   ctx.isMultiSelectEnabled = true;
-  ctx.getIsRowSelected = (id: string) => ctx.selectedRowIds.has(id);
+  ctx.getIsRowSelected = (id: string) => ctx.checkboxSelection.selectedIds.has(id);
   await flow(() => TablePanelView.prototype.onSelectionCellClick.call(ctx, {}, ["A"], "A"))();
-  expect(ctx.isSelectionValid).toBe(true);
-  expect(Array.from(ctx.selectedRowIds)).toEqual(["A"]);
+  expect(ctx.checkboxSelection.isValid).toBe(true);
+  expect(Array.from(ctx.checkboxSelection.selectedIds)).toEqual(["A"]);
 });
 
 
 test.each([true, false])("missing selection field never restores validity (initially valid: %s)", async valid => {
   const { ctx } = createContext();
   enableIndividualSelection(ctx);
-  ctx.isSelectionValid = valid;
+  ctx.checkboxSelection.isValid = valid;
   ctx.selectionMember = "MissingField";
   await clickCheckbox(ctx, "A");
-  expect(ctx.isSelectionValid).toBe(false);
+  expect(ctx.checkboxSelection.isValid).toBe(false);
   expect(ctx.setSelectedState).not.toHaveBeenCalled();
 });
 
 test.each(["regular", "dialog"])("%s action rechecks enablement after acquiring the lock", async handler => {
   const { ctx, action, execute } = createContext();
-  ctx.selectedRowIds.add("A");
+  ctx.checkboxSelection.selectedIds.add("A");
   const loading = deferred();
   ctx.rowStates.loadValues.mockReturnValue(loading.promise);
   const selection = setAllSelectionStates(ctx, true);
@@ -337,9 +334,9 @@ test.each(["list", "scroll"])("Select All detects same-ID refresh in the same %s
   await table.rowsContainer.set([["A"], ["B"]], 0, undefined);
   loading.resolve();
   await Promise.all([selection, execution]);
-  expect(ctx.isSelectionValid).toBe(false);
+  expect(ctx.checkboxSelection.isValid).toBe(false);
   expect(execute).not.toHaveBeenCalled();
-  expect([...ctx.selectedRowIds]).toEqual([]);
+  expect([...ctx.checkboxSelection.selectedIds]).toEqual([]);
 });
 
 test("individual recovery clears partial checkbox changes before applying the new choice", async () => {
@@ -348,12 +345,12 @@ test("individual recovery clears partial checkbox changes before applying the ne
   const setState = ctx.setSelectedState.getMockImplementation();
   ctx.setSelectedState.mockImplementationOnce(setState).mockImplementationOnce(() => { throw error; });
   await expect(setAllSelectionStates(ctx, true)).rejects.toThrow(error);
-  expect([...ctx.selectedRowIds]).toEqual(["A"]);
-  expect(ctx.isSelectionValid).toBe(false);
+  expect([...ctx.checkboxSelection.selectedIds]).toEqual(["A"]);
+  expect(ctx.checkboxSelection.isValid).toBe(false);
   enableIndividualSelection(ctx);
   await clickCheckbox(ctx, "B");
-  expect(ctx.isSelectionValid).toBe(true);
-  expect([...ctx.selectedRowIds]).toEqual(["B"]);
+  expect(ctx.checkboxSelection.isValid).toBe(true);
+  expect([...ctx.checkboxSelection.selectedIds]).toEqual(["B"]);
 });
 
 test("field-backed recovery flushes a reset before restoring validity", async () => {
@@ -370,27 +367,27 @@ test("field-backed recovery flushes a reset before restoring validity", async ()
   expect(ctx.dataTable.rows[0][1]).toBe(true);
   const statesDuringRecovery: boolean[] = [];
   ctx.lifecycle.onFlushData = function*() {
-    statesDuringRecovery.push(ctx.isSelectionValid);
+    statesDuringRecovery.push(ctx.checkboxSelection.isValid);
     yield*flush();
   };
   await clickCheckbox(ctx, "B");
   expect(statesDuringRecovery).toEqual([false, false]);
   expect(ctx.dataTable.rows).toEqual([["A", false], ["B", true]]);
-  expect([...ctx.selectedRowIds]).toEqual(["B"]);
-  expect(ctx.isSelectionValid).toBe(true);
+  expect([...ctx.checkboxSelection.selectedIds]).toEqual(["B"]);
+  expect(ctx.checkboxSelection.isValid).toBe(true);
 });
 
 test("a failed reset keeps actions blocked and does not apply the new choice", async () => {
   const { ctx, action, execute } = createContext();
   enableIndividualSelection(ctx);
   enableFieldSelection(ctx);
-  ctx.isSelectionValid = false;
-  ctx.selectionRecoveryRowIds.add("A");
+  ctx.checkboxSelection.isValid = false;
+  ctx.checkboxSelection.recoveryRowIds.add("A");
   ctx.dataTable.rows[0][1] = true;
   ctx.lifecycle.onFlushData = function*() { throw new Error("reset failed"); };
   await expect(clickCheckbox(ctx, "B")).rejects.toThrow("reset failed");
   await actions.onActionClick(ctx)({}, action);
-  expect(ctx.isSelectionValid).toBe(false);
+  expect(ctx.checkboxSelection.isValid).toBe(false);
   expect(execute).not.toHaveBeenCalled();
 });
 
@@ -398,15 +395,15 @@ test("a reset denied by a rule cannot restore selection validity", async () => {
   const { ctx } = createContext();
   enableIndividualSelection(ctx);
   enableFieldSelection(ctx);
-  ctx.isSelectionValid = false;
-  ctx.selectionRecoveryRowIds.add("A");
+  ctx.checkboxSelection.isValid = false;
+  ctx.checkboxSelection.recoveryRowIds.add("A");
   const flush = ctx.lifecycle.onFlushData;
   ctx.lifecycle.onFlushData = function*() {
     yield*flush();
     ctx.dataTable.rows[0][1] = true;
   };
   await clickCheckbox(ctx, "B");
-  expect(ctx.isSelectionValid).toBe(false);
+  expect(ctx.checkboxSelection.isValid).toBe(false);
   expect(ctx.setSelectedState).not.toHaveBeenCalled();
 });
 
@@ -421,35 +418,35 @@ test.each(["list", "scroll"])("same-ID row substitution invalidates pending Sele
   table.substituteRecords([["A", 2], ["B", 2]]);
   loading.resolve();
   await selection;
-  expect(ctx.isSelectionValid).toBe(false);
-  expect([...ctx.selectedRowIds]).toEqual([]);
+  expect(ctx.checkboxSelection.isValid).toBe(false);
+  expect([...ctx.checkboxSelection.selectedIds]).toEqual([]);
 });
 
 test("successful Select All recovery clears only tracked selections outside the refreshed rows", async () => {
   const { ctx } = createContext();
-  ctx.isSelectionValid = false;
-  ctx.selectedRowIds.add("old-partial-row");
-  ctx.selectedRowIds.add("unaffected-row");
-  ctx.selectionRecoveryRowIds.add("old-partial-row");
+  ctx.checkboxSelection.isValid = false;
+  ctx.checkboxSelection.selectedIds.add("old-partial-row");
+  ctx.checkboxSelection.selectedIds.add("unaffected-row");
+  ctx.checkboxSelection.recoveryRowIds.add("old-partial-row");
   await setAllSelectionStates(ctx, true);
-  expect([...ctx.selectedRowIds]).toEqual(["unaffected-row", "A", "B"]);
-  expect(ctx.isSelectionValid).toBe(true);
+  expect([...ctx.checkboxSelection.selectedIds]).toEqual(["unaffected-row", "A", "B"]);
+  expect(ctx.checkboxSelection.isValid).toBe(true);
 });
 
 
 test("recovery preserves selections unrelated to the failed operation", async () => {
   const { ctx } = createContext();
   const error = new Error("second checkbox failed");
-  ctx.selectedRowIds.add("unrelated-hidden-row");
+  ctx.checkboxSelection.selectedIds.add("unrelated-hidden-row");
   const setState = ctx.setSelectedState.getMockImplementation();
   ctx.setSelectedState.mockImplementationOnce(setState).mockImplementationOnce(() => { throw error; });
   await expect(setAllSelectionStates(ctx, true)).rejects.toThrow(error);
-  expect([...ctx.selectionRecoveryRowIds]).toEqual(["A", "B"]);
+  expect([...ctx.checkboxSelection.recoveryRowIds]).toEqual(["A", "B"]);
   enableIndividualSelection(ctx);
   await clickCheckbox(ctx, "B");
-  expect([...ctx.selectedRowIds]).toEqual(["unrelated-hidden-row", "B"]);
-  expect(ctx.isSelectionValid).toBe(true);
-  expect(ctx.selectionRecoveryRowIds.size).toBe(0);
+  expect([...ctx.checkboxSelection.selectedIds]).toEqual(["unrelated-hidden-row", "B"]);
+  expect(ctx.checkboxSelection.isValid).toBe(true);
+  expect(ctx.checkboxSelection.recoveryRowIds.size).toBe(0);
 });
 
 test("field recovery flushes affected hidden rows and leaves unrelated rows alone", async () => {
@@ -460,8 +457,8 @@ test("field recovery flushes affected hidden rows and leaves unrelated rows alon
   await table.setRecords([["A", false], ["B", false], ["C", true], ["D", true]]);
   const container = table.rowsContainer as ListRowContainer;
   container.sortedIds = ["A", "B"];
-  ctx.selectedRowIds.add("C");
-  ctx.selectedRowIds.add("D");
+  ctx.checkboxSelection.selectedIds.add("C");
+  ctx.checkboxSelection.selectedIds.add("D");
   const flush = ctx.lifecycle.onFlushData;
   ctx.lifecycle.onFlushData = function*() {
     table.getRowById("A")![1] = true;
@@ -480,21 +477,21 @@ test("field recovery flushes affected hidden rows and leaves unrelated rows alon
   expect(batches).toEqual([["B", "A"], ["B"]]);
   expect(table.allRows).toEqual([["A", false], ["B", true], ["C", true], ["D", true]]);
   expect(table.getDirtyValues(table.getRowById("D")!).get("Other")).toBe("unrelated edit");
-  expect([...ctx.selectedRowIds]).toEqual(["C", "D", "B"]);
-  expect(ctx.isSelectionValid).toBe(true);
-  expect(ctx.selectionRecoveryRowIds.size).toBe(0);
+  expect([...ctx.checkboxSelection.selectedIds]).toEqual(["C", "D", "B"]);
+  expect(ctx.checkboxSelection.isValid).toBe(true);
+  expect(ctx.checkboxSelection.recoveryRowIds.size).toBe(0);
 });
 
 test("header cleanup cannot mask the original failure when checkbox state throws", async () => {
   const { ctx } = createContext();
   const original = new Error("original row-state failure");
   ctx.selectionMember = "MissingField";
-  ctx.selectAllCheckboxChecked = true;
+  ctx.checkboxSelection.isSelectAllChecked = true;
   ctx.isSelected = () => { throw new Error("missing selection field"); };
   ctx.rowStates.loadValues.mockRejectedValue(original);
   await expect(setAllSelectionStates(ctx, true)).rejects.toBe(original);
-  expect(ctx.isSelectionValid).toBe(false);
-  expect(ctx.selectAllCheckboxChecked).toBe(false);
+  expect(ctx.checkboxSelection.isValid).toBe(false);
+  expect(ctx.checkboxSelection.isSelectAllChecked).toBe(false);
 });
 
 test("missing selection field does not make Select All cleanup throw", async () => {
@@ -502,38 +499,38 @@ test("missing selection field does not make Select All cleanup throw", async () 
   ctx.selectionMember = "MissingField";
   ctx.isSelected = () => { throw new Error("missing selection field"); };
   await expect(setAllSelectionStates(ctx, true)).resolves.toBeUndefined();
-  expect(ctx.isSelectionValid).toBe(false);
-  expect(ctx.selectAllCheckboxChecked).toBe(false);
+  expect(ctx.checkboxSelection.isValid).toBe(false);
+  expect(ctx.checkboxSelection.isSelectAllChecked).toBe(false);
 });
 
 test("header read failures keep the selection invalid without escaping cleanup", async () => {
   const { ctx } = createContext();
   ctx.isSelected = () => { throw new Error("checkbox state unavailable"); };
   await expect(setAllSelectionStates(ctx, true)).resolves.toBeUndefined();
-  expect(ctx.isSelectionValid).toBe(false);
-  expect(ctx.selectAllCheckboxChecked).toBe(false);
+  expect(ctx.checkboxSelection.isValid).toBe(false);
+  expect(ctx.checkboxSelection.isSelectAllChecked).toBe(false);
 });
 
 test("recovery resets the Shift anchor before applying a new checkbox choice", async () => {
   const { ctx } = createContext();
   enableIndividualSelection(ctx);
-  ctx.isSelectionValid = false;
+  ctx.checkboxSelection.isValid = false;
   ctx.lastSelectedRowId = "A";
   ctx.selectionTargetState = false;
-  ctx.selectionRecoveryRowIds.add("A");
-  ctx.selectedRowIds.add("A");
+  ctx.checkboxSelection.recoveryRowIds.add("A");
+  ctx.checkboxSelection.selectedIds.add("A");
   ctx.dataTable.getExistingRowIdxById = (id: string) => ctx.dataTable.rows.findIndex((row: string[]) => row[0] === id);
   ctx.dataTable.getRowByExistingIdx = (index: number) => ctx.dataTable.rows[index];
   await flow(() => TablePanelView.prototype.onSelectionCellClick.call(ctx, { shiftKey: true }, ["B"], "B"))();
-  expect([...ctx.selectedRowIds]).toEqual(["B"]);
+  expect([...ctx.checkboxSelection.selectedIds]).toEqual(["B"]);
   expect(ctx.lastSelectedRowId).toBe("B");
   expect(ctx.selectionTargetState).toBe(true);
-  expect(ctx.isSelectionValid).toBe(true);
+  expect(ctx.checkboxSelection.isValid).toBe(true);
 });
 
 test("Select All recovery also resets the range-selection anchor", async () => {
   const { ctx } = createContext();
-  ctx.isSelectionValid = false;
+  ctx.checkboxSelection.isValid = false;
   ctx.tablePanelView.lastSelectedRowId = "A";
   ctx.tablePanelView.selectionTargetState = false;
   await setAllSelectionStates(ctx, true);
@@ -554,11 +551,11 @@ async function prepareMissingRecovery() {
   table.setFormDirtyValue(missingRow, "Other", "pending form edit");
   table.setDirtyValue(table.getRowById("B")!, "Selected", true);
   table.setDirtyValue(table.getRowById("D")!, "Other", "unrelated edit");
-  ctx.selectionRecoveryRowIds.add("A");
-  ctx.selectionRecoveryRowIds.add("B");
-  ctx.selectedRowIds.add("A");
-  ctx.selectedRowIds.add("D");
-  ctx.isSelectionValid = false;
+  ctx.checkboxSelection.recoveryRowIds.add("A");
+  ctx.checkboxSelection.recoveryRowIds.add("B");
+  ctx.checkboxSelection.selectedIds.add("A");
+  ctx.checkboxSelection.selectedIds.add("D");
+  ctx.checkboxSelection.isValid = false;
   // Simulate unloading/deletion without removing the pending edits stored by ID.
   await table.rowsContainer.set([["B", false], ["C", false], ["D", true]], 0, undefined);
   (table.rowsContainer as ListRowContainer).sortedIds = ["C"];
@@ -576,9 +573,9 @@ test("missing-record recovery preserves edits on cancel and recovers after expli
   expect(missingEdits.dirtyValues.get("Other")).toBe("pending edit");
   expect(missingEdits.dirtyFormValues.get("Other")).toBe("pending form edit");
   expect(table.getDirtyValues(table.getRowById("B")!).get("Selected")).toBe(true);
-  expect([...ctx.selectionRecoveryRowIds]).toEqual(["A", "B"]);
-  expect([...ctx.selectedRowIds]).toEqual(["A", "D"]);
-  expect(ctx.isSelectionValid).toBe(false);
+  expect([...ctx.checkboxSelection.recoveryRowIds]).toEqual(["A", "B"]);
+  expect([...ctx.checkboxSelection.selectedIds]).toEqual(["A", "D"]);
+  expect(ctx.checkboxSelection.isValid).toBe(false);
   expect(execute).not.toHaveBeenCalled();
 
   jest.mocked(askYesNoQuestion).mockResolvedValue(true);
@@ -588,9 +585,9 @@ test("missing-record recovery preserves edits on cancel and recovers after expli
   expect(table.getRowById("B")![1]).toBe(false);
   expect(table.getRowById("C")![1]).toBe(true);
   expect(table.getDirtyValues(table.getRowById("D")!).get("Other")).toBe("unrelated edit");
-  expect(ctx.selectionRecoveryRowIds.size).toBe(0);
-  expect([...ctx.selectedRowIds]).toEqual(["D", "C"]);
-  expect(ctx.isSelectionValid).toBe(true);
+  expect(ctx.checkboxSelection.recoveryRowIds.size).toBe(0);
+  expect([...ctx.checkboxSelection.selectedIds]).toEqual(["D", "C"]);
+  expect(ctx.checkboxSelection.isValid).toBe(true);
   await actions.onActionClick(ctx)({}, action);
   expect(execute).toHaveBeenCalledWith("grid", "Record", action, ["D", "C"]);
 });
@@ -600,9 +597,9 @@ test("confirmed recovery also releases a deleted record without cached local edi
   table.additionalRowData.delete("A");
   jest.mocked(askYesNoQuestion).mockResolvedValue(true);
   await clickCheckbox(ctx, "C");
-  expect(ctx.selectionRecoveryRowIds.size).toBe(0);
-  expect(ctx.selectedRowIds.has("A")).toBe(false);
-  expect(ctx.isSelectionValid).toBe(true);
+  expect(ctx.checkboxSelection.recoveryRowIds.size).toBe(0);
+  expect(ctx.checkboxSelection.selectedIds.has("A")).toBe(false);
+  expect(ctx.checkboxSelection.isValid).toBe(true);
 });
 
 test("a row reloaded while the discard question is open is recovered normally", async () => {
@@ -625,7 +622,7 @@ test("a row reloaded while the discard question is open is recovered normally", 
   expect(batches[0]).toEqual(["A", "B"]);
   expect(table.additionalRowData.get("A")).toBe(missingEdits);
   expect(table.getRowById("A")![1]).toBe(false);
-  expect(ctx.isSelectionValid).toBe(true);
+  expect(ctx.checkboxSelection.isValid).toBe(true);
 });
 
 test("discard confirmation cannot clear edits from a replaced table", async () => {
@@ -640,6 +637,6 @@ test("discard confirmation cannot clear edits from a replaced table", async () =
   await recovery;
   expect(table.additionalRowData.get("A")).toBe(missingEdits);
   expect(missingEdits.dirtyValues.get("Other")).toBe("pending edit");
-  expect([...ctx.selectionRecoveryRowIds]).toEqual(["A", "B"]);
-  expect(ctx.isSelectionValid).toBe(false);
+  expect([...ctx.checkboxSelection.recoveryRowIds]).toEqual(["A", "B"]);
+  expect(ctx.checkboxSelection.isValid).toBe(false);
 });

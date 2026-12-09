@@ -284,7 +284,7 @@ export class DataTable implements IDataTable {
     const visibleIds = new Set(this.rows.map(row => this.getRowId(row)));
     // A failed checkbox update can become hidden by a filter. Flush only those
     // affected hidden rows as well, without including unrelated hidden edits.
-    for (const id of getDataView(this)?.selectionRecoveryRowIds ?? []) {
+    for (const id of getDataView(this)?.checkboxSelection.recoveryRowIds ?? []) {
       const row = this.getRowById(id);
       if (row && !visibleIds.has(id) && this.hasRowDirtyValues(row)) {
         rows.push(row);
