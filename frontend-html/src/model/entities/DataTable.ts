@@ -67,10 +67,6 @@ export class DataTable implements IDataTable {
     this.rowsContainer.stop();
   }
 
-  get revision() {
-    return this.rowsContainer.revision;
-  }
-
   get allRows() {
     return this.rowsContainer.allRows;
   }

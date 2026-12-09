@@ -30,7 +30,6 @@ import { getDataSource } from "../selectors/DataSources/getDataSource";
 export class TreeDataTable implements IDataTable {
   $type_IDataTable: 1 = 1;
   $type_TreeDataTable: 1 = 1;
-  revision = 0;
   properties: IProperty[] = [];
   rowsContainer: IRowsContainer = null as any;
   rowsAddedSinceSave = 0;
@@ -159,12 +158,10 @@ export class TreeDataTable implements IDataTable {
   }
 
   async setRecords(rows: any[][]): Promise<any> {
-    this.revision++;
     this.rows = [...this.sortTreeRows(rows, null)];
   }
 
   appendRecords(rows: any[][]): void {
-    this.revision++;
     this.rows = [...this.rows, ...this.sortTreeRows(rows, null)];
   }
 
@@ -219,7 +216,6 @@ export class TreeDataTable implements IDataTable {
   }
 
   substituteRecord(row: any[]): void {
-    this.revision++;
     const idx = this.allRows.findIndex((r) => this.getRowId(r) === this.getRowId(row));
     if (idx > -1) {
       this.allRows.splice(idx, 1, row);

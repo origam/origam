@@ -95,7 +95,6 @@ function createContext() {
       },
     },
     dataTable: {
-      revision: 0,
       rows: [["A"], ["B"]],
       get allRows() { return this.rows; },
       setDirtyValue: jest.fn((row: string[], field: string, value: any) => {
@@ -317,6 +316,8 @@ test.each(["regular", "dialog"])("%s action rechecks enablement after acquiring 
   expect(execute).not.toHaveBeenCalled();
 });
 
+// This test and the same-ID substitution test below guard the reference comparison in
+// setAllSelectionStates. They fail if a refresh stops replacing row objects.
 test.each(["list", "scroll"])("Select All detects same-ID refresh in the same %s table", async kind => {
   const { ctx, action, execute } = createContext();
   const table = createRealTable(ctx, kind);

@@ -27,31 +27,26 @@ import { resetInvalidSelection, setSelectedStateRowId, updateSelectionHeader } f
 import { handleError } from "model/actions/handleError";
 import { getRowStates } from "model/selectors/RowState/getRowStates";
 import { getDataView } from "model/selectors/DataView/getDataView";
+import { IDataTable } from "model/entities/types/IDataTable";
 
 export function setAllSelectionStates(ctx: any, selectionState: boolean) {
   const dataView = getDataView(ctx);
   const dataTable = getDataTable(ctx);
-  const revision = dataTable.revision;
-  const rowIds = dataTable.rows.map(row => dataTable.getRowId(row));
+  const rowsAtStart = [...dataTable.rows];
+  const rowIds = rowsAtStart.map(row => dataTable.getRowId(row));
   return flow(function*() {
     try {
       yield*uiActionCriticalSection.runGenerator(function*() {
         yield getRowStates(ctx).loadValues(rowIds);
         // A refresh or filter may replace the rows while their states are loading.
-        if (
-          getDataTable(ctx) !== dataTable
-          || dataTable.revision !== revision
-          || dataTable.rows.length !== rowIds.length
-          || dataTable.rows.some((row, index) => dataTable.getRowId(row) !== rowIds[index])
-        ) {
+        if (getDataTable(ctx) !== dataTable || !hasSameRows(dataTable.rows, rowsAtStart)) {
           dataView.isSelectionValid = false;
           return;
         }
         if (!(yield*resetInvalidSelection(ctx))) return;
-        // Recovery may flush field-backed selection changes. Re-read rows by ID afterwards.
-        if (getDataTable(ctx) !== dataTable
-          || dataTable.rows.length !== rowIds.length
-          || dataTable.rows.some((row, index) => dataTable.getRowId(row) !== rowIds[index])) {
+        // Recovery may flush field-backed selection changes, which legitimately replaces
+        // the row objects. Compare IDs only and re-read rows by ID afterwards.
+        if (getDataTable(ctx) !== dataTable || !hasSameRowIds(dataTable, rowIds)) {
           dataView.isSelectionValid = false;
           return;
         }
@@ -93,4 +88,21 @@ export function setAllSelectionStates(ctx: any, selectionState: boolean) {
       updateSelectionHeader(ctx);
     }
   })();
+}
+
+// Intentionally compares row object references, not row IDs or cell values.
+// Row containers store a new copy of a row whenever it is loaded, refreshed or
+// substituted (see fixRowIdentifier). A different reference therefore means the row
+// was reloaded or changed, even when its ID and values are unchanged. Code that edits
+// a loaded row in place must pass it to substituteRecord afterwards, as DataView's
+// row reordering does; otherwise this check would not notice the change. Unsaved
+// edits live in additionalRowData and do not count as row changes.
+function hasSameRows(rows: any[][], expectedRows: any[][]): boolean {
+  return rows.length === expectedRows.length
+    && rows.every((row, index) => row === expectedRows[index]);
+}
+
+function hasSameRowIds(dataTable: IDataTable, expectedRowIds: string[]): boolean {
+  return dataTable.rows.length === expectedRowIds.length
+    && dataTable.rows.every((row, index) => dataTable.getRowId(row) === expectedRowIds[index]);
 }

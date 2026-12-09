@@ -33,8 +33,6 @@ export interface IDataTableData {
 }
 
 export interface IDataTable {
-  readonly revision: number;
-
   start(): void;
 
   stop(): void;
