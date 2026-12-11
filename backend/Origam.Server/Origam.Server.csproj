@@ -7,6 +7,12 @@
   <PropertyGroup>
     <Version>0.0.0.0</Version>
   </PropertyGroup>
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>direct</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
   <ItemGroup>
     <Folder Include="assets\identity\lib" />
     <Folder Include="Model\Data\" />
