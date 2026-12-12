@@ -44,6 +44,9 @@ export class Action implements IAction {
   showAlways: boolean = false;
 
   get isEnabled() {
+    if (this.mode === IActionMode.MultipleCheckboxes && getDataView(this)?.checkboxSelection.isValid === false) {
+      return false;
+    }
     if (this.mode === IActionMode.Always || this.showAlways) {
       return true;
     }
@@ -54,7 +57,7 @@ export class Action implements IAction {
         return selRowId ? !getRowStateIsDisableAction(this, selRowId, this.id) : false;
       }
       case IActionMode.MultipleCheckboxes: {
-        const selectedIds = getDataView(this).selectedRowIds;
+        const selectedIds = getDataView(this).checkboxSelection.selectedIds;
         return selectedIds.size > 0
           ? !Array.from(selectedIds)
             .map((rowId) => IsDisabledMultipleCheckboxAction(this, rowId, this.id))

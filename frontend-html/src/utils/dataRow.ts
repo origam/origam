@@ -17,6 +17,9 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
+// Always returns a copy, even when the identifier needs no change. Row containers
+// store rows through this function, and setAllSelectionStates relies on every loaded,
+// refreshed or substituted row being a new object to detect that rows were replaced.
 export function fixRowIdentifier(row: any[], identifierIndex: number) {
   row = [...row];
   const id = row[identifierIndex];
