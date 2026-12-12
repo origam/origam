@@ -264,6 +264,10 @@ public class AccountController : Microsoft.AspNetCore.Mvc.Controller
         {
             return RedirectToAction(nameof(Login), controllerName: "Account");
         }
+        if (!IsPasswordResetReturnUrlAllowed(model.ReturnUrl))
+        {
+            return BadRequest();
+        }
         if (ModelState.IsValid)
         {
             var user = await userManager.FindByEmailAsync(model.Email);

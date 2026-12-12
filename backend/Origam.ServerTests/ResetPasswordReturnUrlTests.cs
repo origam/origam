@@ -23,13 +23,16 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
 using Origam.Security.Common;
+using Origam.Server;
 using Origam.Server.Authorization;
 using Origam.Server.Configuration;
 using Origam.Server.Identity.Controllers;
@@ -113,7 +116,8 @@ public class ResetPasswordReturnUrlTests
     [TestCase(" ")]
     public async Task UnconfiguredReturnUrlRefusesReset(string returnUrl)
     {
-        var controller = CreateController();
+        var mailService = new Mock<IMailService>(MockBehavior.Strict);
+        var controller = CreateController(mailService: mailService.Object);
 
         var result = controller.ResetPassword("token", "user@example.com", returnUrl);
 
@@ -124,9 +128,19 @@ public class ResetPasswordReturnUrlTests
         );
         var postedModel = new ResetPasswordViewModel { ReturnUrl = returnUrl };
         Assert.That(await controller.ResetPassword(postedModel), Is.InstanceOf<BadRequestResult>());
+        var forgotPasswordModel = new ForgotPasswordViewModel { ReturnUrl = returnUrl };
+        Assert.That(
+            await controller.ForgotPassword(forgotPasswordModel),
+            Is.InstanceOf<BadRequestResult>()
+        );
 
         controller.ModelState.AddModelError("Password", "Invalid password");
         Assert.That(await controller.ResetPassword(postedModel), Is.InstanceOf<BadRequestResult>());
+        Assert.That(
+            await controller.ForgotPassword(forgotPasswordModel),
+            Is.InstanceOf<BadRequestResult>()
+        );
+        mailService.VerifyNoOtherCalls();
     }
 
     [TestCase(null)]
@@ -162,6 +176,49 @@ public class ResetPasswordReturnUrlTests
             await controller.ResetPassword(new ResetPasswordViewModel { ReturnUrl = returnUrl }),
             Is.InstanceOf<BadRequestResult>()
         );
+        Assert.That(
+            await controller.ForgotPassword(new ForgotPasswordViewModel { ReturnUrl = returnUrl }),
+            Is.InstanceOf<BadRequestResult>()
+        );
+    }
+
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("https://web.example/login")]
+    [TestCase("https://mobile.example/login")]
+    public async Task AllowedReturnUrlIsSentInPasswordResetEmail(string returnUrl)
+    {
+        var userManager = CreateUserManager();
+        IOrigamUser user = new User();
+        userManager
+            .Setup(manager => manager.FindByEmailAsync("user@example.com"))
+            .ReturnsAsync(user);
+        userManager
+            .Setup(manager => manager.GeneratePasswordResetTokenAsync(user))
+            .ReturnsAsync("token");
+        var mailService = new Mock<IMailService>();
+        var controller = CreateController(
+            userManager: userManager.Object,
+            mailService: mailService.Object
+        );
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext(),
+        };
+        controller.Url = Mock.Of<IUrlHelper>();
+
+        var result = await controller.ForgotPassword(
+            new ForgotPasswordViewModel { Email = "user@example.com", ReturnUrl = returnUrl }
+        );
+
+        Assert.That(result, Is.InstanceOf<ViewResult>());
+        Assert.That(((ViewResult)result).ViewName, Is.EqualTo("ForgotPasswordConfirmation"));
+        userManager.Verify(manager => manager.GeneratePasswordResetTokenAsync(user), Times.Once());
+        mailService.Verify(
+            service => service.SendPasswordResetToken(user, "token", returnUrl ?? string.Empty, 24),
+            Times.Once()
+        );
+        mailService.VerifyNoOtherCalls();
     }
 
     [TestCase(null)]
@@ -172,17 +229,7 @@ public class ResetPasswordReturnUrlTests
     {
         foreach (bool userExists in new[] { false, true })
         {
-            var userManager = new Mock<UserManager<IOrigamUser>>(
-                Mock.Of<IUserStore<IOrigamUser>>(),
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null
-            );
+            var userManager = CreateUserManager();
             IOrigamUser user = userExists ? new User() : null;
             userManager
                 .Setup(manager => manager.FindByEmailAsync("user@example.com"))
@@ -237,9 +284,25 @@ public class ResetPasswordReturnUrlTests
         Assert.That(((ViewResult)result).Model, Is.SameAs(model));
     }
 
+    private static Mock<UserManager<IOrigamUser>> CreateUserManager()
+    {
+        return new Mock<UserManager<IOrigamUser>>(
+            Mock.Of<IUserStore<IOrigamUser>>(),
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+        );
+    }
+
     private static AccountController CreateController(
         bool configureClients = true,
-        UserManager<IOrigamUser> userManager = null
+        UserManager<IOrigamUser> userManager = null,
+        IMailService mailService = null
     )
     {
         var settings = new Dictionary<string, string>
@@ -266,12 +329,12 @@ public class ResetPasswordReturnUrlTests
             userManager: userManager,
             signInManager: null,
             schemeProvider: null,
-            mailService: null,
+            mailService: mailService,
             userConfig: Options.Create(new UserConfig()),
             localizer: null,
             requestLocalizationOptions: Options.Create(new RequestLocalizationOptions()),
             configOptions: Options.Create(new IdentityGuiConfig { AllowPasswordReset = true }),
-            logger: null,
+            logger: NullLogger<UserManager<IOrigamUser>>.Instance,
             openIddictConfig: config
         );
     }
