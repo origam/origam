@@ -53,7 +53,7 @@
       Include="Microsoft.AspNetCore.Authentication.MicrosoftAccount"
       Version="10.0.14"
     />
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>
     <!-- Keep Nano Server's binary separate from Win32 for the shared publish output. -->
