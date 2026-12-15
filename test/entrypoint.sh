@@ -145,54 +145,31 @@ else
   echo " Server initialized"
 fi
 
-test_runner="${ORIGAM_E2E_RUNNER:-playwright}"
-case "$test_runner" in
-  playwright)
-    test_directory=/home/origam/server_bin/tests_e2e
-    ;;
-  legacy)
-    test_directory=/home/origam/server_bin/tests_e2e_legacy
-    ;;
-  *)
-    print_error "Unknown ORIGAM_E2E_RUNNER: $test_runner"
-    exit 1
-    ;;
-esac
-
-print_title "Run $test_runner frontend integration tests"
-cd "$test_directory"
-if [[ "$test_runner" == legacy ]]; then
-  yarn install --frozen-lockfile --ignore-scripts || exit 1
-else
-  yarn install --frozen-lockfile || exit 1
-  yarn playwright install ffmpeg || exit 1
-fi
+print_title "Run Playwright frontend integration tests"
+cd /home/origam/server_bin/tests_e2e
+yarn install --frozen-lockfile || exit 1
+yarn playwright install ffmpeg || exit 1
 yarn test:e2e
-if [[ $? -eq 0 ]]; then
-  sudo cp frontend-integration-test-results.trx "/home/origam/output/frontend-integration-test-results-$test_runner.trx"
-  sudo cp -r playwright-report test-results /home/origam/output/ 2>/dev/null || true
-  sudo cp -r screenshots /home/origam/output/legacy-screenshots 2>/dev/null || true
-  echo "Success."
-else
-  sudo cp frontend-integration-test-results.trx "/home/origam/output/frontend-integration-test-results-$test_runner.trx"
-  sudo cp -r playwright-report test-results /home/origam/output/ 2>/dev/null || true
-  sudo cp -r screenshots /home/origam/output/legacy-screenshots 2>/dev/null || true
+test_exit_code=$?
+sudo cp frontend-integration-test-results.trx /home/origam/output/frontend-integration-test-results-playwright.trx
+sudo cp -r playwright-report test-results /home/origam/output/ 2>/dev/null || true
+if [[ $test_exit_code -ne 0 ]]; then
   print_error "Frontend integration tests failed"
   exit 1
 fi
+echo "Success."
 
 print_title "Run user API and SOAP API integration tests in Cookie mode"
 restart_server_with_private_api_authentication Cookie
-cd "$test_directory"
+cd /home/origam/server_bin/tests_e2e
 yarn test:e2e userApi soapApi
-if [[ $? -eq 0 ]]; then
-  sudo cp frontend-integration-test-results.trx "/home/origam/output/frontend-integration-test-results-$test_runner-cookie-mode.trx"
-  echo "Success."
-else
-  sudo cp frontend-integration-test-results.trx "/home/origam/output/frontend-integration-test-results-$test_runner-cookie-mode.trx"
+test_exit_code=$?
+sudo cp frontend-integration-test-results.trx /home/origam/output/frontend-integration-test-results-playwright-cookie-mode.trx
+if [[ $test_exit_code -ne 0 ]]; then
   print_error "User API and SOAP API integration tests in Cookie mode failed"
   exit 1
 fi
+echo "Success."
 
 print_title "Run workflow integration tests"
 print_note "Some workflow steps will fail. This is part of the tests."
