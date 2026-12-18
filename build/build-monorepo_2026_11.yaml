@@ -13,7 +13,7 @@ variables:
 - name: TAG_LATEST # tag to be used
   value: 2026.11.1
 - name: TAG_PREVIOUS # tag to compare changelog to
-  value: 2026.10.0
+  value: 2026.11.0
 - name: IS_PRERELASE
   value: true
 
