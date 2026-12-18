@@ -159,8 +159,7 @@ public class Config : IConfig
         }
 
         string basePath = AppContext.BaseDirectory;
-        string environment =
-            Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+        string environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
             ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
             ?? "Production";
         var environmentPath = Path.Combine(basePath, $"appsettings.{environment}.json");
@@ -181,8 +180,7 @@ public class Config : IConfig
         }
 
         string basePath = AppContext.BaseDirectory;
-        string environment =
-            Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+        string environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
             ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
             ?? "Production";
 

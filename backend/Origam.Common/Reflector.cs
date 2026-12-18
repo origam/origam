@@ -118,10 +118,10 @@ public class Reflector
         // cache only requests without secondary attributes
         if (secondaryAttributes.Length == 0)
         {
-            var innerDictionary = memberTypeCache.GetOrAdd(
-                type,
-                _ => new ConcurrentDictionary<Type, List<MemberAttributeInfo>>()
-            );
+            var innerDictionary = memberTypeCache.GetOrAdd(type, _ => new ConcurrentDictionary<
+                Type,
+                List<MemberAttributeInfo>
+            >());
             return innerDictionary.GetOrAdd(primaryAttribute, GetAttributes);
         }
         return GetAttributes(type);

@@ -262,8 +262,8 @@ public class ItemTypeCatalogService(SchemaService schemaService)
         IReadOnlyList<ISchemaItem> existingItems
     )
     {
-        Type propertyType =
-            Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+        Type propertyType = Nullable.GetUnderlyingType(property.PropertyType)
+            ?? property.PropertyType;
 
         bool required = IsRequired(property);
         if (propertyType.IsEnum)

@@ -291,21 +291,13 @@ jobs:
 
   integration-tests-mssql:
     needs: [ build-frontend, build-server, build-server-image ]
-    name: ${{ matrix.test-runner == 'legacy' && 'integration-tests-mssql-legacy' || 'integration-tests-mssql' }}
+    name: integration-tests-mssql
     runs-on: ubuntu-latest
-    env:
-      ORIGAM_E2E_RUNNER: ${{ matrix.test-runner }}
     permissions:
       id-token: write
       actions: read
       contents: read
       security-events: write
-
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [ 'csharp' ]
-        test-runner: [ playwright, legacy ]
 
     steps:
       - name: Checkout repository
@@ -347,30 +339,21 @@ jobs:
         uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
-          name: e2e-diagnostics-mssql-${{ matrix.test-runner }}
+          name: e2e-diagnostics-mssql-playwright
           path: |
             test/output/playwright-report
             test/output/test-results
-            test/output/legacy-screenshots
           if-no-files-found: ignore
 
   integration-tests-postgres:
     needs: [ build-frontend, build-server, build-server-image ]
-    name: ${{ matrix.test-runner == 'legacy' && 'integration-tests-pgsql-legacy' || 'integration-tests-pgsql' }}
+    name: integration-tests-pgsql
     runs-on: ubuntu-latest
-    env:
-      ORIGAM_E2E_RUNNER: ${{ matrix.test-runner }}
     permissions:
       id-token: write
       actions: read
       contents: read
       security-events: write
-
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [ 'csharp' ]
-        test-runner: [ playwright, legacy ]
 
     steps:
       - name: Checkout repository
@@ -412,11 +395,10 @@ jobs:
         uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
-          name: e2e-diagnostics-postgresql-${{ matrix.test-runner }}
+          name: e2e-diagnostics-postgresql-playwright
           path: |
             test/output/playwright-report
             test/output/test-results
-            test/output/legacy-screenshots
           if-no-files-found: ignore
 
   cleanup-artifacts:

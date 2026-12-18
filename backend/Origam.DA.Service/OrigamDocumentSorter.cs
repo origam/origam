@@ -111,19 +111,17 @@ class NamespaceInfo
         var xmlAttributes = doc.FileElement?.Attributes?.Cast<XmlAttribute>();
         return new NamespaceInfo
         {
-            PersistencePrefix =
-                xmlAttributes
-                    ?.FirstOrDefault(attr =>
-                        attr.Value.StartsWith("http://schemas.origam.com/model-persistence")
-                    )
-                    ?.LocalName
+            PersistencePrefix = xmlAttributes
+                ?.FirstOrDefault(attr =>
+                    attr.Value.StartsWith("http://schemas.origam.com/model-persistence")
+                )
+                ?.LocalName
                 ?? "",
-            AbstractSchemaPrefix =
-                xmlAttributes
-                    ?.FirstOrDefault(attr =>
-                        attr.Value.StartsWith("http://schemas.origam.com/Origam.Schema.ISchemaItem")
-                    )
-                    ?.LocalName
+            AbstractSchemaPrefix = xmlAttributes
+                ?.FirstOrDefault(attr =>
+                    attr.Value.StartsWith("http://schemas.origam.com/Origam.Schema.ISchemaItem")
+                )
+                ?.LocalName
                 ?? "",
         };
     }

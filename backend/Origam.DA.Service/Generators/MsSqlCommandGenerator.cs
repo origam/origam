@@ -37,10 +37,8 @@ public class MsSqlCommandGenerator : AbstractSqlCommandGenerator
         : base(
             trueValue: "1",
             falseValue: "0",
-            sqlValueFormatter: new SQLValueFormatter(
-                "1",
-                "0",
-                (text) => text.Replace("%", "[%]").Replace("_", "[_]")
+            sqlValueFormatter: new SQLValueFormatter("1", "0", (text) =>
+                text.Replace("%", "[%]").Replace("_", "[_]")
             ),
             filterRenderer: new MsSqlFilterRenderer(),
             new MsSqlRenderer()

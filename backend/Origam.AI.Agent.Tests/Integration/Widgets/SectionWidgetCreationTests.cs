@@ -55,11 +55,10 @@ public sealed class SectionWidgetCreationTests : AgentIntegrationTestBase
             packageToRestore = activePackage;
         }
 
-        sectionId =
-            await new ArchitectModelBuilder(AgentClient.Architect).FindItemIdAsync(
-                SectionName,
-                SectionTypeName
-            ) ?? string.Empty;
+        sectionId = await new ArchitectModelBuilder(AgentClient.Architect).FindItemIdAsync(
+            SectionName,
+            SectionTypeName
+        ) ?? string.Empty;
         if (sectionId == string.Empty)
         {
             Assert.Ignore($"The screen section '{SectionName}' is not in the loaded model.");

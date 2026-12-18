@@ -259,9 +259,12 @@ public abstract class AbstractDataEntityColumn : AbstractSchemaItem, IDataEntity
                 return (IDataEntity)
                     this.PersistenceProvider.RetrieveInstance(typeof(ISchemaItem), key);
             }
-            catch
+            catch (Exception exception)
             {
-                throw new Exception(ResourceUtils.GetString("ErrorForeignEntityNotFound"));
+                throw new Exception(
+                    ResourceUtils.GetString("ErrorForeignEntityNotFound"),
+                    exception
+                );
             }
         }
         set
@@ -294,9 +297,12 @@ public abstract class AbstractDataEntityColumn : AbstractSchemaItem, IDataEntity
                 return (IDataEntityColumn)
                     this.PersistenceProvider.RetrieveInstance(typeof(ISchemaItem), key);
             }
-            catch
+            catch (Exception exception)
             {
-                throw new Exception(ResourceUtils.GetString("ErrorForeignEntityNotFound"));
+                throw new Exception(
+                    ResourceUtils.GetString("ErrorForeignEntityNotFound"),
+                    exception
+                );
             }
         }
         set

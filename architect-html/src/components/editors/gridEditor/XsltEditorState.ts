@@ -68,11 +68,17 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
     return this.editorNode.origamId;
   }
 
+  private get transformProperty(): EditorProperty | undefined {
+    return this.gridEditorState.properties.find(x => x.name === this.transformPropertyName);
+  }
+
   get xsl(): string {
-    const value = this.gridEditorState.properties.find(
-      x => x.name === this.transformPropertyName,
-    )?.value;
+    const value = this.transformProperty?.value;
     return typeof value === 'string' ? value : '';
+  }
+
+  get isXslReadOnly(): boolean {
+    return this.transformProperty?.readOnly ?? false;
   }
 
   constructor(
@@ -95,8 +101,8 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
     this.idProperty = properties?.find(prop => prop.name === 'Id');
     this.targetStructureProperty = properties?.find(prop => prop.name === 'Structure');
     if (this.targetStructureProperty) {
-      const value = this.targetStructureProperty.value;
-      this.targetDataStructureId = typeof value === 'string' ? value : undefined;
+      const { value, readOnly } = this.targetStructureProperty;
+      this.targetDataStructureId = typeof value === 'string' && !readOnly ? value : undefined;
     }
 
     if (properties?.find(x => x.name === 'TextStore')) {

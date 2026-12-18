@@ -7,13 +7,13 @@ variables:
 - name: BRANCH # branch to be used
   value: master
 - name: VERSION_NUMBER # version number of the build
-  value: 2026.11.0.$(Build.BuildId)
+  value: 2026.12.0.$(Build.BuildId)
 - name: TAG # tag to be used
-  value: 2026.11.alpha
+  value: 2026.12.alpha
 - name: TAG_LATEST # tag to be used
   value: master-latest
 - name: TAG_PREVIOUS # tag to compare changelog to
-  value: 2026.10.0
+  value: 2026.11.0
 - name: IS_PRERELASE
   value: true
 

@@ -158,23 +158,23 @@ class DirectoryChecker : IFileSystemModelChecker
         }
         var topLevelNodes = document.ChildNodes[1]?.ChildNodes;
         return topLevelNodes
-                ?.Cast<XmlNode>()
-                .Any(node =>
+            ?.Cast<XmlNode>()
+            .Any(node =>
+            {
+                var xmlAttribute = node.Attributes?[$"x:{OrigamFile.ParentIdAttribute}"];
+                if (xmlAttribute == null)
                 {
-                    var xmlAttribute = node.Attributes?[$"x:{OrigamFile.ParentIdAttribute}"];
-                    if (xmlAttribute == null)
-                    {
-                        return true;
-                    }
+                    return true;
+                }
 
-                    bool parseSuccess = Guid.TryParse(xmlAttribute.Value, out Guid parentId);
-                    if (!parseSuccess)
-                    {
-                        return true;
-                    }
+                bool parseSuccess = Guid.TryParse(xmlAttribute.Value, out Guid parentId);
+                if (!parseSuccess)
+                {
+                    return true;
+                }
 
-                    return parentId == Guid.Empty;
-                })
+                return parentId == Guid.Empty;
+            })
             ?? false;
     }
 }

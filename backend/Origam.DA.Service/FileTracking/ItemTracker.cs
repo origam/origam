@@ -441,9 +441,8 @@ internal class ObjectInfoIndex<T>
         foreach (var keyInnerDictPair in objectInfoIndex)
         {
             var innerDictionary = keyInnerDictPair.Value;
-            RemoveObjInfosWhere(
-                innerDictionary,
-                objInfo => !relativePathsToKeep.Contains(objInfo.OrigamFile.Path.Relative)
+            RemoveObjInfosWhere(innerDictionary, objInfo =>
+                !relativePathsToKeep.Contains(objInfo.OrigamFile.Path.Relative)
             );
         }
     }
