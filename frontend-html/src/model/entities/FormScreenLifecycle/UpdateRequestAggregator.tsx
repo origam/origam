@@ -160,7 +160,7 @@ export class UpdateRequestAggregator {
   enqueue(data: IUpdateObjectData): Promise<any | null> {
     this.removeCurrentlyProcessedValues(data);
     if (data.UpdateData.length === 0) {
-      return Promise.resolve(null);
+      return this.waitForCurrentRequest();
     }
 
     this.interpreter.send({
@@ -170,6 +170,13 @@ export class UpdateRequestAggregator {
     const {itemJustEnqueued} = this;
     this.itemJustEnqueued = undefined;
     return itemJustEnqueued!.promise;
+  }
+
+  // Callers read state set by the response (such as isDirty) right after enqueue
+  // resolves, so they must not continue while the same values are still being sent.
+  private async waitForCurrentRequest(): Promise<null> {
+    await this.currentRequest?.promise;
+    return null;
   }
 
   private removeCurrentlyProcessedValues(newData: IUpdateObjectData) {
