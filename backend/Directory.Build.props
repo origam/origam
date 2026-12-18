@@ -68,7 +68,7 @@
         />
         <PackageReference
           Include="CSharpier.MsBuild"
-          Version="1.4.0"
+          Version="1.4.2"
           PrivateAssets="all"
           IncludeAssets="build;analyzers;buildtransitive"
         />
