@@ -52,24 +52,30 @@ public static class IApplicationBuilderExtensions
         const string userInterfacePath = "/api-docs";
         if (!enabled)
         {
-            app.Map(documentPath, branch => branch.Run(context =>
+            app.Map(documentPath, branch =>
+                branch.Run(context =>
                 {
                     context.Response.StatusCode = StatusCodes.Status404NotFound;
                     return System.Threading.Tasks.Task.CompletedTask;
-                }));
-            app.Map(userInterfacePath, branch => branch.Run(context =>
+                })
+            );
+            app.Map(userInterfacePath, branch =>
+                branch.Run(context =>
                 {
                     context.Response.StatusCode = StatusCodes.Status404NotFound;
                     return System.Threading.Tasks.Task.CompletedTask;
-                }));
+                })
+            );
             return;
         }
 
-        app.Map(documentPath, branch => branch.Run(async context =>
+        app.Map(documentPath, branch =>
+            branch.Run(async context =>
             {
                 context.Response.ContentType = "application/vnd.oai.openapi+json;version=3.0";
                 await context.Response.WriteAsync(provider.GetDocument());
-            }));
+            })
+        );
         app.UseSwaggerUI(options =>
         {
             options.RoutePrefix = userInterfacePath.TrimStart('/');
