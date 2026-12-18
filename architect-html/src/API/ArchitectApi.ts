@@ -35,6 +35,7 @@ import {
   IModelCheckResult,
   IMoveNodeResult,
   IMoveTargetsResult,
+  IModelVersionStatus,
   IMoveVerdict,
   INodeLoadData,
   IPackage,
@@ -66,6 +67,10 @@ export class ArchitectApi implements IArchitectApi {
 
   async setActivePackage(packageId: string): Promise<void> {
     await this.http.post('/Package/SetActive', { id: packageId });
+  }
+
+  async getModelVersionStatus(): Promise<IModelVersionStatus> {
+    return (await this.http.get('/ModelVersion/GetStatus')).data;
   }
 
   async getPackages(): Promise<IPackagesInfo> {
@@ -115,7 +120,10 @@ export class ArchitectApi implements IArchitectApi {
     return (await this.http.post('/Model/GetMoveVerdicts', args)).data;
   }
 
-  async getMoveTargets(args: { source: INodeLoadData }): Promise<IMoveTargetsResult> {
+  async getMoveTargets(args: {
+    source: INodeLoadData;
+    packageId?: string;
+  }): Promise<IMoveTargetsResult> {
     return (await this.http.post('/Model/GetMoveTargets', args)).data;
   }
 
@@ -123,6 +131,7 @@ export class ArchitectApi implements IArchitectApi {
     source: INodeLoadData;
     target: INodeLoadData;
     isCopy: boolean;
+    packageId?: string;
   }): Promise<IMoveNodeResult> {
     return (await this.http.post('/Model/MoveNode', args)).data;
   }

@@ -372,11 +372,12 @@ public abstract class AbstractSchemaItem
 
     private void RefreshDescendants(ISchemaItem abstractSchemaItem)
     {
-        if (!abstractSchemaItem.Inheritable)
+        ISchemaItemProvider provider = abstractSchemaItem.RootProvider ?? RootProvider;
+        if (!abstractSchemaItem.Inheritable || provider == null)
         {
             return;
         }
-        foreach (var childItem in abstractSchemaItem.RootProvider.ChildItems)
+        foreach (var childItem in provider.ChildItems)
         {
             foreach (var itemAncestor in childItem.Ancestors)
             {

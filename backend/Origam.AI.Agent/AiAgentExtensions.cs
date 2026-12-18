@@ -41,7 +41,6 @@ public static class AiAgentExtensions
         AddHttpClients(services);
 
         services.AddSingleton(new PromptPack(PromptPack.SharedPackName));
-        services.AddSingleton<CustomInstructionsFile>();
         services.AddSingleton<AiScriptStore>();
         services.AddSingleton<SessionSummarizerService>();
         services.AddSingleton<ChatHistoryService>();
@@ -62,9 +61,8 @@ public static class AiAgentExtensions
         services.AddTransient<OpenAiTrafficLogHandler>();
 
         services
-            .AddHttpClient(
-                ArchitectApiClient.HttpClientName,
-                client => client.DefaultRequestHeaders.Add(AgentRequestHeader.Name, value: "true")
+            .AddHttpClient(ArchitectApiClient.HttpClientName, client =>
+                client.DefaultRequestHeaders.Add(AgentRequestHeader.Name, value: "true")
             )
             .ConfigurePrimaryHttpMessageHandler(() =>
                 new HttpClientHandler
@@ -74,19 +72,15 @@ public static class AiAgentExtensions
                 }
             );
 
-        services.AddHttpClient(
-            CommunityWebSearchTool.HttpClientName,
-            client =>
-            {
-                client.Timeout = TimeSpan.FromSeconds(15);
-                client.DefaultRequestHeaders.UserAgent.ParseAdd("OrigamArchitectAgent/1.0");
-            }
-        );
+        services.AddHttpClient(CommunityWebSearchTool.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(15);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("OrigamArchitectAgent/1.0");
+        });
 
         services
-            .AddHttpClient(
-                OrigamAgentFactory.HttpClientName,
-                client => client.Timeout = TimeSpan.FromMinutes(10)
+            .AddHttpClient(OrigamAgentFactory.HttpClientName, client =>
+                client.Timeout = TimeSpan.FromMinutes(10)
             )
             .AddHttpMessageHandler<OpenAiTrafficLogHandler>()
             .AddHttpMessageHandler<RateLimitRetryHandler>();

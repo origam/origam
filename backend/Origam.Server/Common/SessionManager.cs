@@ -116,9 +116,8 @@ public class SessionManager
     public SessionStore GetSession(Guid sessionFormIdentifier, bool rootSession)
     {
         SecurityTools.CurrentUserProfile();
-        SessionStore ss = formSessions.GetOrAdd(
-            sessionFormIdentifier,
-            guid => throw new SessionExpiredException()
+        SessionStore ss = formSessions.GetOrAdd(sessionFormIdentifier, guid =>
+            throw new SessionExpiredException()
         );
 
         if (ss == null)

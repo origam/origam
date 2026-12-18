@@ -115,9 +115,9 @@ public class CommunityWebSearchTool
     private static string ReadFunctionDescription(string methodName)
     {
         return typeof(CommunityWebSearchTool)
-                .GetMethod(methodName)
-                ?.GetCustomAttribute<DescriptionAttribute>()
-                ?.Description
+            .GetMethod(methodName)
+            ?.GetCustomAttribute<DescriptionAttribute>()
+            ?.Description
             ?? string.Empty;
     }
 

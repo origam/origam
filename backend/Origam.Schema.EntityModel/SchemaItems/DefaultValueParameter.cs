@@ -70,10 +70,11 @@ public class DefaultValueParameter : SchemaItemParameter
                             new ModelElementKey(this.DefaultValueId)
                         ) as DataConstant;
             }
-            catch
+            catch (Exception exception)
             {
                 throw new Exception(
-                    ResourceUtils.GetString("ErrorDataConstantNotFound", this.Name)
+                    ResourceUtils.GetString("ErrorDataConstantNotFound", this.Name),
+                    exception
                 );
             }
         }

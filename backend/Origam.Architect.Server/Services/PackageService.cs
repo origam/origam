@@ -55,9 +55,9 @@ public class PackageService(
 
     public void Delete(DeletePackageModel input)
     {
-        Package package =
-            schemaService.AllPackages.FirstOrDefault(candidate => candidate.Id == input.Id)
-            ?? throw new UserOrigamException(Strings.Package_NotFound);
+        Package package = schemaService.AllPackages.FirstOrDefault(candidate =>
+            candidate.Id == input.Id
+        ) ?? throw new UserOrigamException(Strings.Package_NotFound);
 
         // Checked before unloading, so a refused delete leaves the active package loaded.
         List<string> dependentPackageNames = persistenceService

@@ -30,13 +30,10 @@ public static class PackageHelper
     {
         IPersistenceService persistenceService =
             ServiceManager.Services.GetService<IPersistenceService>();
-        RunWithInactiveFileEventQueue(
-            persistenceService: persistenceService,
-            action: () =>
-            {
-                CreatePackage(packageName, packageId, referencePackageId, persistenceService);
-            }
-        );
+        RunWithInactiveFileEventQueue(persistenceService: persistenceService, action: () =>
+        {
+            CreatePackage(packageName, packageId, referencePackageId, persistenceService);
+        });
     }
 
     private static void CreatePackage(

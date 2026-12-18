@@ -191,6 +191,23 @@ public class FilePersistenceIndex : IDisposable
         );
     }
 
+    internal string FindPackageName(Guid itemId)
+    {
+        return readWriteLock.RunReader(() =>
+        {
+            PersistedObjectInfo objInfo = itemTracker.GetById(itemId);
+            if (objInfo == null)
+            {
+                return null;
+            }
+
+            Guid packageId = objInfo.OrigamFile.ParentFolderIds.PackageId;
+            return itemTracker
+                .PackegeFiles.FirstOrDefault(file => file.ContainedObjects.ContainsKey(packageId))
+                ?.Path.Directory.Name;
+        });
+    }
+
     public OrigamFile GetByRelativePath(string instanceRelativeFilePath)
     {
         return readWriteLock.RunReader(() => itemTracker.GetByPath(instanceRelativeFilePath));

@@ -73,8 +73,8 @@ public sealed class ScreenSectionDataStructureTests : AgentIntegrationTestBase
             Assert.Ignore($"The screen section '{SectionName}' is not in the loaded model.");
         }
 
-        foreignEntityId =
-            await probe.FindEntityIdAsync(sectionId, ForeignEntityName) ?? string.Empty;
+        foreignEntityId = await probe.FindEntityIdAsync(sectionId, ForeignEntityName)
+            ?? string.Empty;
         if (foreignEntityId == string.Empty)
         {
             Assert.Ignore(

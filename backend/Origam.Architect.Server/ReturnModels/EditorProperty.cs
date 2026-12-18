@@ -55,6 +55,7 @@ public class EditorProperty
     public bool ReadOnly { get; }
     public Guid? ControlPropertyId { get; }
     public List<string> Errors { get; set; }
+    public string DropDownError { get; init; }
 
     public EditorProperty AsReadOnly()
     {
@@ -67,7 +68,10 @@ public class EditorProperty
             category: Category,
             description: Description,
             readOnly: true
-        );
+        )
+        {
+            Errors = Errors,
+        };
     }
 }
 

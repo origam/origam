@@ -47,8 +47,7 @@ public class BlobUploadHandler
     {
         using SKImage image = SKImage.FromBitmap(bitmap);
         // Skia can decode formats such as GIF and BMP but cannot encode them.
-        using SKData data =
-            image.Encode(format, quality: 75)
+        using SKData data = image.Encode(format, quality: 75)
             ?? image.Encode(SKEncodedImageFormat.Png, quality: 100);
         return data.ToArray();
     }

@@ -292,8 +292,8 @@ public class ModeledOpenApiSchemaFactory
                 },
             },
         };
-        string exampleColumn =
-            columns.FirstOrDefault()?.Name ?? Resources.ModeledApiExampleColumnName;
+        string exampleColumn = columns.FirstOrDefault()?.Name
+            ?? Resources.ModeledApiExampleColumnName;
         return new OpenApiSchema
         {
             Type = JsonSchemaType.Object,

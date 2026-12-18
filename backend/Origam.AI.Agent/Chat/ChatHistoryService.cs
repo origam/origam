@@ -92,8 +92,7 @@ public class ChatHistoryService
         string json = JsonSerializer.Serialize(thread, SerializerOptions);
         lock (writeLock)
         {
-            string directory =
-                FindThreadDirectory(thread.Id)
+            string directory = FindThreadDirectory(thread.Id)
                 ?? Path.Combine(chatHistoryDirectory, BuildDirectoryName(thread));
             Directory.CreateDirectory(directory);
             WriteAllTextAtomically(Path.Combine(directory, ThreadFileName), json);

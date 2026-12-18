@@ -77,15 +77,11 @@ public class ModeledOpenApiDocumentGenerationTests
     )
     {
         using var fixture = new ModeledOpenApiFixture();
-        fixture.AddPage<ReportPage>(
-            name: "Mutable",
-            url: "public/mutable",
-            configure: page =>
-            {
-                page.AllowPUT = allowPut;
-                page.AllowDELETE = allowDelete;
-            }
-        );
+        fixture.AddPage<ReportPage>(name: "Mutable", url: "public/mutable", configure: page =>
+        {
+            page.AllowPUT = allowPut;
+            page.AllowDELETE = allowDelete;
+        });
 
         JsonElement path = fixture
             .Generate()
@@ -388,18 +384,14 @@ public class ModeledOpenApiDocumentGenerationTests
         {
             return kind switch
             {
-                PageKind.Xslt => AddPage<XsltDataPage>(
-                    name,
-                    url,
-                    page =>
+                PageKind.Xslt => AddPage<XsltDataPage>(name, url, page =>
+                {
+                    page.AllowCustomFilters = allowCustomFilters;
+                    if (allowCustomFilters)
                     {
-                        page.AllowCustomFilters = allowCustomFilters;
-                        if (allowCustomFilters)
-                        {
-                            page.DataStructureId = dataStructureId;
-                        }
+                        page.DataStructureId = dataStructureId;
                     }
-                ),
+                }),
                 PageKind.Workflow => AddPage<WorkflowPage>(name, url),
                 PageKind.Report => AddPage<ReportPage>(name, url),
                 PageKind.Download => AddPage<FileDownloadPage>(name, url),

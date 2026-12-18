@@ -70,8 +70,8 @@ public class DocProcessor
         ps = persprovider ?? throw new Exception("Persprovider  is not set!");
         DirectoryPath = string.Join(separator: "", path.Split(Path.GetInvalidPathChars()));
         this.documentation = documentation ?? throw new Exception("Documentation  is not set!");
-        this.menuprovider =
-            menuprovider ?? throw new Exception("MenuSchemaItemProvider is not set!");
+        this.menuprovider = menuprovider
+            ?? throw new Exception("MenuSchemaItemProvider is not set!");
         CreateWriter();
     }
 
