@@ -138,11 +138,19 @@ public class MetaModelAnalyzer
             }
             if (persistedClassVersions[className] > currentVersion)
             {
-                throw new Exception(
-                    $"Error when processing file \"{documentContainer.File.FullName}\". "
-                        + $"The persisted object \"{classNode.Name.LocalName}\" has a newer version of the"
-                        + $" class \"{documentContainer.File.FullName}\" (version: {persistedClassVersions[className]}) "
-                        + $"than is the current version of the class: {currentVersion}. Are you trying to open a model with an older Architect/Server?"
+                throw new NewerModelException(
+                    ResourceUtils.GetString(
+                        "NewerClassVersion",
+                        documentContainer.File.FullName,
+                        classNode.Name.LocalName,
+                        className,
+                        persistedClassVersions[className],
+                        currentVersion
+                    ),
+                    documentContainer.File.FullName,
+                    className,
+                    persistedClassVersions[className],
+                    currentVersion
                 );
             }
             if (persistedClassVersions[className] < currentVersion)

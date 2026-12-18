@@ -158,6 +158,7 @@ const XsltEditor = observer(({ editorState }: { editorState: XsltEditorState }) 
                 <CodeEditor
                   defaultLanguage="xml"
                   value={editorState.xsl}
+                  readOnly={editorState.isXslReadOnly}
                   onChange={text => handleTransformChange(text)}
                 />
               </div>

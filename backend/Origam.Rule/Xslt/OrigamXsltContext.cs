@@ -115,6 +115,36 @@ public class OrigamXsltContext : XsltContext
                 $"Could not resolve xslt function \"{name}\" with namespace prefix \"{prefix}\""
             );
         }
+        // Reuse argument conversion for EXSLT functions, including XML node-set arguments.
+        ns = _exslt.LookupNamespace(prefix);
+        functionContainer = ns switch
+        {
+            ExsltNamespaces.DatesAndTimes => new ExsltDatesAndTimes(),
+            ExsltNamespaces.Strings => new ExsltStrings(),
+            ExsltNamespaces.RegularExpressions => new ExsltRegularExpressions(),
+            ExsltNamespaces.Math => new ExsltMath(),
+            ExsltNamespaces.Random => new ExsltRandom(),
+            ExsltNamespaces.Sets => new ExsltSets(),
+            ExsltNamespaces.GdnDatesAndTimes => new GdnDatesAndTimes(),
+            ExsltNamespaces.GdnMath => new GdnMath(),
+            ExsltNamespaces.GdnRegularExpressions => new GdnRegularExpressions(),
+            ExsltNamespaces.GdnSets => new GdnSets(),
+            ExsltNamespaces.GdnStrings => new GdnStrings(),
+            ExsltNamespaces.GdnDynamic => new GdnDynamic(),
+            _ => null,
+        };
+        if (functionContainer != null)
+        {
+            var function = GetExtensionMethod(ns, name, ArgTypes, functionContainer);
+            if (
+                function != null
+                && ArgTypes.Length >= function.Minargs
+                && ArgTypes.Length <= function.Maxargs
+            )
+            {
+                return function;
+            }
+        }
         return _exslt.ResolveFunction(prefix, name, ArgTypes);
     }
 

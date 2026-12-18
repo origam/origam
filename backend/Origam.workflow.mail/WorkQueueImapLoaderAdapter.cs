@@ -191,8 +191,7 @@ class WorkQueueImapLoaderAdapter : WorkQueueLoaderAdapter
         }
         UniqueId lastMessageId = inbox.Fetch(0, -1, MessageSummaryItems.UniqueId).Last().UniqueId;
         FlagAsSeen(lastMessageId);
-        IMailFolder finalMailFolder =
-            FindFolder(finalFolder)
+        IMailFolder finalMailFolder = FindFolder(finalFolder)
             ?? throw new Exception($"Could not find folder called \"{finalFolder}\"");
         inbox.MoveTo(lastMessageId, finalMailFolder);
         lastMessageIndex++;

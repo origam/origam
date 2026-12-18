@@ -113,10 +113,11 @@ public class XsltInitialValueParameter : SchemaItemParameter
                             new ModelElementKey(this.transformationId)
                         ) as XslTransformation;
             }
-            catch
+            catch (Exception exception)
             {
                 throw new Exception(
-                    ResourceUtils.GetString("ERRTransformationNotFound", this.transformationId)
+                    ResourceUtils.GetString("ERRTransformationNotFound", this.transformationId),
+                    exception
                 );
             }
         }

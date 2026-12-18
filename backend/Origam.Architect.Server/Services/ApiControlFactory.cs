@@ -76,13 +76,12 @@ public class ApiControlFactory(ControlAdapterFactory adapterFactory)
                 var bindingInfo = controlSetItem
                     .ChildItems.OfType<PropertyBindingInfo>()
                     .FirstOrDefault();
-                caption =
-                    controlSet
-                        .DataEntity?.ChildItemsByType<IDataEntityColumn>(
-                            AbstractDataEntityColumn.CategoryConst
-                        )
-                        ?.FirstOrDefault(x => x.Name == bindingInfo?.Value)
-                        ?.Caption
+                caption = controlSet
+                    .DataEntity?.ChildItemsByType<IDataEntityColumn>(
+                        AbstractDataEntityColumn.CategoryConst
+                    )
+                    ?.FirstOrDefault(x => x.Name == bindingInfo?.Value)
+                    ?.Caption
                     ?? bindingInfo?.Value;
             }
             apiControl.Name = caption;

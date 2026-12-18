@@ -32,20 +32,20 @@ public class ReferenceFileData : ObjectFileData
         : base(new ParentFolders(), xmlFileData, origamFileFactory)
     {
         XmlFileData = xmlFileData;
-        XmlNodeList xmlNodeList =
-            xmlFileData.XmlDocument?.SelectNodes("//x:groupReference", xmlFileData.NamespaceManager)
+        XmlNodeList xmlNodeList = xmlFileData.XmlDocument?.SelectNodes(
+            "//x:groupReference",
+            xmlFileData.NamespaceManager
+        )
             ?? throw new Exception(
                 $"Could not find groupReference in: {xmlFileData.FileInfo.FullName}"
             );
         foreach (XmlNode node in xmlNodeList)
         {
-            string category =
-                node?.Attributes?[$"x:{OrigamFile.TypeAttribute}"].Value
+            string category = node?.Attributes?[$"x:{OrigamFile.TypeAttribute}"].Value
                 ?? throw new Exception(
                     $"Could not read type form file: {xmlFileData.FileInfo.FullName} node: {node}"
                 );
-            string idStr =
-                node.Attributes?["x:refId"].Value
+            string idStr = node.Attributes?["x:refId"].Value
                 ?? throw new Exception(
                     $"Could not read id form file: {xmlFileData.FileInfo.FullName} node: {node}"
                 );
