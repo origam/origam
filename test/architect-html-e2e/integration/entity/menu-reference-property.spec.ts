@@ -19,6 +19,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { activatePackage } from '@support/activatePackage';
+import { openContextMenu } from '@support/modelTree';
 import { readModelFile, reloadBackend, resetBackend } from '@support/resetBackend';
 
 const ACTION_ID = 'ae37c20c-360e-42a8-ba9f-db3b90a99b28';
@@ -38,6 +39,24 @@ test.describe('Menu reference properties (real backend)', () => {
   test('renders the selected menu path of a menu action', async ({ page }) => {
     await openMenuAction(page);
     await expect(menuInput(page)).toHaveValue(ORIGINAL_PATH);
+  });
+
+  test('reloads the UI Actions node after a new menu action is created', async ({ page }) => {
+    await expandUiActions(page);
+    await openContextMenu(page, 'UI Actions');
+    await page.getByTestId('tree-menu-new').getByText('New').click();
+    const pendingChildren = page.waitForResponse(response =>
+      response.url().includes('/Model/GetChildren'),
+    );
+    await page
+      .getByTestId('tree-menu-new-Origam.Schema.MenuModel.EntityMenuAction')
+      .getByText('Menu Action')
+      .click();
+    const response = await pendingChildren;
+    expect(response.ok(), await response.text()).toBeTruthy();
+
+    await expect(menuInput(page)).toHaveValue('');
+    await expect(page.getByTestId('tree-node-SingleRecord')).toBeVisible();
   });
 
   test('renders the selected menu path of a lookup menu binding', async ({ page }) => {
@@ -134,11 +153,15 @@ test.describe('Menu reference properties (real backend)', () => {
 });
 
 async function openMenuAction(page: Page): Promise<void> {
+  await expandUiActions(page);
+  await openMenuActionEditor(page);
+}
+
+async function expandUiActions(page: Page): Promise<void> {
   await page.goto('/');
   for (const node of ['Data', 'Entities', 'Widgets', 'AllDataTypes', 'UI Actions']) {
     await page.getByTestId(`tree-toggle-${node}`).click();
   }
-  await openMenuActionEditor(page);
 }
 
 async function openMenuActionEditor(page: Page): Promise<void> {
