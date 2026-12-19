@@ -20,13 +20,13 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 import { flushCurrentRowData } from "../../../actions/DataView/TableView/flushCurrentRowData";
 import { flow } from "mobx";
 import { handleError } from "model/actions/handleError";
-import { crs_fieldBlur_ActionClick } from "model/actions/actionSync";
+import { uiActionCriticalSection } from "model/actions/actionSync";
 import { getGridFocusManager } from "model/entities/GridFocusManager";
 
 export function onFieldBlur(ctx: any) {
   return flow(function*onFieldBlur() {
     try {
-      return yield*crs_fieldBlur_ActionClick.runGenerator(function*() {
+      return yield*uiActionCriticalSection.runGenerator(function*() {
         const updates = yield*flushCurrentRowData(ctx)();
         getGridFocusManager(ctx).focusEditor();
         return updates;

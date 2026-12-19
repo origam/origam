@@ -152,5 +152,6 @@
   "cancel_workflow_confirmation": "Are you sure you want to cancel the workflow?",
   "hold_ctrl_tool_tip": "Hold Ctrl and click to open link",
   "hold_cmd_tool_tip": "Hold Cmd and click to open link",
-  "server_error": "Server error occurred. Please check server log for more details."
+  "server_error": "Server error occurred. Please check server log for more details.",
+  "selection_recovery_discard_missing_records": "Records affected by the failed selection update are no longer available (count: {0}). Discard all pending local edits for those records and remove them from the selection? Changes already sent to the server will not be reverted."
 }
