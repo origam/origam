@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<x:file
+  xmlns:x="http://schemas.origam.com/model-persistence/1.0.0"
+  xmlns:ads="http://schemas.origam.com/Origam.Schema.EntityModel.AbstractDataStructure/6.0.0"
+  xmlns:asi="http://schemas.origam.com/Origam.Schema.AbstractSchemaItem/6.0.0"
+  xmlns:ds="http://schemas.origam.com/Origam.Schema.EntityModel.DataStructure/6.0.0"
+  xmlns:dsc="http://schemas.origam.com/Origam.Schema.EntityModel.DataStructureColumn/6.0.1"
+  xmlns:dse="http://schemas.origam.com/Origam.Schema.EntityModel.DataStructureEntity/6.0.0">
+  <ds:DataStructure
+    asi:abstract="false"
+    x:id="e5846178-5094-420e-8640-0ea830afde73"
+    ds:localized="false"
+    asi:name="ScreenSectionWidgets">
+    <dse:DataStructureEntity
+      asi:abstract="false"
+      dse:allFields="true"
+      dse:concurrencyHandling="Standard"
+      dse:entity="Widgets/DataEntity/Widgets/ScreenSectionWidgets.origam#ScreenSectionWidgets/369a0395-5394-42f4-9b92-14cdf34d5837"
+      x:id="aff74be5-c839-4cf9-8953-0f364410c20b"
+      dse:ignoreCondition="None"
+      dse:ignoreImplicitFilters="false"
+      asi:name="ScreenSectionWidgets"
+      dse:relationType="Normal"
+      dse:serializeAsSingleJsonObject="false"
+      dse:useUpsert="false">
+      <dsc:DataStructureColumn
+        asi:abstract="false"
+        dsc:aggregation="None"
+        dsc:field="Widgets/DataEntity/Widgets/ScreenSectionWidgets.origam#ScreenSectionWidgets/BlobData/ce8a67f3-a29b-4637-be9f-0742ae95ac59"
+        x:id="460381e8-05e6-4737-964b-bbf2314fa329"
+        asi:name="BlobData"
+        dsc:upsertType="Replace"
+        dsc:useCopiedValue="false"
+        dsc:useLookupValue="false"
+        dsc:writeOnly="false"
+        dsc:xmlMappingType="Default" />
+      <dse:DataStructureEntity
+        asi:abstract="false"
+        dse:allFields="true"
+        dse:concurrencyHandling="Standard"
+        dse:entity="Widgets/DataEntity/Widgets/ScreenSectionWidgets.origam#ScreenSectionWidgets/ScreenSectionWidgetsTag/ae0fcfbf-43a3-41fe-b108-41e733a89a4f"
+        x:id="15b5380f-aeae-4b9c-9f7c-301c6ee2cfa5"
+        dse:ignoreCondition="None"
+        dse:ignoreImplicitFilters="false"
+        asi:name="ScreenSectionWidgetsTag"
+        dse:relationType="Normal"
+        dse:serializeAsSingleJsonObject="false"
+        dse:useUpsert="false" />
+      <dse:DataStructureEntity
+        asi:abstract="false"
+        dse:allFields="true"
+        dse:concurrencyHandling="Standard"
+        dse:entity="Widgets/DataEntity/Widgets/ScreenSectionWidgets.origam#ScreenSectionWidgets/ScreenSectionWidgetsChecklist/4fffa3a4-ad0c-48f0-9245-927fee16c01a"
+        x:id="441e6fa5-9a86-4eaf-a739-b1c40b3941cd"
+        dse:ignoreCondition="None"
+        dse:ignoreImplicitFilters="false"
+        asi:name="ScreenSectionWidgetsChecklist"
+        dse:relationType="Normal"
+        dse:serializeAsSingleJsonObject="false"
+        dse:useUpsert="false" />
+    </dse:DataStructureEntity>
+  </ds:DataStructure>
+</x:file>
