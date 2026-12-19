@@ -466,6 +466,16 @@ public class Startup
             );
         }
 
+        if (openIddictConfig.EiamLogin != null)
+        {
+            auth.AddOpenIdConnect(
+                IdentityServerDefaults.EiamScheme,
+                displayName: "SignInWithEiam",
+                options =>
+                    EiamOpenIdConnectConfiguration.Configure(options, openIddictConfig.EiamLogin)
+            );
+        }
+
         services.AddSingleton(openIddictConfig);
 
         if (string.IsNullOrEmpty(openIddictConfig.AuthenticationPostProcessor))
