@@ -1363,6 +1363,9 @@ export class FormScreenLifecycle02 implements IFormScreenLifecycle02 {
         }
       } else {
         yield*this.loadData();
+        for (const dataView of this.rootDataViewsWithServerSideTotals) {
+          yield this.reloadAggregations(dataView);
+        }
       }
       getFormScreen(this).setDirty(false);
       yield*this.refreshLookups();
@@ -1389,22 +1392,22 @@ export class FormScreenLifecycle02 implements IFormScreenLifecycle02 {
     }
   }
 
+  private get rootDataViewsWithServerSideTotals() {
+    return getFormScreen(this).rootDataViews.filter(dataView =>
+      isInfiniteScrollingActive(dataView) && !getGroupingConfiguration(dataView).isGrouping
+    );
+  }
+
   *clearTotalCounts() {
-    const formScreen = getFormScreen(this);
-    for (const dataView of formScreen.rootDataViews) {
-      if (isInfiniteScrollingActive(dataView) && !getGroupingConfiguration(dataView).isGrouping) {
-        dataView.setRowCount(undefined);
-      }
+    for (const dataView of this.rootDataViewsWithServerSideTotals) {
+      dataView.setRowCount(undefined);
     }
   }
 
   *updateTotalRowCounts() {
-    const formScreen = getFormScreen(this);
-    for (const dataView of formScreen.rootDataViews) {
-      if (isInfiniteScrollingActive(dataView) && !getGroupingConfiguration(dataView).isGrouping) {
-        yield this.updateTotalRowCount(dataView);
-        yield this.reloadAggregations(dataView);
-      }
+    for (const dataView of this.rootDataViewsWithServerSideTotals) {
+      yield this.updateTotalRowCount(dataView);
+      yield this.reloadAggregations(dataView);
     }
   }
 
