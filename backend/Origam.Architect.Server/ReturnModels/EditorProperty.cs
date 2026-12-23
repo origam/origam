@@ -81,8 +81,9 @@ public class DropDownValue(string Name, object Value)
     public object Value { get; } = Value;
 }
 
-public class CollectionMember(string Name, List<EditorProperty> Properties)
+public class CollectionMember(Guid? Id, string Name, List<EditorProperty> Properties)
 {
+    public Guid? Id { get; } = Id;
     public string Name { get; } = Name;
     public List<EditorProperty> Properties { get; } = Properties;
 }

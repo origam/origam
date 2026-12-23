@@ -20,7 +20,13 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { activatePackage } from '@support/activatePackage';
 import { closeAiPanel } from '@support/aiPanel';
-import { collectServerErrors, expectNoServerErrors } from '@support/propertyEditor';
+import {
+  awaitPropertyUpdate,
+  collectServerErrors,
+  expectModelFileContent,
+  expectNoServerErrors,
+  save,
+} from '@support/propertyEditor';
 import { resetBackend } from '@support/resetBackend';
 
 const MENU_ACTION = { id: 'ae37c20c-360e-42a8-ba9f-db3b90a99b28', name: 'SingleRecord' };
@@ -38,6 +44,18 @@ const WORK_QUEUE_COMMAND = {
   name: 'Execute_WorkQueueTest',
 };
 const ENTITY_WITH_ANCESTORS = { id: '7a2338f2-7290-4cec-b0ad-2c0ee6386885', name: 'AllDataTypes' };
+const FORM_TASK = { id: 'f8cd600f-4e03-4a25-a56e-6bce28845d77', name: '01_ShowUI' };
+const ORPHANED_ITEM = {
+  id: '8add99ac-9c64-4781-81ef-16b7af02fbcc',
+  name: 'HuhuParameter-Number',
+};
+const ENTITY_FILE = 'Widgets/DataEntity/Widgets/AllDataTypes.origam';
+const ACTIVE_INTERFACE = { id: 'ec35502c-17c8-45b6-bac7-cc0730471f6b', name: 'IActive' };
+const BUSINESS_UNIT_INTERFACE = {
+  id: 'c26cc2d3-c9b9-4550-90e1-bbb9d45afb8f',
+  name: 'IBusinessUnit',
+};
+const INTERFACE_WITH_ACTIVE_ANCESTOR = 'IDimension';
 
 test.describe('Collection properties (real backend)', () => {
   test.use({ actionTimeout: 10_000, navigationTimeout: 20_000 });
@@ -54,66 +72,65 @@ test.describe('Collection properties (real backend)', () => {
     await expectNoServerErrors(page, serverErrors);
   });
 
-  test('shows a read-only collection placeholder instead of the items', async ({
-    page,
-    request,
-  }) => {
-    await openEditor(page, request, MENU_ACTION);
+  test('shows the names of the members', async ({ page, request }) => {
+    await openEditor(page, request, ENTITY_WITH_ANCESTORS);
 
-    const input = page.getByTestId('property-input-ParameterMappings');
-    await expect(input).toHaveValue('(Collection)');
+    const input = page.getByTestId('property-input-Ancestors');
+    await expect(input).toHaveValue(
+      /^(IOrigamAttachments, IOrigamEntity2|IOrigamEntity2, IOrigamAttachments)$/u,
+    );
     await expect(input).toBeDisabled();
-    await expect(page.getByTestId('property-collection-ParameterMappings')).toBeEnabled();
+    await expect(page.getByTestId('property-collection-Ancestors')).toBeEnabled();
   });
 
-  test('selects the first member and shows its key and value', async ({ page, request }) => {
+  test('selects the first member and shows its properties', async ({ page, request }) => {
     await openEditor(page, request, MENU_ACTION);
     const dialog = await openCollection(page, 'ParameterMappings');
 
-    await expect(dialog.locator('[data-test-id^="collection-member-"]')).toHaveCount(1);
+    await expect(members(dialog)).toHaveCount(1);
     await expect(member(dialog, 'AllDataTypes_parId')).toHaveAttribute('aria-selected', 'true');
-    await expectReadOnlyValue(dialog, 'Key', 'AllDataTypes_parId');
-    await expectReadOnlyValue(dialog, 'Value', 'Id');
+    await expect(memberProperty(dialog, 'Name')).toHaveValue('AllDataTypes_parId');
+    await expect(memberProperty(dialog, 'Field')).toHaveValue('Id');
   });
 
   test('shows the properties of the selected member', async ({ page, request }) => {
     await openEditor(page, request, WORKFLOW_ACTION);
     const dialog = await openCollection(page, 'ParameterMappings');
-    await expect(dialog.locator('[data-test-id^="collection-member-"]')).toHaveText([
-      'BusinessPartnerId',
-      'UserName',
-    ]);
-    await expect(member(dialog, 'BusinessPartnerId')).toHaveAttribute('aria-selected', 'true');
+    await expect(members(dialog)).toHaveCount(2);
 
     await member(dialog, 'UserName').click();
     await member(dialog, 'BusinessPartnerId').click();
     await expect(member(dialog, 'BusinessPartnerId')).toHaveAttribute('aria-selected', 'true');
     await expect(member(dialog, 'UserName')).toHaveAttribute('aria-selected', 'false');
-    await expectReadOnlyValue(dialog, 'Key', 'BusinessPartnerId');
-    await expectReadOnlyValue(dialog, 'Value', 'Id');
+    await expect(memberProperty(dialog, 'Name')).toHaveValue('BusinessPartnerId');
+    await expect(memberProperty(dialog, 'Field')).toHaveValue('Id');
 
     await member(dialog, 'UserName').click();
     await expect(member(dialog, 'UserName')).toHaveAttribute('aria-selected', 'true');
-    await expectReadOnlyValue(dialog, 'Key', 'UserName');
-    await expectReadOnlyValue(dialog, 'Value', 'UserName');
+    await expect(memberProperty(dialog, 'Name')).toHaveValue('UserName');
+    await expect(memberProperty(dialog, 'Field')).toHaveValue('UserName');
   });
 
-  test('lists schema items by name with their read-only properties', async ({ page, request }) => {
+  test('renames a dependency by its new field', async ({ page, request }) => {
     await openEditor(page, request, DATA_STRUCTURE_RULE);
     const dialog = await openCollection(page, 'RuleDependencies');
-
-    await expect(dialog.locator('[data-test-id^="collection-member-"]')).toHaveCount(1);
     await expect(member(dialog, 'TagInputSource_Number')).toHaveAttribute('aria-selected', 'true');
-    await expectReadOnlyValue(dialog, 'Name', 'TagInputSource_Number');
+
+    await dialog.getByTestId('property-select-Field').locator('input').fill('Label');
+    await awaitPropertyUpdate(page, () => option(page, 'Label').click());
+
+    await expect(members(dialog)).toHaveText(['TagInputSource_Label']);
+    await expect(memberProperty(dialog, 'Name')).toHaveValue('TagInputSource_Label');
   });
 
   test('shows an empty collection without members', async ({ page, request }) => {
     await openEditor(page, request, ACTION_WITHOUT_MAPPINGS);
-    await expect(page.getByTestId('property-input-ParameterMappings')).toHaveValue('(Collection)');
+    await expect(page.getByTestId('property-input-ParameterMappings')).toHaveValue('');
 
     const dialog = await openCollection(page, 'ParameterMappings');
-    await expect(dialog.locator('[data-test-id^="collection-member-"]')).toHaveCount(0);
+    await expect(members(dialog)).toHaveCount(0);
     await expect(dialog.locator('[data-test-id^="property-input-"]')).toHaveCount(0);
+    await expect(dialog.getByTestId('collection-editor-remove')).toHaveCount(0);
   });
 
   test('shows only the collection redeclared by a derived type', async ({ page, request }) => {
@@ -122,7 +139,7 @@ test.describe('Collection properties (real backend)', () => {
 
     const dialog = await openCollection(page, 'ParameterMappings');
     await expect(member(dialog, 'WQ_TestQueue1')).toHaveAttribute('aria-selected', 'true');
-    await expectReadOnlyValue(dialog, 'Name', 'WQ_TestQueue1');
+    await expect(memberProperty(dialog, 'Name')).toHaveValue('WQ_TestQueue1');
   });
 
   test('shows the members added after the editor was opened', async ({ page, request }) => {
@@ -130,19 +147,22 @@ test.describe('Collection properties (real backend)', () => {
     await createParameterMapping(request, MENU_ACTION.id, 'NewMapping', 'Name');
 
     const dialog = await openCollection(page, 'ParameterMappings');
-    await expect(dialog.locator('[data-test-id^="collection-member-"]')).toHaveCount(2);
+    await expect(members(dialog)).toHaveCount(2);
     await member(dialog, 'NewMapping').click();
-    await expectReadOnlyValue(dialog, 'Key', 'NewMapping');
-    await expectReadOnlyValue(dialog, 'Value', 'Name');
+    await expect(memberProperty(dialog, 'Name')).toHaveValue('NewMapping');
+    await expect(memberProperty(dialog, 'Field')).toHaveValue('Name');
+    await expect(page.getByTestId('property-input-ParameterMappings')).toHaveValue(/NewMapping/u);
   });
 
-  test('shows a nested dictionary as a collection', async ({ page, request }) => {
+  test('shows the properties of an ancestor as read-only', async ({ page, request }) => {
     await openEditor(page, request, ENTITY_WITH_ANCESTORS);
     const dialog = await openCollection(page, 'Ancestors');
 
     await member(dialog, 'IOrigamEntity2').click();
-    await expectReadOnlyValue(dialog, 'Ancestor', 'IOrigamEntity2');
-    await expect(dialog.getByTestId('property-input-ParentFolderIds')).toHaveValue('(Collection)');
+    await expect(memberProperty(dialog, 'Ancestor')).toHaveValue('IOrigamEntity2');
+    await expect(memberProperty(dialog, 'Ancestor')).toBeDisabled();
+    await expect(memberProperty(dialog, 'ParentFolderIds')).toHaveValue(/package/u);
+    await expect(dialog.getByTestId('property-collection-ParentFolderIds')).toHaveCount(0);
   });
 
   test('opens a single dialog on a double click', async ({ page, request }) => {
@@ -153,7 +173,7 @@ test.describe('Collection properties (real backend)', () => {
     await expect(page.getByTestId('collection-editor')).toHaveCount(1);
   });
 
-  test('loads the members only when the dialog opens', async ({ request }) => {
+  test('sends only the names of the members with the editor', async ({ request }) => {
     const response = await request.post('/Tab/Open', { data: { schemaItemId: MENU_ACTION.id } });
     expect(response.ok(), await response.text()).toBeTruthy();
     const properties: { name: string; type: string; value: unknown }[] = (await response.json())
@@ -161,7 +181,7 @@ test.describe('Collection properties (real backend)', () => {
 
     const mappings = properties.find(property => property.name === 'ParameterMappings');
     expect(mappings?.type).toBe('collection');
-    expect(mappings?.value).toBeNull();
+    expect(mappings?.value).toBe('AllDataTypes_parId');
   });
 
   test('rejects a property that is not a collection', async ({ request }) => {
@@ -180,6 +200,157 @@ test.describe('Collection properties (real backend)', () => {
     await expect(dialog).toHaveCount(0);
     await expect(page.getByTestId('save-button-disabled')).toBeVisible();
     await expect(page.getByTestId(`tab-dirty-${MENU_ACTION.name}`)).toHaveCount(0);
+  });
+
+  test('adds a member and saves it with the element', async ({ page, request }) => {
+    await openEditor(page, request, MENU_ACTION);
+    const dialog = await openCollection(page, 'ParameterMappings');
+
+    await dialog.getByTestId('collection-editor-add').click();
+    await expect(members(dialog)).toHaveCount(2);
+    await expect(member(dialog, 'Parameter Mapping')).toHaveAttribute('aria-selected', 'true');
+    await expect(dialog.getByTestId('property-label-Name')).toHaveAttribute('title', /empty/u);
+    await typeText(dialog, 'Name', 'NewMapping');
+    await typeText(dialog, 'Field', 'Text1');
+    await expect(member(dialog, 'NewMapping')).toHaveAttribute('aria-selected', 'true');
+    await closeCollection(page);
+
+    await expect(page.getByTestId('property-input-ParameterMappings')).toHaveValue(
+      'AllDataTypes_parId, NewMapping',
+    );
+    await expectModelFileContent(ENTITY_FILE, content => !content.includes('NewMapping'));
+    await save(page);
+    await expectModelFileContent(
+      ENTITY_FILE,
+      content => content.includes('asi:name="NewMapping"') && content.includes('field="Text1"'),
+    );
+  });
+
+  test('adds a single member on a double click', async ({ page, request }) => {
+    await openEditor(page, request, MENU_ACTION);
+    const dialog = await openCollection(page, 'ParameterMappings');
+
+    await dialog.getByTestId('collection-editor-add').dblclick();
+    await page.waitForLoadState('networkidle');
+    await expect(members(dialog)).toHaveCount(2);
+  });
+
+  test('offers the parameters that are not mapped yet', async ({ page, request }) => {
+    await openEditor(page, request, WORKFLOW_ACTION);
+    const dialog = await openCollection(page, 'ParameterMappings');
+    await expect(newMember(dialog)).toHaveValue('UserProfile_New');
+
+    await member(dialog, 'UserName').click();
+    await dialog.getByTestId('collection-editor-remove').click();
+    await expect(members(dialog)).toHaveText(['BusinessPartnerId']);
+    await newMember(dialog).click();
+    await option(page, 'UserName').click();
+    await dialog.getByTestId('collection-editor-add').click();
+
+    await expect(members(dialog)).toHaveText(['BusinessPartnerId', 'UserName']);
+    await expect(memberProperty(dialog, 'Field')).toHaveValue('');
+    await expect(newMember(dialog)).toHaveValue('UserProfile_New');
+  });
+
+  test('removes the last member and saves the element', async ({ page, request }) => {
+    await openEditor(page, request, MENU_ACTION);
+    const dialog = await openCollection(page, 'ParameterMappings');
+
+    await dialog.getByTestId('collection-editor-remove').click();
+    await expect(members(dialog)).toHaveCount(0);
+    await expect(dialog.locator('[data-test-id^="property-input-"]')).toHaveCount(0);
+    await closeCollection(page);
+
+    await expect(page.getByTestId('property-input-ParameterMappings')).toHaveValue('');
+    await save(page);
+    await expectModelFileContent(
+      ENTITY_FILE,
+      content => !content.includes('asi:name="AllDataTypes_parId"'),
+    );
+  });
+
+  test('adds a chosen kind of a refresh parameter', async ({ page, request }) => {
+    await activatePackage(request, 'Security');
+    await openEditor(page, request, FORM_TASK);
+    const dialog = await openCollection(page, 'RefreshParameters');
+
+    await newMember(dialog).click();
+    await option(page, 'System Function Call').click();
+    await dialog.getByTestId('collection-editor-add').click();
+
+    await expect(members(dialog)).toHaveText(['NewSystemFunctionCall']);
+    await expect(dialog.getByTestId('property-select-Function')).toBeVisible();
+  });
+
+  test('refuses to save an incomplete member', async ({ page, request }) => {
+    await openEditor(page, request, ACTION_WITHOUT_MAPPINGS);
+    const dialog = await openCollection(page, 'ParameterMappings');
+    await dialog.getByTestId('collection-editor-add').click();
+    await expect(member(dialog, 'i')).toHaveAttribute('aria-selected', 'true');
+    await closeCollection(page);
+
+    await page.getByTestId('save-button').click();
+    await expect(page.getByText('Field cannot be empty')).toBeVisible();
+  });
+
+  test('replaces an ancestor of an entity', async ({ page, request }) => {
+    await openEditor(page, request, ENTITY_WITH_ANCESTORS);
+    const dialog = await openCollection(page, 'Ancestors');
+
+    await member(dialog, 'IOrigamAttachments').click();
+    await dialog.getByTestId('collection-editor-remove').click();
+    await expect(members(dialog)).toHaveText(['IOrigamEntity2']);
+    await newMember(dialog).fill(ACTIVE_INTERFACE.name);
+    await option(page, ACTIVE_INTERFACE.name).click();
+    await dialog.getByTestId('collection-editor-add').click();
+    await expect(members(dialog)).toHaveText(['IOrigamEntity2', ACTIVE_INTERFACE.name]);
+    await closeCollection(page);
+
+    await save(page);
+    await expectModelFileContent(
+      ENTITY_FILE,
+      content => content.includes(ACTIVE_INTERFACE.id) && !content.includes('IOrigamAttachments#'),
+    );
+  });
+
+  test('offers no ancestors to a child item', async ({ page, request }) => {
+    await openEditor(page, request, MENU_ACTION);
+    const dialog = await openCollection(page, 'Ancestors');
+
+    await expect(dialog.getByTestId('collection-editor-add')).toHaveCount(0);
+    await expect(dialog.getByTestId('collection-editor-remove')).toHaveCount(0);
+  });
+
+  test('offers no ancestors to an item without a provider', async ({ request }) => {
+    expect(await getOfferedNames(request, ORPHANED_ITEM.id, 'Ancestors')).toEqual([]);
+  });
+
+  test('does not offer an ancestor that would inherit from itself', async ({ request }) => {
+    const offeredToActive = await getOfferedNames(request, ACTIVE_INTERFACE.id, 'Ancestors');
+    expect(offeredToActive).toContain(BUSINESS_UNIT_INTERFACE.name);
+    expect(offeredToActive).not.toContain(ACTIVE_INTERFACE.name);
+    expect(offeredToActive).not.toContain(INTERFACE_WITH_ACTIVE_ANCESTOR);
+    expect(await getOfferedNames(request, BUSINESS_UNIT_INTERFACE.id, 'Ancestors')).toContain(
+      ACTIVE_INTERFACE.name,
+    );
+
+    const response = await addMember(request, {
+      schemaItemId: ACTIVE_INTERFACE.id,
+      propertyName: 'Ancestors',
+      newMember: BUSINESS_UNIT_INTERFACE.id,
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+
+    expect(await getOfferedNames(request, BUSINESS_UNIT_INTERFACE.id, 'Ancestors')).not.toContain(
+      ACTIVE_INTERFACE.name,
+    );
+    const rejectedResponse = await addMember(request, {
+      schemaItemId: BUSINESS_UNIT_INTERFACE.id,
+      propertyName: 'Ancestors',
+      newMember: ACTIVE_INTERFACE.id,
+    });
+    expect(rejectedResponse.status()).toBe(420);
+    expect(await rejectedResponse.text()).toContain('is not one of the values offered');
   });
 });
 
@@ -223,12 +394,54 @@ async function openCollection(page: Page, propertyName: string): Promise<Locator
   return dialog;
 }
 
+async function closeCollection(page: Page): Promise<void> {
+  await page.getByTestId('collection-editor-close').click();
+  await expect(page.getByTestId('collection-editor')).toHaveCount(0);
+}
+
+function members(dialog: Locator): Locator {
+  return dialog.locator('[data-test-id^="collection-member-"]');
+}
+
 function member(dialog: Locator, name: string): Locator {
   return dialog.getByTestId(`collection-member-${name}`);
 }
 
-async function expectReadOnlyValue(dialog: Locator, propertyName: string, value: string) {
-  const input = dialog.getByTestId(`property-input-${propertyName}`);
-  await expect(input).toHaveValue(value);
-  await expect(input).toBeDisabled();
+function memberProperty(dialog: Locator, propertyName: string): Locator {
+  return dialog.getByTestId(`property-input-${propertyName}`);
+}
+
+function newMember(dialog: Locator): Locator {
+  return dialog.getByTestId('collection-editor-new-member').locator('input');
+}
+
+function option(page: Page, name: string): Locator {
+  return page.locator('body > ul > li').filter({ hasText: new RegExp(`^${name}$`, 'u') });
+}
+
+async function typeText(dialog: Locator, propertyName: string, text: string): Promise<void> {
+  await memberProperty(dialog, propertyName).pressSequentially(text);
+  await expect(memberProperty(dialog, propertyName)).toHaveValue(text);
+  await dialog.page().waitForLoadState('networkidle');
+  await expect(memberProperty(dialog, propertyName)).toHaveValue(text);
+}
+
+async function getOfferedNames(
+  request: APIRequestContext,
+  schemaItemId: string,
+  propertyName: string,
+): Promise<string[]> {
+  const response = await request.post('/PropertyEditor/GetCollection', {
+    data: { schemaItemId, propertyName },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const { newMembers }: { newMembers: { name: string }[] } = await response.json();
+  return newMembers.map(offered => offered.name);
+}
+
+function addMember(
+  request: APIRequestContext,
+  data: { schemaItemId: string; propertyName: string; newMember: string },
+) {
+  return request.post('/PropertyEditor/AddCollectionMember', { data });
 }

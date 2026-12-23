@@ -19,7 +19,6 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
-using System.Collections;
 using System.ComponentModel;
 using System.Drawing;
 using System.Globalization;
@@ -57,12 +56,23 @@ public class EditorPropertyFactory
 
     public EditorProperty Create(PropertyInfo property, object instance)
     {
-        if (PropertyUtils.IsCollection(property))
-        {
-            return CreateReadOnly(property, CollectionTypeName, value: null);
-        }
+        return CreateOrShowError(property, () =>
+            PropertyUtils.IsCollection(property)
+                ? CreateCollection(property, instance)
+                : CreateReadable(property, instance)
+        );
+    }
 
-        return CreateOrShowError(property, () => CreateReadable(property, instance));
+    private static EditorProperty CreateCollection(PropertyInfo property, object instance)
+    {
+        IEnumerable<string> memberNames = PropertyUtils
+            .GetCollectionMembers(property, instance)
+            .Select(GetMemberName);
+        return CreateReadOnly(
+            property,
+            CollectionTypeName,
+            value: string.Join(separator: ", ", memberNames)
+        );
     }
 
     private EditorProperty CreateReadable(PropertyInfo property, object instance)
@@ -247,44 +257,19 @@ public class EditorPropertyFactory
         }
     }
 
-    public List<CollectionMember> ToCollectionMembers(IEnumerable collection)
+    public List<EditorProperty> CreateReadOnlyProperties(object member)
     {
-        if (collection == null)
-        {
-            return [];
-        }
-
-        IEnumerable<CollectionMember> members = collection
-            .Cast<object>()
-            .Select(ToCollectionMember);
-        return collection is IDictionary
-            ? members.OrderBy(member => member.Name, StringComparer.OrdinalIgnoreCase).ToList()
-            : members.ToList();
-    }
-
-    private CollectionMember ToCollectionMember(object member)
-    {
-        List<EditorProperty> properties = PropertyUtils
+        return PropertyUtils
             .GetVisibleProperties(member.GetType())
             .Where(PropertyUtils.CanBeEdited)
             .Select(property =>
                 CreateOrShowError(property, () => CreateMemberProperty(property, member))
             )
             .ToList();
-        return new CollectionMember(Name: GetMemberName(member), Properties: properties);
     }
 
     private EditorProperty CreateMemberProperty(PropertyInfo property, object member)
     {
-        if (PropertyUtils.IsCollection(property))
-        {
-            return CreateReadOnly(
-                property,
-                CollectionTypeName,
-                ToCollectionMembers((IEnumerable)property.GetValue(member))
-            );
-        }
-
         if (property.PropertyType.IsAssignableTo(typeof(ISchemaItem)))
         {
             return CreateReadOnly(
@@ -297,11 +282,12 @@ public class EditorPropertyFactory
         return Create(property, member).AsReadOnly();
     }
 
-    private static string GetMemberName(object member)
+    public static string GetMemberName(object member)
     {
         return member switch
         {
-            DictionaryEntry entry => entry.Key.ToString(),
+            ISchemaItem { Name: null or "" } unnamedItem => unnamedItem.ModelDescription()
+                ?? unnamedItem.ItemType,
             ISchemaItem schemaItem => schemaItem.Name,
             _ => member.ToString(),
         };

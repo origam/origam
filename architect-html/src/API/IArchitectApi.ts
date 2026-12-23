@@ -81,7 +81,26 @@ export interface IArchitectApi {
     changes: IPropertyChange[],
   ): Promise<IUpdatePropertiesResult>;
 
-  getCollectionMembers(schemaItemId: string, propertyName: string): Promise<ICollectionMember[]>;
+  getCollection(schemaItemId: string, propertyName: string): Promise<ICollectionData>;
+
+  addCollectionMember(
+    schemaItemId: string,
+    propertyName: string,
+    newMember: string,
+  ): Promise<ICollectionData>;
+
+  removeCollectionMember(
+    schemaItemId: string,
+    propertyName: string,
+    memberId: string,
+  ): Promise<ICollectionData>;
+
+  updateCollectionMember(
+    schemaItemId: string,
+    propertyName: string,
+    memberId: string,
+    changes: IPropertyChange[],
+  ): Promise<ICollectionData>;
 
   deleteSchemaItem(schemaItemId: string): Promise<void>;
 
@@ -713,11 +732,19 @@ export type PropertyType =
   | 'color'
   | 'collection';
 
-export type PropertyValue = boolean | number | string | string[] | ICollectionMember[] | null;
+export type PropertyValue = boolean | number | string | string[] | null;
 
 export interface ICollectionMember {
+  id: string | null;
   name: string;
   properties: IApiEditorProperty[];
+}
+
+export interface ICollectionData {
+  value: PropertyValue;
+  members: ICollectionMember[];
+  newMembers: IDropDownValue[];
+  isDirty: boolean;
 }
 
 export interface IDeploymentScriptsGeneratorModuleData {

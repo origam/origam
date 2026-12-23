@@ -18,7 +18,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { RootStoreContext, T } from '@/main.tsx';
-import { ICollectionMember, PropertyValue } from '@api/IArchitectApi';
+import { PropertyValue } from '@api/IArchitectApi';
 import { EditorProperty } from '@editors/gridEditor/EditorProperty.ts';
 import { CollectionEditorDialog } from '@editors/propertyEditor/CollectionEditorDialog.tsx';
 import { ColorPropertyInput } from '@editors/propertyEditor/ColorPropertyInput.tsx';
@@ -75,21 +75,15 @@ const SinglePropertyEditor = observer(
     };
 
     const openCollectionEditor = (property: EditorProperty) => {
-      const propertyManager = props.propertyManager;
+      const editorState = props.propertyManager.createCollectionEditor!(property);
       setIsOpeningCollection(true);
       runInFlowWithHandler(rootStore.errorDialogController)({
         generator: function* () {
           try {
-            const members = propertyManager.loadCollectionMembers
-              ? yield* propertyManager.loadCollectionMembers(property)
-              : ((property.value as ICollectionMember[] | null) ?? []);
+            yield* editorState.load();
             const closeDialog = rootStore.dialogStack.pushDialog(
               '',
-              <CollectionEditorDialog
-                propertyName={property.name}
-                members={members}
-                onClose={() => closeDialog()}
-              />,
+              <CollectionEditorDialog editorState={editorState} onClose={() => closeDialog()} />,
             );
           } finally {
             setIsOpeningCollection(false);
@@ -100,24 +94,28 @@ const SinglePropertyEditor = observer(
 
     const renderControl = (property: EditorProperty) => {
       if (property.type === 'collection') {
+        const memberNames = String(property.value ?? '');
         return (
           <div className={S.inputWithCopyButton}>
             <input
               type="text"
               disabled
               data-test-id={`property-input-${property.name}`}
-              value={T('(Collection)', 'property_collection')}
+              value={memberNames}
+              title={memberNames}
             />
-            <button
-              type="button"
-              className={S.collectionButton}
-              disabled={isOpeningCollection}
-              onClick={() => openCollectionEditor(property)}
-              title={T('Show the items', 'property_collection_open')}
-              data-test-id={`property-collection-${property.name}`}
-            >
-              <VscEllipsis />
-            </button>
+            {props.propertyManager.createCollectionEditor && (
+              <button
+                type="button"
+                className={S.collectionButton}
+                disabled={isOpeningCollection}
+                onClick={() => openCollectionEditor(property)}
+                title={T('Show the items', 'property_collection_open')}
+                data-test-id={`property-collection-${property.name}`}
+              >
+                <VscEllipsis />
+              </button>
+            )}
           </div>
         );
       }

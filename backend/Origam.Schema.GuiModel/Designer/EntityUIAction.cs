@@ -20,7 +20,6 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 #endregion
 
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -76,18 +75,10 @@ public abstract class EntityUIAction : AbstractSchemaItem
     #region Overriden AbstractDataEntityColumn Members
 
     public override string ItemType => CategoryConst;
-    public Hashtable ParameterMappings
-    {
-        get
-        {
-            var mappingDictionary = ChildItemsByType<EntityUIActionParameterMapping>(
-                    "EntityUIActionParameterMapping"
-                )
-                .ToDictionary(e => e.Name, e => e.Field);
-
-            return new Hashtable(mappingDictionary);
-        }
-    }
+    public List<EntityUIActionParameterMapping> ParameterMappings =>
+        ChildItemsByType<EntityUIActionParameterMapping>(
+            EntityUIActionParameterMapping.CategoryConst
+        );
 
     public override void GetExtraDependencies(List<ISchemaItem> dependencies)
     {

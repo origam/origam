@@ -53,12 +53,12 @@ public class MenuItemService(
             ? new NonpersistentSchemaItemNode { NodeText = nodeText, ParentNode = instance }
             : instance as ISchemaItemFactory;
 
-        if (factory == null)
-        {
-            return [];
-        }
+        return factory == null ? [] : GetMenuItems(factory, instance as ISchemaItem);
+    }
 
-        List<string> unusedNames = GetUnusedNames(factory, instance as ISchemaItem).ToList();
+    public List<MenuItemInfo> GetMenuItems(ISchemaItemFactory factory, ISchemaItem parentItem)
+    {
+        List<string> unusedNames = GetUnusedNames(factory, parentItem).ToList();
         Type[] nameableTypes =
             unusedNames.Count > 0
                 ? factory.NewItemTypes.Intersect(factory.NameableTypes).ToArray()
@@ -80,7 +80,8 @@ public class MenuItemService(
     )
     {
         HashSet<string> existingNames = parentItem
-            ?.ChildItems.Select(child => child.Name)
+            ?.ChildItems.Where(child => !child.IsDeleted)
+            .Select(child => child.Name)
             .ToHashSet()
             ?? [];
         return factory.NewTypeNames.Distinct().Where(name => !existingNames.Contains(name));

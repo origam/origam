@@ -424,6 +424,15 @@ namespace Origam.Architect.Server {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Item {0} was not found in {1}..
+        /// </summary>
+        internal static string Property_CollectionMemberNotFound {
+            get {
+                return ResourceManager.GetString("Property_CollectionMemberNotFound", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to {0} is not a collection property..
         /// </summary>
         internal static string Property_NotCollection {

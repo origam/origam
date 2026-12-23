@@ -51,14 +51,7 @@ public class TabService(
 
     public TabData OpenTabWithNewItem(string parentId, string fullTypeName)
     {
-        ISchemaItemFactory factory = GetParentItemFactory(parentId);
-
-        Type newItemType = ResolveNewItemType(factory, fullTypeName);
-        object result = factory
-            .GetType()
-            .GetMethod("NewItem")!
-            .MakeGenericMethod(newItemType)
-            .Invoke(factory, new object[] { schemaService.ActiveSchemaExtensionId, null });
+        ISchemaItem result = CreateItem(GetParentItemFactory(parentId), fullTypeName);
 
         if (result is FormControlSet formControlSet)
         {
@@ -95,8 +88,18 @@ public class TabService(
             rule.Xsl = XslTemplates.Rule;
         }
 
-        ISchemaItem item = (ISchemaItem)result;
-        return tabSchemaItems.GetOrAdd(TabId.Default(item!.Id), id => new TabData(item, id));
+        return tabSchemaItems.GetOrAdd(TabId.Default(result.Id), id => new TabData(result, id));
+    }
+
+    public ISchemaItem CreateItem(ISchemaItemFactory factory, string fullTypeName)
+    {
+        Type newItemType = ResolveNewItemType(factory, fullTypeName);
+        return (ISchemaItem)
+            factory
+                .GetType()
+                .GetMethod("NewItem")!
+                .MakeGenericMethod(newItemType)
+                .Invoke(factory, new object[] { schemaService.ActiveSchemaExtensionId, null });
     }
 
     private static Type ResolveNewItemType(ISchemaItemFactory factory, string typeNameOrCaption)
@@ -293,8 +296,14 @@ public class TabService(
     public TabData ChangesToTabData(ChangesModel input)
     {
         TabData tab = OpenDefaultTab(input.SchemaItemId);
-        PropertyInfo[] properties = tab.Item.GetType().GetProperties();
-        foreach (var change in input.Changes)
+        ApplyChanges(tab, tab.Item, input.Changes);
+        return tab;
+    }
+
+    public void ApplyChanges(TabData tab, ISchemaItem item, List<PropertyChange> changes)
+    {
+        PropertyInfo[] properties = item.GetType().GetProperties();
+        foreach (var change in changes)
         {
             PropertyInfo propertyToChange = properties.FirstOrDefault(prop =>
                 prop.Name == change.Name
@@ -303,26 +312,24 @@ public class TabService(
             if (propertyToChange == null)
             {
                 throw new Exception(
-                    $"Property {change.Name} not found on type {tab.GetType().Name}"
+                    $"Property {change.Name} not found on type {item.GetType().Name}"
                 );
             }
 
-            object newValue = propertyParser.Parse(propertyToChange, change.Value, tab.Item);
-            object oldValue = propertyToChange.GetValue(tab.Item);
+            object newValue = propertyParser.Parse(propertyToChange, change.Value, item);
+            object oldValue = propertyToChange.GetValue(item);
             // A setter may have side effects, e.g. a formatting rule renames itself.
             if (Equals(oldValue, newValue))
             {
                 continue;
             }
-            PropertyUtils.SetValue(propertyToChange, tab.Item, newValue);
+            PropertyUtils.SetValue(propertyToChange, item, newValue);
             // Read back, the setter may store the parsed value converted, e.g. text as a number.
-            if (!Equals(oldValue, propertyToChange.GetValue(tab.Item)))
+            if (!Equals(oldValue, propertyToChange.GetValue(item)))
             {
                 tab.IsDirty = true;
             }
         }
-
-        return tab;
     }
 
     public IEnumerable<TabData> GetOpenTabs()

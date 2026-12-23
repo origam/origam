@@ -29,8 +29,11 @@ namespace Origam.Architect.Server.Controllers;
 
 [ApiController]
 [Route("[controller]")]
-public class PropertyEditorController(PropertyEditorService propertyService, TabService tabService)
-    : ControllerBase
+public class PropertyEditorController(
+    PropertyEditorService propertyService,
+    CollectionEditorService collectionService,
+    TabService tabService
+) : ControllerBase
 {
     [HttpPost("Update")]
     public UpdatePropertiesResult Update([FromBody] ChangesModel changes)
@@ -56,9 +59,21 @@ public class PropertyEditorController(PropertyEditorService propertyService, Tab
     }
 
     [HttpPost("GetCollection")]
-    public List<CollectionMember> GetCollection([Required] [FromBody] CollectionModel input) =>
-        propertyService.GetCollectionMembers(
-            tabService.OpenDefaultTab(input.SchemaItemId).Item,
-            input.PropertyName
-        );
+    public CollectionData GetCollection([Required] [FromBody] CollectionModel input) =>
+        collectionService.GetCollection(input);
+
+    [HttpPost("AddCollectionMember")]
+    public CollectionData AddCollectionMember(
+        [Required] [FromBody] NewCollectionMemberModel input
+    ) => collectionService.AddMember(input);
+
+    [HttpPost("RemoveCollectionMember")]
+    public CollectionData RemoveCollectionMember(
+        [Required] [FromBody] CollectionMemberModel input
+    ) => collectionService.RemoveMember(input);
+
+    [HttpPost("UpdateCollectionMember")]
+    public CollectionData UpdateCollectionMember(
+        [Required] [FromBody] CollectionMemberChangesModel input
+    ) => collectionService.UpdateMember(input);
 }

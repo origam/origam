@@ -375,4 +375,7 @@
     <data name="Property_NotCollection" xml:space="preserve">
         <value>{0} is not a collection property.</value>
     </data>
+    <data name="Property_CollectionMemberNotFound" xml:space="preserve">
+        <value>Item {0} was not found in {1}.</value>
+    </data>
 </root>

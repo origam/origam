@@ -18,11 +18,12 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { T } from '@/main';
-import { IArchitectApi, ICollectionMember, IUpdatePropertiesResult } from '@api/IArchitectApi';
+import { IArchitectApi, IUpdatePropertiesResult } from '@api/IArchitectApi';
 import { IEditorNode } from '@components/editorTabView/EditorTabViewState';
 import { ITabState, IValidationError } from '@/components/editorTabView/ITabState';
 import { ModelTreeState } from '@components/modelTree/ModelTreeState';
 import { EditorProperty, toChanges } from '@editors/gridEditor/EditorProperty';
+import { CollectionEditorState } from '@editors/propertyEditor/CollectionEditorState';
 import { IPropertyManager } from '@editors/propertyEditor/IPropertyManager';
 import { computed, observable, when } from 'mobx';
 
@@ -169,9 +170,15 @@ export class GridEditorState implements ITabState, IPropertyManager {
     this._isDirty = updateResult.isDirty;
   }
 
-  *loadCollectionMembers(
-    property: EditorProperty,
-  ): Generator<Promise<ICollectionMember[]>, ICollectionMember[], ICollectionMember[]> {
-    return yield this.architectApi.getCollectionMembers(this.editorNode.origamId, property.name);
+  createCollectionEditor(property: EditorProperty): CollectionEditorState {
+    return new CollectionEditorState(
+      this.editorNode.origamId,
+      property.name,
+      this.architectApi,
+      data => {
+        property.value = data.value;
+        this._isDirty = data.isDirty;
+      },
+    );
   }
 }
