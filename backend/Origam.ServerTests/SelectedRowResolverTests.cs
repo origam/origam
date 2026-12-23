@@ -59,7 +59,7 @@ public class SelectedRowResolverTests
                 Assert.That(ids, Is.EqualTo(new[] { 1, 3 }));
                 return loaded.Rows;
             },
-            (_, _) => { }
+            _ => { }
         );
 
         Assert.That(result.Select(row => row["Id"]), Is.EqualTo(new[] { 1, 2, 3 }));
@@ -71,17 +71,27 @@ public class SelectedRowResolverTests
     }
 
     [Test]
-    public void HydratesCachedRowsBeforeReturningThem()
+    public void LoadsDataOfAllCachedRowsInOneBatch()
     {
-        using var cached = CreateTable(1, 2);
+        using var cached = CreateTable(1, 2, 3);
+        var batches = new List<object[]>();
         var result = SelectedRowResolver.Resolve(
             cached,
             new[] { 2, 1 },
             id => cached.Rows.Find(id),
             _ => throw new AssertionException("Cached rows should not be loaded again."),
-            (id, row) => row["Value"] = "loaded-" + id
+            rows =>
+            {
+                batches.Add(rows.Select(row => row["Id"]).ToArray());
+                foreach (var row in rows)
+                {
+                    row["Value"] = "loaded-" + row["Id"];
+                }
+            }
         );
 
+        Assert.That(batches, Has.Count.EqualTo(1));
+        Assert.That(batches[0], Is.EquivalentTo(new[] { 1, 2 }));
         Assert.That(
             result.Select(row => row["Value"]),
             Is.EqualTo(new[] { "loaded-2", "loaded-1" })
@@ -99,7 +109,7 @@ public class SelectedRowResolverTests
                 new[] { 1, 2 },
                 id => cached.Rows.Find(id),
                 _ => loaded.Rows,
-                (_, _) => { }
+                _ => { }
             )
         );
     }
@@ -117,7 +127,7 @@ public class SelectedRowResolverTests
                     throw new AssertionException(
                         "A lookup error must not trigger a fallback load."
                     ),
-                (_, _) => { }
+                _ => { }
             )
         );
     }
@@ -131,7 +141,7 @@ public class SelectedRowResolverTests
             new object[] { "1", 1 },
             id => cached.Rows.Find(id),
             _ => throw new AssertionException("Unexpected data access."),
-            (_, _) => { }
+            _ => { }
         );
         Assert.That(result, Has.Count.EqualTo(1));
     }
@@ -146,7 +156,7 @@ public class SelectedRowResolverTests
                 new object[] { null },
                 _ => throw new AssertionException("Unexpected data access."),
                 _ => throw new AssertionException("Unexpected data access."),
-                (_, _) => { }
+                _ => { }
             )
         );
     }
@@ -160,7 +170,7 @@ public class SelectedRowResolverTests
             Array.Empty<object>(),
             _ => throw new AssertionException("Unexpected data access."),
             _ => throw new AssertionException("Unexpected data access."),
-            (_, _) => throw new AssertionException("Unexpected data access.")
+            _ => throw new AssertionException("Unexpected data access.")
         );
         Assert.That(result, Is.Empty);
     }

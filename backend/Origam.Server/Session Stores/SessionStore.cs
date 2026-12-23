@@ -1238,51 +1238,69 @@ public abstract class SessionStore : IDisposable
         return table.Rows.Find(id);
     }
 
-    public void LazyLoadListRowData(object rowId, DataRow row)
+    public void LazyLoadListRowData(DataRow row)
     {
         lock (_lock)
         {
-            if (row.Table.Columns.Contains(SessionStore.LIST_LOADED_COLUMN_NAME))
+            if (IsListRowDataMissing(row))
             {
-                if (!(bool)row[SessionStore.LIST_LOADED_COLUMN_NAME])
-                {
-                    // the row has not been loaded from the database yet, we load the
-                    // whole row even though only some of the columns are needed because
-                    // e.g. color or row-level security rules must be evaluated on all the
-                    // columns
-                    QueryParameterCollection pms = new QueryParameterCollection();
-                    foreach (DataColumn col in row.Table.PrimaryKey)
-                    {
-                        pms.Add(new QueryParameter(col.ColumnName, rowId));
-                    }
-                    DataSet loadedRow = DatasetTools.CloneDataSet(row.Table.DataSet);
-                    CoreServices.DataService.Instance.LoadRow(
-                        DataListDataStructureEntityId,
-                        DataListFilterSetId,
-                        pms,
-                        loadedRow,
-                        transactionId: null
-                    );
-                    if (loadedRow.Tables[row.Table.TableName].Rows.Count == 0)
-                    {
-                        throw new ArgumentOutOfRangeException(
-                            string.Format(
-                                format: "Row {0} not found in {1}.",
-                                rowId,
-                                row.Table.TableName
-                            )
-                        );
-                    }
-                    DataRow loadedDataRow = loadedRow.Tables[row.Table.TableName].Rows.Find(rowId);
-                    if (loadedDataRow == null)
-                    {
-                        throw new InvalidOperationException(Resources.ErrorRecordNotFound);
-                    }
-                    SessionStore.MergeRow(loadedDataRow, row);
-                    row[SessionStore.LIST_LOADED_COLUMN_NAME] = true;
-                    row.AcceptChanges();
-                }
+                LoadListRowData(new[] { row });
             }
+        }
+    }
+
+    private static bool IsListRowDataMissing(DataRow row)
+    {
+        return row.Table.Columns.Contains(LIST_LOADED_COLUMN_NAME)
+            && !(bool)row[LIST_LOADED_COLUMN_NAME];
+    }
+
+    private void LoadListRowData(IReadOnlyCollection<DataRow> listRows)
+    {
+        // the rows have not been loaded from the database yet, we load the
+        // whole rows even though only some of the columns are needed because
+        // e.g. color or row-level security rules must be evaluated on all the
+        // columns
+        DataTable listTable = listRows.First().Table;
+        var parameters = new QueryParameterCollection();
+        foreach (DataColumn keyColumn in listTable.PrimaryKey)
+        {
+            object[] keyValues = listRows.Select(row => row[keyColumn]).ToArray();
+            parameters.Add(new QueryParameter(keyColumn.ColumnName, keyValues));
+        }
+        DataSet loadedData = DatasetTools.CloneDataSet(listTable.DataSet);
+        CoreServices.DataService.Instance.LoadRow(
+            DataListDataStructureEntityId,
+            DataListFilterSetId,
+            parameters,
+            loadedData,
+            transactionId: null
+        );
+        MergeLoadedListRows(listRows, loadedData.Tables[listTable.TableName]);
+    }
+
+    internal static void MergeLoadedListRows(
+        IReadOnlyCollection<DataRow> listRows,
+        DataTable loadedTable
+    )
+    {
+        foreach (DataRow listRow in listRows)
+        {
+            object[] primaryKey = DatasetTools.PrimaryKey(listRow);
+            DataRow loadedRow = loadedTable.Rows.Find(primaryKey);
+            if (loadedRow == null)
+            {
+                throw new ArgumentOutOfRangeException(
+                    string.Format(
+                        format: "Row {0} not found in {1}.",
+                        string.Join(separator: ", ", primaryKey),
+                        listRow.Table.TableName
+                    )
+                );
+            }
+            MergeRow(loadedRow, listRow);
+            listRow[LIST_LOADED_COLUMN_NAME] = true;
+            listRow.AcceptChanges();
         }
     }
 
@@ -1321,7 +1339,7 @@ public abstract class SessionStore : IDisposable
                             {
                                 // load lazily loaded rows in case they have not been loaded
                                 // before calling for row-states
-                                LazyLoadListRowData(id, row);
+                                LazyLoadListRowData(row);
                             }
                             if (row == null)
                             {
@@ -1438,14 +1456,20 @@ public abstract class SessionStore : IDisposable
                 id => GetSessionRow(entity, id),
                 missingIds =>
                     LoadMissingRows(entity, missingIds.ToDictionary(id => id.ToString(), id => id)),
-                (id, row) =>
-                {
-                    if (IsLazyLoadedRow(row))
-                    {
-                        LazyLoadListRowData(id, row);
-                    }
-                }
+                LoadListRowsWithoutData
             );
+        }
+    }
+
+    private void LoadListRowsWithoutData(IReadOnlyCollection<DataRow> rows)
+    {
+        List<DataRow> listRowsWithoutData = rows.Where(row =>
+                IsLazyLoadedRow(row) && IsListRowDataMissing(row)
+            )
+            .ToList();
+        if (listRowsWithoutData.Count > 0)
+        {
+            LoadListRowData(listRowsWithoutData);
         }
     }
 

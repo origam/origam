@@ -37,7 +37,7 @@ internal static class SelectedRowResolver
         IEnumerable ids,
         Func<object, DataRow> findRow,
         Func<object[], DataRowCollection> loadMissingRows,
-        Action<object, DataRow> ensureLoaded
+        Action<IReadOnlyCollection<DataRow>> loadDataOfFoundRows
     )
     {
         var requestedIds = ids.Cast<object>().ToList();
@@ -65,10 +65,10 @@ internal static class SelectedRowResolver
             }
             else
             {
-                ensureLoaded(id, row);
                 rowsById.Add(id, row);
             }
         }
+        loadDataOfFoundRows(rowsById.Values);
         if (missingIds.Count > 0)
         {
             var loadedRows = loadMissingRows(missingIds.ToArray());
