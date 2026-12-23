@@ -96,6 +96,7 @@ import {
 import { getUserFilters } from "../../selectors/DataView/getUserFilters";
 import { getUserOrdering } from "../../selectors/DataView/getUserOrdering";
 import { FlowBusyMonitor } from "utils/flow";
+import { LatestRequestTracker } from "utils/LatestRequestTracker";
 import { IScreenEvents } from "modules/Screen/FormScreen/ScreenEvents";
 import { scopeFor } from "dic/Container";
 import {
@@ -202,6 +203,9 @@ export class FormScreenLifecycle02 implements IFormScreenLifecycle02 {
   @observable allDataViewsSteady = true;
 
   monitor: FlowBusyMonitor = new FlowBusyMonitor();
+
+  private aggregationRequests = new LatestRequestTracker();
+  private rowCountRequests = new LatestRequestTracker();
 
   get isWorkingDelayed() {
     return this.monitor.isWorkingDelayed;
@@ -1359,6 +1363,9 @@ export class FormScreenLifecycle02 implements IFormScreenLifecycle02 {
         }
       } else {
         yield*this.loadData();
+        for (const dataView of this.rootDataViewsWithServerSideTotals) {
+          yield this.reloadAggregations(dataView);
+        }
       }
       getFormScreen(this).setDirty(false);
       yield*this.refreshLookups();
@@ -1385,26 +1392,27 @@ export class FormScreenLifecycle02 implements IFormScreenLifecycle02 {
     }
   }
 
+  private get rootDataViewsWithServerSideTotals() {
+    return getFormScreen(this).rootDataViews.filter(dataView =>
+      isInfiniteScrollingActive(dataView) && !getGroupingConfiguration(dataView).isGrouping
+    );
+  }
+
   *clearTotalCounts() {
-    const formScreen = getFormScreen(this);
-    for (const dataView of formScreen.rootDataViews) {
-      if (isInfiniteScrollingActive(dataView) && !getGroupingConfiguration(dataView).isGrouping) {
-        dataView.setRowCount(undefined);
-      }
+    for (const dataView of this.rootDataViewsWithServerSideTotals) {
+      dataView.setRowCount(undefined);
     }
   }
 
   *updateTotalRowCounts() {
-    const formScreen = getFormScreen(this);
-    for (const dataView of formScreen.rootDataViews) {
-      if (isInfiniteScrollingActive(dataView) && !getGroupingConfiguration(dataView).isGrouping) {
-        yield this.updateTotalRowCount(dataView);
-        yield this.reloadAggregations(dataView);
-      }
+    for (const dataView of this.rootDataViewsWithServerSideTotals) {
+      yield this.updateTotalRowCount(dataView);
+      yield this.reloadAggregations(dataView);
     }
   }
 
   async reloadAggregations(dataView: IDataView) {
+    const isLatestRequest = this.aggregationRequests.startRequest(dataView);
     const aggregations = getTablePanelView(dataView)!.aggregations.aggregationList;
     if (aggregations.length === 0) {
       dataView.aggregationData.length = 0;
@@ -1412,13 +1420,16 @@ export class FormScreenLifecycle02 implements IFormScreenLifecycle02 {
     }
     if (isInfiniteScrollingActive(dataView)) {
       const data = await getFormScreenLifecycle(dataView).loadAggregations(dataView, aggregations);
-      dataView.aggregationData = parseAggregations(data) || [];
+      if (isLatestRequest()) {
+        dataView.aggregationData = parseAggregations(data) || [];
+      }
     } else {
       dataView.aggregationData = calcAggregations(dataView, aggregations);
     }
   }
 
   async updateTotalRowCount(dataView: IDataView) {
+    const isLatestRequest = this.rowCountRequests.startRequest(dataView);
     const api = getApi(this);
     const aggregationResult = await api.getAggregations({
       MenuId: getMenuItemId(dataView),
@@ -1434,6 +1445,9 @@ export class FormScreenLifecycle02 implements IFormScreenLifecycle02 {
         },
       ],
     });
+    if (!isLatestRequest()) {
+      return;
+    }
 
     const aggregationData = parseAggregations(aggregationResult);
     if (aggregationData && aggregationData.length > 0) {

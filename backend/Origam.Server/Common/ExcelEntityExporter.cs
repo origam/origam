@@ -313,7 +313,7 @@ public class ExcelEntityExporter
         // make sure lazy loaded list gets filled
         if (info.Store.IsLazyLoadedRow(row))
         {
-            info.Store.LazyLoadListRowData(pk, row);
+            info.Store.LazyLoadListRowData(row);
         }
         return row;
     }
