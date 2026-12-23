@@ -96,6 +96,7 @@ import {
 import { getUserFilters } from "../../selectors/DataView/getUserFilters";
 import { getUserOrdering } from "../../selectors/DataView/getUserOrdering";
 import { FlowBusyMonitor } from "utils/flow";
+import { LatestRequestTracker } from "utils/LatestRequestTracker";
 import { IScreenEvents } from "modules/Screen/FormScreen/ScreenEvents";
 import { scopeFor } from "dic/Container";
 import {
@@ -202,6 +203,9 @@ export class FormScreenLifecycle02 implements IFormScreenLifecycle02 {
   @observable allDataViewsSteady = true;
 
   monitor: FlowBusyMonitor = new FlowBusyMonitor();
+
+  private aggregationRequests = new LatestRequestTracker();
+  private rowCountRequests = new LatestRequestTracker();
 
   get isWorkingDelayed() {
     return this.monitor.isWorkingDelayed;
@@ -1405,6 +1409,7 @@ export class FormScreenLifecycle02 implements IFormScreenLifecycle02 {
   }
 
   async reloadAggregations(dataView: IDataView) {
+    const isLatestRequest = this.aggregationRequests.startRequest(dataView);
     const aggregations = getTablePanelView(dataView)!.aggregations.aggregationList;
     if (aggregations.length === 0) {
       dataView.aggregationData.length = 0;
@@ -1412,13 +1417,16 @@ export class FormScreenLifecycle02 implements IFormScreenLifecycle02 {
     }
     if (isInfiniteScrollingActive(dataView)) {
       const data = await getFormScreenLifecycle(dataView).loadAggregations(dataView, aggregations);
-      dataView.aggregationData = parseAggregations(data) || [];
+      if (isLatestRequest()) {
+        dataView.aggregationData = parseAggregations(data) || [];
+      }
     } else {
       dataView.aggregationData = calcAggregations(dataView, aggregations);
     }
   }
 
   async updateTotalRowCount(dataView: IDataView) {
+    const isLatestRequest = this.rowCountRequests.startRequest(dataView);
     const api = getApi(this);
     const aggregationResult = await api.getAggregations({
       MenuId: getMenuItemId(dataView),
@@ -1434,6 +1442,9 @@ export class FormScreenLifecycle02 implements IFormScreenLifecycle02 {
         },
       ],
     });
+    if (!isLatestRequest()) {
+      return;
+    }
 
     const aggregationData = parseAggregations(aggregationResult);
     if (aggregationData && aggregationData.length > 0) {
