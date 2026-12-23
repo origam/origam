@@ -8,6 +8,9 @@
     <AssemblyName>Origam.Excel</AssemblyName>
     <RootNamespace>Origam.Excel</RootNamespace>
   </PropertyGroup>
+  <PropertyGroup>
+    <AcceptNPOIOSMFLicense>true</AcceptNPOIOSMFLicense>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="log4net" Version="3.6.0" />
     <PackageReference Include="NPOI" Version="2.8.1" />

@@ -5,6 +5,9 @@
   <PropertyGroup>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
   </PropertyGroup>
+  <PropertyGroup>
+    <AcceptNPOIOSMFLicense>true</AcceptNPOIOSMFLicense>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="NPOI" Version="2.8.1" />
     <PackageReference Include="Origam.Service.Core" Version="2.3.3" />
