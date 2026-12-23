@@ -106,7 +106,8 @@ export class DropdownEditorTable extends  React.Component<React.PropsWithChildre
   refMultiGrid = createRef<MultiGrid>();
   @observable
   scrollbarSize = { horiz: 0, vert: 0 };
-  hoveredRowIndex= - 1;
+  @observable
+  hoveredRowIndex = -1;
   readonly cellPadding = 20;
   readonly maxHeight = 8 * this.props.rowHeight;
   disposer: any;
@@ -160,6 +161,11 @@ export class DropdownEditorTable extends  React.Component<React.PropsWithChildre
     const drivers = this.props.drivers;
     const hasHeader = this.hasHeader;
     const bodyRowIndex = rowIndex - (hasHeader ? 1 : 0);
+    const bodyCell = (
+      <Observer>
+        {() => <>{drivers.getDriver(columnIndex).bodyCellDriver.render(bodyRowIndex)}</>}
+      </Observer>
+    );
     return (
       <Prov
         key={key}
@@ -167,24 +173,22 @@ export class DropdownEditorTable extends  React.Component<React.PropsWithChildre
         style={style}
       >
         {(hasHeader && rowIndex > 0) || !hasHeader ? (
-          <div
-            style={style}
-            className={cx({ isHoveredRow: rowIndex === this.hoveredRowIndex })}
-            onMouseOver={(evt) => {
-              this.hoveredRowIndex = rowIndex;
-            }}
-            onMouseOut={(evt) => {
-              this.hoveredRowIndex= -1;
-            }}
-          >
-            <Observer>
-              {() => (
-                <>
-                  {drivers.getDriver(columnIndex).bodyCellDriver.render(bodyRowIndex)}
-                </>
-              )}
-            </Observer>
-          </div>
+          <Observer>
+            {() => (
+              <div
+                style={style}
+                className={cx({ isHoveredRow: rowIndex === this.hoveredRowIndex })}
+                onMouseOver={(evt) => {
+                  this.hoveredRowIndex = rowIndex;
+                }}
+                onMouseOut={(evt) => {
+                  this.hoveredRowIndex = -1;
+                }}
+              >
+                {bodyCell}
+              </div>
+            )}
+          </Observer>
         ) : (
           <div style={style}>
             <Observer>
