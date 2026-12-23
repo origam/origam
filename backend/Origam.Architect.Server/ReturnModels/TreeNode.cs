@@ -109,8 +109,11 @@ public class TreeNodeFactory(
 
     public List<TreeNode> CreateChildren(IBrowserNode2 node, int depth)
     {
-        return OrderForTree(node.ChildNodes().Cast<IBrowserNode2>())
-            .Where(childNode => childNode is not ISchemaItem item || item.IsPersisted)
+        return OrderForTree(
+                node.ChildNodes()
+                    .Cast<IBrowserNode2>()
+                    .Where(childNode => childNode is not ISchemaItem item || item.IsPersisted)
+            )
             .Select(childNode => CreateRecursive(childNode, depth))
             .ToList();
     }
