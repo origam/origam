@@ -474,6 +474,15 @@ namespace Origam.Server {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to The eIAM authentication class &apos;{0}&apos; does not reach the required minimum QoA {1}..
+        /// </summary>
+        public static string ErrorInsufficientQoa {
+            get {
+                return ResourceManager.GetString("ErrorInsufficientQoa", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Invalid authentication method &apos;{0}&apos; for endpoint &apos;{1}&apos;. Valid values are: {2}..
         /// </summary>
         public static string ErrorInvalidAdditionalAuthenticationMethod {
