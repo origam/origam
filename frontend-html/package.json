@@ -86,7 +86,7 @@
     "jest-environment-jsdom": "^30.5.2",
     "ts-jest": "^29.4.15",
     "vite": "^8.4.2",
-    "ws": "^8.23.2"
+    "ws": "^8.23.3"
   },
   "resolutions": {
     "glob@^10.2.2": "^10.5.0",
