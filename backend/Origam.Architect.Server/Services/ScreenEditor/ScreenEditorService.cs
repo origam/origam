@@ -52,18 +52,19 @@ public class ScreenEditorService(
                 throw new UserOrigamException(Strings.ScreenEditor_NoActivePackage);
             }
 
-            var dataSources = dataStructureProvider
-                .ChildItems.Select(x => new DataSource { Name = x.Name, SchemaItemId = x.Id })
-                .OrderBy(x => x.Name)
-                .ToList();
-            dataSources.Insert(index: 0, DataSource.Empty);
-
-            ApiControl apiControl = apiControlFactory.CreateWithChildren(screen.MainItem, []);
+            ApiControl apiControl = apiControlFactory.CreateWithChildren(screen.MainItem);
             return new ScreenEditorData
             {
                 Name = editedItem.Name,
                 SchemaExtensionId = editedItem.SchemaExtensionId,
-                DataSources = dataSources,
+                DataSources =
+                [
+                    new DataSource
+                    {
+                        Name = screen.DataStructure?.Name ?? "",
+                        SchemaItemId = screen.DataSourceId,
+                    },
+                ],
                 RootControl = apiControl,
                 SelectedDataSourceId = screen.DataSourceId,
                 Sections = toolbox.GetSections(),
@@ -108,7 +109,7 @@ public class ScreenEditorService(
 
         return new ScreenEditorItem
         {
-            ScreenItem = apiControlFactory.CreateWithChildren(newItem, []),
+            ScreenItem = apiControlFactory.CreateWithChildren(newItem),
             Section = sectionControl,
         };
     }
@@ -125,7 +126,7 @@ public class ScreenEditorService(
                 var screenControlSet = (ControlSetItem)
                     formControlSet.GetChildByIdRecursive(sectionId);
                 var screenSection = screenControlSet.ControlItem.PanelControlSet.MainItem;
-                ApiControl sectionControl = apiControlFactory.CreateWithChildren(screenSection, []);
+                ApiControl sectionControl = apiControlFactory.CreateWithChildren(screenSection);
                 sectionControl.Properties.Find(x => x.Name == "Top").Value = 0;
                 sectionControl.Properties.Find(x => x.Name == "Left").Value = 0;
                 return sectionControl;
@@ -170,8 +171,7 @@ public class ScreenEditorService(
         if (controlItem.PanelControlSet != null)
         {
             sectionControl = apiControlFactory.CreateWithChildren(
-                controlItem.PanelControlSet.MainItem,
-                []
+                controlItem.PanelControlSet.MainItem
             );
             height = sectionControl.Properties.Find(prop => prop.Name == "Height").Value;
             width = sectionControl.Properties.Find(prop => prop.Name == "Width").Value;

@@ -19,6 +19,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 import {
   IArchitectApi,
+  IDropDownOptions,
   IParameterData,
   IParametersResult,
   ITransformResult,
@@ -46,6 +47,10 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
   @observable public accessor parameterTypes = new Map<string, OrigamDataType>();
   @observable.shallow public accessor datastructures: (ShemaItemInfo | undefined)[] = [];
   @observable.shallow public accessor ruleSets: (ShemaItemInfo | undefined)[] = [];
+  @observable accessor dataStructuresError: string | null = null;
+  @observable accessor ruleSetsError: string | null = null;
+  private dataStructuresRequest = 0;
+  private ruleSetsRequest = 0;
   @observable public accessor sourceDataStructureId: string | undefined;
   @observable public accessor ruleSetId: string | undefined;
   private readonly gridEditorState: GridEditorState;
@@ -118,8 +123,14 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
   ): Generator<Promise<IUpdatePropertiesResult>, void, IUpdatePropertiesResult> {
     yield* this.gridEditorState.onPropertyUpdated(property, value);
 
-    if (this.targetStructureProperty && property.name === this.targetDataStructurePropertyName) {
+    if (
+      this.targetStructureProperty &&
+      property.name === this.targetDataStructurePropertyName &&
+      this.targetDataStructureId !== value
+    ) {
       this.targetDataStructureId = value;
+      this.ruleSetId = undefined;
+      this.ruleSets = [];
     }
   }
 
@@ -209,19 +220,33 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
     this.parameterValues.set(name, value);
   }
 
-  *loadSettings(): Generator<Promise<ShemaItemInfo[]>, void, ShemaItemInfo[]> {
-    this.datastructures = [undefined, ...(yield this.architectApi.getXsltSettings())];
+  *loadSettings(): Generator<Promise<IDropDownOptions>, void, IDropDownOptions> {
+    const requestId = ++this.dataStructuresRequest;
+    const options = yield this.architectApi.getDropDownValues({ source: 'DataStructures' });
+    if (requestId !== this.dataStructuresRequest) return;
+    this.dataStructuresError = options.error;
+    this.datastructures = options.values.map(option =>
+      option.value ? { name: option.name, schemaItemId: String(option.value) } : undefined,
+    );
   }
 
-  *updateRuleSets(): Generator<Promise<ShemaItemInfo[]>, void, ShemaItemInfo[]> {
-    if (this.targetDataStructureId) {
-      this.ruleSets = [
-        undefined,
-        ...(yield this.architectApi.getRuleSets(this.targetDataStructureId)),
-      ];
-    } else {
+  *updateRuleSets(): Generator<Promise<IDropDownOptions>, void, IDropDownOptions> {
+    const requestId = ++this.ruleSetsRequest;
+    const targetId = this.targetDataStructureId;
+    if (!targetId) {
       this.ruleSets = [];
+      this.ruleSetsError = null;
+      return;
     }
+    const options = yield this.architectApi.getDropDownValues({
+      source: 'RuleSets',
+      schemaItemId: targetId,
+    });
+    if (requestId !== this.ruleSetsRequest || targetId !== this.targetDataStructureId) return;
+    this.ruleSetsError = options.error;
+    this.ruleSets = options.values.map(option =>
+      option.value ? { name: option.name, schemaItemId: String(option.value) } : undefined,
+    );
   }
 
   onTransformChange(value: string | undefined) {

@@ -95,6 +95,7 @@ public class Program
         builder.Services.AddSingleton<MoveToPackage>();
         builder.Services.AddSingleton<MoveNodeFacade>();
         builder.Services.AddSingleton<PropertyEditorService>();
+        builder.Services.AddSingleton<DropDownService>();
         builder.Services.AddSingleton<ItemTypeCatalogService>();
         builder.Services.AddSingleton<ApiControlFactory>();
         builder.Services.AddSingleton<SectionWidgetFactory>();

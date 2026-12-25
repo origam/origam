@@ -80,13 +80,6 @@ export class EditorProperty implements IApiEditorProperty {
     this.dropDownValues = propertyUpdate.dropDownValues;
     this.dropDownError = propertyUpdate.dropDownError;
     this.value = propertyUpdate.value;
-    if (
-      this.type === 'looukup' &&
-      this._value != null &&
-      !this.dropDownValues.map(x => x.value).includes(this._value)
-    ) {
-      this._value = null;
-    }
   }
 }
 

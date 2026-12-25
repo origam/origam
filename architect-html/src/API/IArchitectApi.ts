@@ -81,6 +81,8 @@ export interface IArchitectApi {
     changes: IPropertyChange[],
   ): Promise<IUpdatePropertiesResult>;
 
+  getDropDownValues(request: IDropDownRequest): Promise<IDropDownOptions>;
+
   getCollectionMembers(schemaItemId: string, propertyName: string): Promise<ICollectionMember[]>;
 
   deleteSchemaItem(schemaItemId: string): Promise<void>;
@@ -155,10 +157,6 @@ export interface IArchitectApi {
   runTransformation(input: ITransformationInput): Promise<ITransformResult>;
 
   getXsltParameters(schemaItemId: string): Promise<IParametersResult>;
-
-  getXsltSettings(): Promise<ShemaItemInfo[]>;
-
-  getRuleSets(dataStructureId: string): Promise<ShemaItemInfo[]>;
 
   setVersionCurrent(schemaItemId: string): Promise<void>;
 
@@ -751,6 +749,17 @@ export interface IApiEditorProperty {
   description: string;
   readOnly: boolean;
   errors: string[];
+}
+
+export type IDropDownRequest =
+  | { source: 'Property'; schemaItemId: string; propertyName: string; controlSetItemId?: string }
+  | { source: 'DataStructures' }
+  | { source: 'DataSources'; schemaItemId: string }
+  | { source: 'RuleSets'; schemaItemId: string };
+
+export interface IDropDownOptions {
+  values: IDropDownValue[];
+  error: string | null;
 }
 
 export interface IDropDownValue {

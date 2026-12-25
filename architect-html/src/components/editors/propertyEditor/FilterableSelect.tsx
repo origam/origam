@@ -21,7 +21,15 @@ import { T } from '@/main';
 import { IDropDownValue } from '@api/IArchitectApi';
 import S from '@editors/propertyEditor/SinglePropertyEditor.module.scss';
 import { observer } from 'mobx-react-lite';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { VscChevronDown } from 'react-icons/vsc';
 
@@ -34,6 +42,7 @@ interface FilterableSelectProps {
   dataTestId?: string;
   autoFocus?: boolean;
   allowCustomValue?: boolean;
+  onOpen?: () => void | Promise<void>;
   onChange: (value: any) => void;
 }
 
@@ -51,16 +60,25 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
     autoFocus,
     allowCustomValue,
     onChange,
+    onOpen,
   } = props;
 
   const selectedOption = useMemo(
     () => options.find(option => String(option.value) === String(selectedValue)),
     [options, selectedValue],
   );
+  const [lastSelectedOption, setLastSelectedOption] = useState(selectedOption);
+  useEffect(() => {
+    if (selectedOption) setLastSelectedOption(selectedOption);
+  }, [selectedOption]);
+  const displayedOption =
+    selectedOption ??
+    (String(lastSelectedOption?.value) === String(selectedValue) ? lastSelectedOption : undefined);
   const selectedLabel =
-    selectedOption?.name ?? (allowCustomValue ? String(selectedValue ?? '') : '');
+    displayedOption?.name ?? (allowCustomValue ? String(selectedValue ?? '') : '');
 
   const [open, setOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [filter, setFilter] = useState<string | null>(null);
   const [highlight, setHighlight] = useState(0);
   const [itemHeight, setItemHeight] = useState(DEFAULT_ITEM_HEIGHT);
@@ -81,22 +99,38 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
   const highlightSourceRef = useRef<'keyboard' | 'mouse'>('keyboard');
   const isScrollingRef = useRef(false);
   const scrollEndTimeoutRef = useRef<number | null>(null);
-  const suppressOpenOnNextFocusRef = useRef(false);
   const committedRef = useRef(false);
   const navigatedRef = useRef(false);
 
   useEffect(() => {
     if (autoFocus && inputRef.current && document.activeElement !== inputRef.current) {
-      suppressOpenOnNextFocusRef.current = true;
       inputRef.current.focus();
     }
   }, [autoFocus]);
 
+  const handleOpen = useEffectEvent(() => onOpen?.());
+  useEffect(() => {
+    if (!open) return;
+    const request = handleOpen();
+    setIsLoading(!!request);
+    if (!request) return;
+    let cancelled = false;
+    request
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
   const filteredOptions = useMemo(() => {
+    if (isLoading) return [];
     if (filter == null || filter === '') return options;
     const lowerCaseFilter = filter.toLowerCase();
     return options.filter(option => option.name.toLowerCase().includes(lowerCaseFilter));
-  }, [options, filter]);
+  }, [options, filter, isLoading]);
 
   const commit = useCallback(
     (value: any, options?: { keepFocus?: boolean }) => {
@@ -217,6 +251,19 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
     }
   }, [highlight, open, itemHeight]);
 
+  useEffect(() => {
+    if (!open || isLoading) return;
+    highlightSourceRef.current = 'keyboard';
+    setHighlight(
+      filter == null
+        ? Math.max(
+            0,
+            options.findIndex(option => String(option.value) === String(selectedValue)),
+          )
+        : 0,
+    );
+  }, [open, isLoading, options, selectedValue, filter]);
+
   const totalCount = filteredOptions.length;
   const effectiveViewport = viewportHeight > 0 ? viewportHeight : (menuPos?.maxHeight ?? 240);
   const startIndex = Math.max(0, Math.floor(scrollTop / itemHeight) - VIRTUAL_OVERSCAN);
@@ -230,10 +277,6 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
 
   const openDropdown = () => {
     if (disabled) return;
-    if (suppressOpenOnNextFocusRef.current) {
-      suppressOpenOnNextFocusRef.current = false;
-      return;
-    }
     setOpen(true);
     navigatedRef.current = false;
     highlightSourceRef.current = 'keyboard';
@@ -307,8 +350,6 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
           highlightSourceRef.current = 'keyboard';
           setHighlight(0);
         }}
-        onFocus={openDropdown}
-        onClick={openDropdown}
         onKeyDown={onKeyDown}
         onBlur={event => {
           const nextTarget = event.relatedTarget as Node | null;
@@ -325,7 +366,27 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
           setFilter(null);
         }}
       />
-      <VscChevronDown className={S.selectIcon} />
+      <button
+        type="button"
+        className={S.selectButton}
+        tabIndex={-1}
+        disabled={disabled}
+        aria-label={T('Show options', 'dropdown_show_options')}
+        aria-expanded={open}
+        data-test-id={dataTestId ? `${dataTestId}-toggle` : undefined}
+        onMouseDown={event => event.preventDefault()}
+        onClick={() => {
+          inputRef.current?.focus();
+          if (open) {
+            setOpen(false);
+            setFilter(null);
+          } else {
+            openDropdown();
+          }
+        }}
+      >
+        <VscChevronDown />
+      </button>
       {open &&
         menuPos &&
         createPortal(
@@ -350,8 +411,13 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
               maxHeight: menuPos.maxHeight,
             }}
           >
-            {error && <li className={S.dropdownEmpty}>{error}</li>}
-            {totalCount === 0 && !error && <li className={S.dropdownEmpty}>No matches</li>}
+            {isLoading && (
+              <li className={S.dropdownEmpty}>{T('Loading...', 'tree_node_loading')}</li>
+            )}
+            {!isLoading && error && <li className={S.dropdownEmpty}>{error}</li>}
+            {totalCount === 0 && !error && !isLoading && (
+              <li className={S.dropdownEmpty}>No matches</li>
+            )}
             {topSpacerHeight > 0 && (
               <li aria-hidden style={{ height: topSpacerHeight, padding: 0, cursor: 'default' }} />
             )}

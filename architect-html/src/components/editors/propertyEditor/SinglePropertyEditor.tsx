@@ -18,7 +18,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { RootStoreContext, T } from '@/main.tsx';
-import { ICollectionMember, PropertyValue } from '@api/IArchitectApi';
+import { IDropDownOptions, ICollectionMember, PropertyValue } from '@api/IArchitectApi';
 import { EditorProperty } from '@editors/gridEditor/EditorProperty.ts';
 import { CollectionEditorDialog } from '@editors/propertyEditor/CollectionEditorDialog.tsx';
 import { ColorPropertyInput } from '@editors/propertyEditor/ColorPropertyInput.tsx';
@@ -33,7 +33,7 @@ import S from '@editors/propertyEditor/SinglePropertyEditor.module.scss';
 import { UntypedPropertyInput } from '@editors/propertyEditor/UntypedPropertyInput.tsx';
 import { runInFlowWithHandler } from '@errors/runInFlowWithHandler.ts';
 import { observer } from 'mobx-react-lite';
-import { ReactNode, useContext, useState } from 'react';
+import { ReactNode, useContext, useRef, useState } from 'react';
 import { VscCopy, VscEllipsis } from 'react-icons/vsc';
 
 const NO_WHITESPACE_PROPERTIES = new Set(['Name', 'MappedObjectName']);
@@ -43,6 +43,7 @@ const SinglePropertyEditor = observer(
   (props: { property: EditorProperty; propertyManager: IPropertyManager; compact?: boolean }) => {
     const rootStore = useContext(RootStoreContext);
     const [isOpeningCollection, setIsOpeningCollection] = useState(false);
+    const dropDownRequest = useRef(0);
 
     const handleCopyToClipboard = async () => {
       if (props.property.value != null) {
@@ -55,6 +56,7 @@ const SinglePropertyEditor = observer(
         <button
           type="button"
           className={S.copyButton}
+          tabIndex={-1}
           onClick={handleCopyToClipboard}
           title={T('Copy to clipboard', 'property_copy_to_clipboard')}
         >
@@ -136,6 +138,25 @@ const SinglePropertyEditor = observer(
             : (property.value ?? '');
         const select = (
           <FilterableSelect
+            onOpen={() =>
+              runInFlowWithHandler(rootStore.errorDialogController)({
+                generator: function* () {
+                  const requestId = ++dropDownRequest.current;
+                  const editor = rootStore.editorTabViewState.activeEditorState;
+                  if (!editor?.origamId) return;
+                  const componentId = editor.componentProvider?.selectedComponent?.id;
+                  const options: IDropDownOptions = yield rootStore.architectApi.getDropDownValues({
+                    source: 'Property',
+                    schemaItemId: editor.origamId,
+                    propertyName: property.name,
+                    controlSetItemId: componentId,
+                  });
+                  if (requestId !== dropDownRequest.current) return;
+                  property.dropDownValues = options.values;
+                  property.dropDownError = options.error;
+                },
+              })
+            }
             options={property.dropDownValues}
             error={property.dropDownError}
             selectedValue={selectedValue}
@@ -154,6 +175,7 @@ const SinglePropertyEditor = observer(
             <OpenReferenceButton
               schemaItemId={property.value}
               dataTestId={`property-open-${property.name}`}
+              tabIndex={-1}
             />
             {select}
           </div>

@@ -18,6 +18,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { RootStoreContext, T } from '@/main';
+import { IDropDownOptions } from '@api/IArchitectApi';
 import { ITabViewItem, TabView } from '@components/tabView/TabView';
 import S from '@editors/designerEditor/common/Toolbox.module.scss';
 import { ToolboxState } from '@editors/designerEditor/common/ToolboxState';
@@ -39,6 +40,7 @@ const Toolbox = observer(
     const rootStore = useContext(RootStoreContext);
     const run = runInFlowWithHandler(rootStore.errorDialogController);
     const toolboxRef = useRef<HTMLDivElement>(null);
+    const dataSourceRequest = useRef(0);
     const resizeStartRef = useRef<{ pointerX: number; width: number; maxWidth: number } | null>(
       null,
     );
@@ -105,6 +107,25 @@ const Toolbox = observer(
             <FilterableSelect
               className={S.dataSourceSelect}
               options={dataSourceOptions}
+              error={toolboxState.dataSourceError}
+              onOpen={() =>
+                run({
+                  generator: function* () {
+                    const requestId = ++dataSourceRequest.current;
+                    const options: IDropDownOptions =
+                      yield rootStore.architectApi.getDropDownValues({
+                        source: 'DataSources',
+                        schemaItemId: toolboxState.id,
+                      });
+                    if (requestId !== dataSourceRequest.current) return;
+                    toolboxState.dataSources = options.values.map(option => ({
+                      name: option.name,
+                      schemaItemId: String(option.value ?? ''),
+                    }));
+                    toolboxState.dataSourceError = options.error;
+                  },
+                })
+              }
               selectedValue={toolboxState.selectedDataSourceId ?? ''}
               onChange={value =>
                 run({ generator: toolboxState.selectedDataSourceIdChanged(value) })

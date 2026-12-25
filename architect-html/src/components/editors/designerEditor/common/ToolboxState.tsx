@@ -22,6 +22,8 @@ import { TabViewState } from '@components/tabView/TabViewState';
 import { observable } from 'mobx';
 
 export class ToolboxState {
+  @observable.shallow accessor dataSources: IDataSource[];
+  @observable accessor dataSourceError: string | null = null;
   @observable accessor name: string;
   @observable accessor selectedDataSourceId: string;
   @observable accessor isDirty: boolean = false;
@@ -29,13 +31,14 @@ export class ToolboxState {
   onNameTopPropertiesChanged: ((warnings: string[]) => void) | undefined = undefined;
 
   constructor(
-    public dataSources: IDataSource[],
+    dataSources: IDataSource[],
     name: string,
     public schemaExtensionId: string,
     selectedDataSourceId: string,
     public id: string,
     private updateTopProperties: () => () => Generator<Promise<any>, string[], any>,
   ) {
+    this.dataSources = dataSources;
     this.name = name;
     this.selectedDataSourceId = selectedDataSourceId;
   }

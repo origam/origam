@@ -30,12 +30,9 @@ namespace Origam.Architect.Server.Services;
 
 public class ApiControlFactory(ControlAdapterFactory adapterFactory)
 {
-    public ApiControl CreateWithChildren(
-        ControlSetItem controlSetItem,
-        DropDownValue[] dataSourceDropDownValues
-    )
+    public ApiControl CreateWithChildren(ControlSetItem controlSetItem)
     {
-        ApiControl apiControl = Create(controlSetItem, dataSourceDropDownValues);
+        ApiControl apiControl = Create(controlSetItem);
 
         var childControls = controlSetItem.ChildItemsByType<ControlSetItem>("ControlSetItem");
         foreach (var childControl in childControls)
@@ -45,17 +42,14 @@ public class ApiControlFactory(ControlAdapterFactory adapterFactory)
                 continue;
             }
 
-            var child = CreateWithChildren(childControl, dataSourceDropDownValues);
+            var child = CreateWithChildren(childControl);
             apiControl.Children.Add(child);
         }
 
         return apiControl;
     }
 
-    public ApiControl Create(
-        ControlSetItem controlSetItem,
-        DropDownValue[] dataSourceDropDownValues
-    )
+    public ApiControl Create(ControlSetItem controlSetItem)
     {
         ControlAdapter.ControlAdapter controlAdapter = adapterFactory.Create(controlSetItem);
         ApiControl apiControl = new ApiControl
@@ -63,7 +57,7 @@ public class ApiControlFactory(ControlAdapterFactory adapterFactory)
             Type = controlSetItem.ControlItem.ControlType,
             Id = controlSetItem.Id,
             BoundField = ScreenSectionBindings.BoundFieldName(controlSetItem),
-            Properties = controlAdapter.GetEditorProperties(dataSourceDropDownValues),
+            Properties = controlAdapter.GetEditorProperties(),
         };
 
         if (controlSetItem.RootItem is PanelControlSet controlSet)
@@ -89,9 +83,9 @@ public class ApiControlFactory(ControlAdapterFactory adapterFactory)
         else
         {
             apiControl.Name = controlSetItem.RootItem.Name;
-            if (controlSetItem.RootItem is FormControlSet screen)
+            if (controlSetItem.RootItem is FormControlSet)
             {
-                ScreenDataMembers.ConvertDataMemberToLookup(apiControl.Properties, screen);
+                ScreenDataMembers.ConvertDataMemberToLookup(apiControl.Properties);
             }
         }
 

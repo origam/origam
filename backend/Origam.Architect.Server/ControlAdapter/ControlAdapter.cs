@@ -28,6 +28,8 @@ using Origam.Architect.Server.Controls;
 using Origam.Architect.Server.Models;
 using Origam.Architect.Server.ReturnModels;
 using Origam.Architect.Server.Services;
+using Origam.Architect.Server.Services.ScreenEditor;
+using Origam.Architect.Server.Services.SectionEditor;
 using Origam.Architect.Server.Utils;
 using Origam.Extensions;
 using Origam.Schema.EntityModel;
@@ -237,7 +239,7 @@ public class ControlAdapter(
         return changesMade;
     }
 
-    public List<EditorProperty> GetEditorProperties(DropDownValue[] dataSourceDropDownValues)
+    public List<EditorProperty> GetEditorProperties()
     {
         IEnumerable<EditorProperty> properties = Control
             .GetType()
@@ -255,8 +257,7 @@ public class ControlAdapter(
                     return propertyFactory.CreateBoundProperty(
                         property,
                         bindingInfo.ControlPropertyId,
-                        bindingInfo.Value,
-                        dataSourceDropDownValues
+                        bindingInfo.Value
                     );
                 }
 
@@ -265,8 +266,7 @@ public class ControlAdapter(
                     return propertyFactory.CreateBoundProperty(
                         property,
                         FindPropertyItem(property.Name).Id,
-                        boundFieldName: null,
-                        dataSourceDropDownValues
+                        boundFieldName: null
                     );
                 }
 
@@ -301,6 +301,44 @@ public class ControlAdapter(
         var schemaItemProperties = GetSchemaItemProperties()
             .Select(property => propertyFactory.Create(property, this));
         return properties.Concat(GetPluginProperties()).Concat(schemaItemProperties).ToList();
+    }
+
+    public DropDownValue[] GetDropDownValues(string propertyName)
+    {
+        EditorProperty editorProperty = GetEditorProperties()
+            .First(property => property.Name == propertyName);
+        if (
+            editorProperty.Type == "fieldBinding"
+            && controlSetItem.RootItem is PanelControlSet section
+        )
+        {
+            return ScreenSectionBindings.GetFieldDropDownValues(section);
+        }
+        if (propertyName == "DataMember" && controlSetItem.RootItem is FormControlSet screen)
+        {
+            string currentValue = editorProperty.Value as string ?? "";
+            return ScreenDataMembers
+                .GetDataMembers(screen)
+                .Append(currentValue)
+                .Prepend("")
+                .Distinct()
+                .Select(path => new DropDownValue(path, path))
+                .ToArray();
+        }
+        PropertyInfo controlProperty = Control
+            .GetType()
+            .GetProperties()
+            .FirstOrDefault(property =>
+                property.Name == propertyName
+                || property.GetCustomAttribute<ReferencePropertyAttribute>()?.Name == propertyName
+            );
+        if (controlProperty != null)
+        {
+            return propertyFactory.GetAvailableValues(controlProperty, instance: null);
+        }
+        PropertyInfo schemaProperty = GetSchemaItemProperties()
+            .First(property => property.Name == propertyName);
+        return propertyFactory.GetAvailableValues(schemaProperty, this);
     }
 
     private IEnumerable<EditorProperty> GetPluginProperties()

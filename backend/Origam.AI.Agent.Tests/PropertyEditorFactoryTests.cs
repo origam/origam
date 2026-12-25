@@ -1,0 +1,154 @@
+#region license
+
+/*
+Copyright 2005 - 2026 Advantage Solutions, s. r. o.
+
+This file is part of ORIGAM (http://www.origam.org).
+
+ORIGAM is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+ORIGAM is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#endregion
+
+using System.ComponentModel;
+using NUnit.Framework;
+using Origam.Architect.Server.Services;
+using Origam.Schema;
+using Origam.Schema.RuleModel;
+
+namespace Origam.AI.Agent.Tests;
+
+[TestFixture]
+public class PropertyEditorFactoryTests
+{
+    private readonly EditorPropertyFactory factory = new(null!);
+
+    [TestCase(nameof(Sample.Choice))]
+    [TestCase(nameof(Sample.ConvertedChoice))]
+    public void CreatingEditorMetadataDoesNotEnumerateOptions(string propertyName)
+    {
+        var sample = new Sample { FailLoading = true };
+        var property = factory.Create(typeof(Sample).GetProperty(propertyName)!, sample);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(property.Type, Is.EqualTo("looukup"));
+            Assert.That(property.Errors, Is.Null);
+            Assert.That(
+                property.DropDownValues.Select(option => option.Name),
+                Is.EqualTo(new[] { "Existing" })
+            );
+            Assert.That(sample.LoadCount, Is.Zero);
+        });
+    }
+
+    [Test]
+    public void EveryOptionRequestReadsTheCurrentValues()
+    {
+        var sample = new Sample();
+        var property = typeof(Sample).GetProperty(nameof(Sample.Choice))!;
+        var first = factory.GetAvailableValues(property, sample);
+        sample.Options.Add("New");
+        var second = factory.GetAvailableValues(property, sample);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Select(option => option.Name), Is.EqualTo(new[] { "Existing" }));
+            Assert.That(
+                second.Select(option => option.Name),
+                Is.EqualTo(new[] { "Existing", "New" })
+            );
+            Assert.That(sample.LoadCount, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public void EnumMetadataContainsOnlyTheSelectionUntilOptionsAreRequested()
+    {
+        var propertyInfo = typeof(Sample).GetProperty(nameof(Sample.Mode))!;
+        var property = factory.Create(propertyInfo, new Sample());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(property.DropDownValues, Has.Length.EqualTo(1));
+            Assert.That(property.DropDownValues[0].Name, Is.EqualTo(nameof(TestMode.Second)));
+            Assert.That(property.DropDownValues[0].Value, Is.EqualTo(1));
+            Assert.That(
+                factory.GetAvailableValues(propertyInfo, new Sample()),
+                Has.Length.EqualTo(2)
+            );
+        });
+    }
+
+    [Test]
+    public void ReferenceMetadataKeepsTheSelectedLabelWithoutLoadingTheList()
+    {
+        var sample = new ReferenceSample { Rule = new XslRule { Name = "SelectedRule" } };
+        var property = factory.Create(
+            typeof(ReferenceSample).GetProperty(nameof(ReferenceSample.Rule))!,
+            sample
+        );
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(property.DropDownValues, Has.Length.EqualTo(1));
+            Assert.That(property.DropDownValues[0].Name, Is.EqualTo("SelectedRule"));
+            Assert.That(property.DropDownValues[0].Value, Is.EqualTo(sample.Rule.Id));
+        });
+    }
+
+    public class Sample
+    {
+        public List<string> Options { get; } = ["Existing"];
+        public int LoadCount { get; set; }
+        public bool FailLoading { get; set; }
+
+        [TypeConverter(typeof(OptionsConverter))]
+        public string Choice { get; set; } = "Existing";
+
+        [TypeConverter(typeof(OptionsConverter))]
+        public object ConvertedChoice { get; set; } = "Existing";
+
+        public TestMode Mode { get; set; } = TestMode.Second;
+    }
+
+    public class ReferenceSample
+    {
+        public ISchemaItem Rule { get; set; } = null!;
+    }
+
+    public enum TestMode
+    {
+        First,
+        Second,
+    }
+
+    public class OptionsConverter : TypeConverter
+    {
+        public override bool GetStandardValuesSupported(ITypeDescriptorContext? context) => true;
+
+        public override StandardValuesCollection GetStandardValues(ITypeDescriptorContext? context)
+        {
+            var sample = (Sample)context!.Instance!;
+            sample.LoadCount++;
+            if (sample.FailLoading)
+            {
+                throw new InvalidOperationException(
+                    "Options must not be loaded with editor metadata."
+                );
+            }
+            return new StandardValuesCollection(sample.Options.ToArray());
+        }
+    }
+}
