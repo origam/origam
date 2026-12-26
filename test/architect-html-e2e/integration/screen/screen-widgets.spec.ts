@@ -148,12 +148,12 @@ class ScreenEditor {
   }
 
   async chooseProperty(name: string, option: string): Promise<void> {
-    await this.propertyInput(name).click();
+    await this.page.getByTestId(`property-select-${name}-toggle`).click();
     await this.awaitUpdate(() => this.pickOption(option));
   }
 
   async clearProperty(name: string): Promise<void> {
-    await this.propertyInput(name).click();
+    await this.page.getByTestId(`property-select-${name}-toggle`).click();
     const noValueOption = this.page.getByRole('listitem').first();
     await expect(noValueOption).toHaveText(NO_VALUE_OPTION);
     await this.awaitUpdate(() => noValueOption.click());
