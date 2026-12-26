@@ -123,6 +123,7 @@ const Toolbox = observer(
                       schemaItemId: String(option.value ?? ''),
                     }));
                     toolboxState.dataSourceError = options.error;
+                    return options;
                   },
                 })
               }

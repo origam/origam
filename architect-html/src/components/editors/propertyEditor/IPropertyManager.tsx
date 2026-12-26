@@ -17,14 +17,15 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { ICollectionMember, IUpdatePropertiesResult, PropertyValue } from '@api/IArchitectApi';
+import { ICollectionMember, IDropDownRequest, PropertyValue } from '@api/IArchitectApi';
 import { EditorProperty } from '@editors/gridEditor/EditorProperty';
 
 export interface IPropertyManager {
+  getDropDownRequest?(property: EditorProperty): IDropDownRequest;
   onPropertyUpdated(
     property: EditorProperty,
     value: PropertyValue,
-  ): Generator<Promise<IUpdatePropertiesResult>, void, IUpdatePropertiesResult>;
+  ): Generator<Promise<any>, void, any>;
 
   loadCollectionMembers?(
     property: EditorProperty,

@@ -74,7 +74,13 @@ public class EditorPropertyFactory(IPersistenceService persistenceService)
         var context = new Context(instance);
         object value = property.GetValue(instance);
         TypeConverter converter = PropertyUtils.CreateConverter(property);
-        bool hasStandardValues = converter?.GetStandardValuesSupported(context) == true;
+        bool isConstantValue =
+            instance is DataConstant && property.Name == nameof(DataConstant.Value);
+        var constant = isConstantValue ? (DataConstant)instance : null;
+        bool hasStandardValues =
+            constant != null
+                ? constant.DataType == OrigamDataType.Boolean || constant.DataLookupId != Guid.Empty
+                : converter?.GetStandardValuesSupported(context) == true;
         bool untyped = PropertyUtils.IsUntyped(property);
         bool editedAsText = untyped && hasStandardValues;
         bool stringLookup = property.PropertyType == typeof(string) && hasStandardValues;
@@ -89,6 +95,8 @@ public class EditorPropertyFactory(IPersistenceService persistenceService)
 
         object serializedValue = value switch
         {
+            _ when constant != null && constant.DataType != OrigamDataType.Boolean =>
+                constant.XmlValue,
             _ when editedAsText => converter.ConvertToString(
                 context,
                 CultureInfo.InvariantCulture,
@@ -103,14 +111,17 @@ public class EditorPropertyFactory(IPersistenceService persistenceService)
             controlPropertyId: null,
             type: propertyType,
             value: serializedValue,
-            dropDownValues: SelectedValue(property, value, serializedValue, propertyType),
+            selectedOption: SelectedValue(property, value, serializedValue, propertyType),
             category: category,
             description: description,
             readOnly: property.GetSetMethod() == null
-        );
+        )
+        {
+            AllowCustomValue = constant != null && constant.DataType != OrigamDataType.Boolean,
+        };
     }
 
-    private DropDownValue[] SelectedValue(
+    private DropDownValue SelectedValue(
         PropertyInfo property,
         object value,
         object serializedValue,
@@ -119,17 +130,14 @@ public class EditorPropertyFactory(IPersistenceService persistenceService)
     {
         if (propertyType != LookupTypeName && propertyType != "enum")
         {
-            return [];
+            return null;
         }
         if (property.PropertyType.IsEnum && value != null)
         {
-            return
-            [
-                new DropDownValue(
-                    Enum.GetName(property.PropertyType, value) ?? value.ToString(),
-                    Convert.ToInt32(value)
-                ),
-            ];
+            return new DropDownValue(
+                Enum.GetName(property.PropertyType, value) ?? value.ToString(),
+                Convert.ToInt32(value)
+            );
         }
         string name =
             value is ISchemaItem item && serializedValue is not string
@@ -149,7 +157,7 @@ public class EditorPropertyFactory(IPersistenceService persistenceService)
                         ?.Name
                         ?? name;
         }
-        return [new DropDownValue(name, serializedValue)];
+        return new DropDownValue(name, serializedValue);
     }
 
     public EditorProperty CreateBoundProperty(
@@ -163,7 +171,7 @@ public class EditorPropertyFactory(IPersistenceService persistenceService)
             controlPropertyId: controlPropertyId,
             type: FieldBindingTypeName,
             value: boundFieldName,
-            dropDownValues: [new DropDownValue(boundFieldName ?? "", boundFieldName)],
+            selectedOption: new DropDownValue(boundFieldName ?? "", boundFieldName),
             category: "Data",
             description: "The data bindings for the control.",
             readOnly: property.GetSetMethod() == null
@@ -184,7 +192,7 @@ public class EditorPropertyFactory(IPersistenceService persistenceService)
             controlPropertyId: controlPropertyId,
             type: propertyType,
             value: typedValue,
-            dropDownValues: SelectedValue(property, typedValue, typedValue, propertyType),
+            selectedOption: SelectedValue(property, typedValue, typedValue, propertyType),
             category: category,
             description: description,
             readOnly: property.GetSetMethod() == null
@@ -204,7 +212,7 @@ public class EditorPropertyFactory(IPersistenceService persistenceService)
             controlPropertyId: propertyItem.Id,
             type: type,
             value: typedValue,
-            dropDownValues: [],
+            selectedOption: null,
             category: "Data",
             description: null,
             readOnly: false
@@ -241,7 +249,7 @@ public class EditorPropertyFactory(IPersistenceService persistenceService)
             controlPropertyId: null,
             type: type,
             value: value,
-            dropDownValues: [],
+            selectedOption: null,
             category: property.GetAttribute<CategoryAttribute>()?.Category,
             description: property.GetAttribute<DescriptionAttribute>()?.Description,
             readOnly: true
@@ -385,7 +393,17 @@ public class EditorPropertyFactory(IPersistenceService persistenceService)
 
         return values
             .Cast<object>()
-            .Select(value => ToDropDownValue(value, converter, context))
+            .Select(value =>
+                instance is DataConstant constant
+                && property.Name == nameof(DataConstant.Value)
+                && constant.DataType != OrigamDataType.Boolean
+                    ? new DropDownValue(
+                        converter.ConvertToString(context, CultureInfo.InvariantCulture, value)
+                            ?? "",
+                        new DataConstant { DataType = constant.DataType, Value = value }.XmlValue
+                    )
+                    : ToDropDownValue(value, converter, context)
+            )
             .ToArray();
     }
 

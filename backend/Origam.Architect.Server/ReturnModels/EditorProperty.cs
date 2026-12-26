@@ -30,7 +30,7 @@ public class EditorProperty
         Guid? controlPropertyId,
         string type,
         object value,
-        DropDownValue[] dropDownValues,
+        DropDownValue selectedOption,
         string category,
         string description,
         bool readOnly
@@ -39,7 +39,7 @@ public class EditorProperty
         Name = name;
         Type = type;
         Value = value;
-        DropDownValues = dropDownValues;
+        SelectedOption = selectedOption;
         Category = category;
         Description = description;
         ReadOnly = readOnly;
@@ -49,7 +49,8 @@ public class EditorProperty
     public string Name { get; }
     public string Type { get; }
     public object Value { get; set; }
-    public DropDownValue[] DropDownValues { get; }
+    public DropDownValue SelectedOption { get; }
+    public bool AllowCustomValue { get; init; }
     public string Category { get; }
     public string Description { get; }
     public bool ReadOnly { get; }
@@ -64,13 +65,14 @@ public class EditorProperty
             controlPropertyId: ControlPropertyId,
             type: Type,
             value: Value,
-            dropDownValues: DropDownValues,
+            selectedOption: SelectedOption,
             category: Category,
             description: Description,
             readOnly: true
         )
         {
             Errors = Errors,
+            AllowCustomValue = AllowCustomValue,
         };
     }
 }

@@ -18,17 +18,26 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { T } from '@/main';
-import { IArchitectApi, ICollectionMember, IUpdatePropertiesResult } from '@api/IArchitectApi';
+import {
+  IArchitectApi,
+  ICollectionMember,
+  IPropertyChange,
+  IUpdatePropertiesResult,
+} from '@api/IArchitectApi';
 import { IEditorNode } from '@components/editorTabView/EditorTabViewState';
 import { ITabState, IValidationError } from '@/components/editorTabView/ITabState';
 import { ModelTreeState } from '@components/modelTree/ModelTreeState';
 import { EditorProperty, toChanges } from '@editors/gridEditor/EditorProperty';
 import { IPropertyManager } from '@editors/propertyEditor/IPropertyManager';
-import { computed, observable, when } from 'mobx';
+import { EditorChanges } from '@components/editorTabView/EditorChanges';
+import { computed, flow, observable, when } from 'mobx';
 
 export const UnsentValueDelayMs = 300;
 
 export class GridEditorState implements ITabState, IPropertyManager {
+  readonly pendingChanges = new EditorChanges(() => flow(this.sendUnsentValue.bind(this))());
+  private editRevision = 0;
+  private propertyRevisions = new Map<EditorProperty, number>();
   @observable accessor properties: EditorProperty[];
   @observable accessor isSaving = false;
   @observable accessor isActive = false;
@@ -51,7 +60,7 @@ export class GridEditorState implements ITabState, IPropertyManager {
   @computed
   get isDirty() {
     const hasLocalChange = !!this.unsentProperty || this.isSendingUnsentValue;
-    return this._isDirty || hasLocalChange;
+    return this._isDirty || hasLocalChange || this.pendingChanges.isDirty;
   }
 
   @computed
@@ -85,7 +94,7 @@ export class GridEditorState implements ITabState, IPropertyManager {
   *save(): Generator<Promise<any>, void, any> {
     try {
       this.isSaving = true;
-      yield* this.sendUnsentValue();
+      yield this.pendingChanges.flush();
       if (this.validationErrors.length > 0) {
         throw new Error(T('Fix the errors to save', 'save_blocked_by_errors'));
       }
@@ -131,7 +140,8 @@ export class GridEditorState implements ITabState, IPropertyManager {
   *onPropertyUpdated(
     property: EditorProperty,
     value: any,
-  ): Generator<Promise<IUpdatePropertiesResult>, void, IUpdatePropertiesResult> {
+    onUpdated?: () => void,
+  ): Generator<Promise<any>, void, any> {
     const changedProperties: EditorProperty[] = [property];
     if (property.name === 'Name') {
       const oldName = property.value;
@@ -151,14 +161,29 @@ export class GridEditorState implements ITabState, IPropertyManager {
       }
     }
     property.value = value;
+    const revision = ++this.editRevision;
+    for (const changed of changedProperties) this.propertyRevisions.set(changed, revision);
     const changes = toChanges(changedProperties);
+    yield this.pendingChanges.runUpdate(async () => {
+      await flow(this.updateProperties.bind(this))(changes, revision);
+      onUpdated?.();
+    });
+  }
+
+  private *updateProperties(
+    changes: IPropertyChange[],
+    revision: number,
+  ): Generator<Promise<IUpdatePropertiesResult>, void, IUpdatePropertiesResult> {
     const updateResult = (yield this.architectApi.updateProperties(
       this.editorNode.origamId,
       changes,
     )) as IUpdatePropertiesResult;
     for (const property of this.properties) {
       // The server would echo the older value and overwrite what was typed meanwhile.
-      if (property === this.unsentProperty) {
+      if (
+        property === this.unsentProperty ||
+        (this.propertyRevisions.get(property) ?? 0) > revision
+      ) {
         continue;
       }
       const propertyUpdate = updateResult.propertyUpdates.find(
@@ -167,6 +192,14 @@ export class GridEditorState implements ITabState, IPropertyManager {
       property.update(propertyUpdate);
     }
     this._isDirty = updateResult.isDirty;
+  }
+
+  getDropDownRequest(property: EditorProperty) {
+    return {
+      source: 'Property' as const,
+      schemaItemId: this.origamId!,
+      propertyName: property.name,
+    };
   }
 
   *loadCollectionMembers(

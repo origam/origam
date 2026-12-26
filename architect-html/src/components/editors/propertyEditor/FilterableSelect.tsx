@@ -18,24 +18,36 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { T } from '@/main';
-import { IDropDownValue } from '@api/IArchitectApi';
+import { EditorChangesContext } from '@components/editorTabView/EditorChanges';
+import { IDropDownOptions, IDropDownValue } from '@api/IArchitectApi';
 import S from '@editors/propertyEditor/SinglePropertyEditor.module.scss';
 import { observer } from 'mobx-react-lite';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { VscChevronDown } from 'react-icons/vsc';
 
 interface FilterableSelectProps {
   options: IDropDownValue[];
+  editScope?: string;
   error?: string | null;
   selectedValue: any;
+  selectedOption?: IDropDownValue | null;
   disabled?: boolean;
   className?: string;
   dataTestId?: string;
   autoFocus?: boolean;
   allowCustomValue?: boolean;
-  onOpen?: () => void | Promise<void>;
-  onChange: (value: any) => void;
+  preferMatchingOption?: boolean;
+  onOpen?: () => void | Promise<IDropDownOptions | void>;
+  onChange: (value: any) => void | Promise<unknown>;
 }
 
 const VIRTUAL_OVERSCAN = 5;
@@ -43,8 +55,8 @@ const DEFAULT_ITEM_HEIGHT = 26;
 
 export const FilterableSelect = observer((props: FilterableSelectProps) => {
   const {
-    options,
-    error,
+    options: providedOptions,
+    error: providedError,
     selectedValue,
     disabled,
     className,
@@ -53,7 +65,25 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
     allowCustomValue,
     onChange,
     onOpen,
+    preferMatchingOption,
   } = props;
+  const pendingChanges = useContext(EditorChangesContext);
+  const [open, setOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const loadSequence = useRef(0);
+  const [loadedOptions, setLoadedOptions] = useState<{
+    sequence: number;
+    scope?: string;
+    result: IDropDownOptions;
+  } | null>(null);
+  const loaded =
+    open &&
+    loadedOptions?.sequence === loadSequence.current &&
+    loadedOptions.scope === props.editScope
+      ? loadedOptions.result
+      : null;
+  const options = loaded?.values ?? providedOptions;
+  const error = loaded ? loaded.error : providedError;
 
   const selectedOption = useMemo(
     () => options.find(option => String(option.value) === String(selectedValue)),
@@ -65,17 +95,32 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
   }, [selectedOption]);
   const displayedOption =
     selectedOption ??
+    (String(props.selectedOption?.value) === String(selectedValue)
+      ? props.selectedOption
+      : undefined) ??
     (String(lastSelectedOption?.value) === String(selectedValue) ? lastSelectedOption : undefined);
   const selectedLabel =
     displayedOption?.name ?? (allowCustomValue ? String(selectedValue ?? '') : '');
 
-  const [open, setOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [pendingSelection, setPendingSelection] = useState<{
-    filter: string;
-    highlight: number;
+  const draft = useRef<{
+    text?: string;
+    value?: any;
+    highlighted: number;
+    work?: Promise<void>;
+    cancelled: boolean;
+    scope?: string;
+    load: Promise<IDropDownOptions> | null;
+    settings: {
+      options: IDropDownValue[];
+      error: string | null | undefined;
+      onChange: FilterableSelectProps['onChange'];
+      allowCustomValue?: boolean;
+      preferMatchingOption?: boolean;
+    };
   } | null>(null);
-  const loadSequence = useRef(0);
+  const loading = useRef<Promise<IDropDownOptions> | null>(null);
+  const current = useRef({ options, error, onChange, allowCustomValue, preferMatchingOption });
+  current.current = { options, error, onChange, allowCustomValue, preferMatchingOption };
   const [filter, setFilter] = useState<string | null>(null);
   const [highlight, setHighlight] = useState(0);
   const [itemHeight, setItemHeight] = useState(DEFAULT_ITEM_HEIGHT);
@@ -96,7 +141,6 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
   const highlightSourceRef = useRef<'keyboard' | 'mouse'>('keyboard');
   const isScrollingRef = useRef(false);
   const scrollEndTimeoutRef = useRef<number | null>(null);
-  const committedRef = useRef(false);
   const navigatedRef = useRef(false);
 
   useEffect(() => {
@@ -104,13 +148,6 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
       inputRef.current.focus();
     }
   }, [autoFocus]);
-
-  useEffect(
-    () => () => {
-      loadSequence.current++;
-    },
-    [],
-  );
 
   const filteredOptions = useMemo(() => {
     if (isLoading) return [];
@@ -121,47 +158,106 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
     return availableOptions.filter(option => option.name.toLowerCase().includes(lowerCaseFilter));
   }, [options, filter, isLoading, error, displayedOption, selectedOption]);
 
-  const commit = useCallback(
-    (value: any, options?: { keepFocus?: boolean }) => {
-      committedRef.current = true;
-      setPendingSelection(null);
-      onChange(value);
-      setOpen(false);
-      setFilter(null);
-      if (!options?.keepFocus) {
-        inputRef.current?.blur();
+  const cancelEdit = useCallback(
+    (edit: NonNullable<typeof draft.current>) => {
+      edit.cancelled = true;
+      pendingChanges?.remove(edit);
+      if (draft.current === edit) {
+        draft.current = null;
+        setOpen(false);
+        setFilter(null);
       }
     },
-    [onChange],
+    [pendingChanges],
   );
 
-  // Tab may move focus before the options arrive. Commit against the fresh response
-  // without moving focus back to this input.
-  useEffect(() => {
-    if (!pendingSelection || isLoading) return;
-    setPendingSelection(null);
-    if (error) return;
-    const matches = options.filter(option =>
-      option.name.toLowerCase().includes(pendingSelection.filter.toLowerCase()),
-    );
-    const option = matches[pendingSelection.highlight];
-    if (option) commit(option.value, { keepFocus: true });
-  }, [pendingSelection, isLoading, options, error, commit]);
-
-  const finishEditing = useCallback(() => {
-    if (!committedRef.current && filter != null) {
-      if (allowCustomValue) {
-        commit(filter, { keepFocus: true });
-      } else if (isLoading) {
-        committedRef.current = true;
-        setPendingSelection({ filter, highlight });
-      } else if (filteredOptions[highlight]) {
-        commit(filteredOptions[highlight].value, { keepFocus: true });
-      }
-    }
+  const cancel = () => {
+    if (draft.current) cancelEdit(draft.current);
     setOpen(false);
     setFilter(null);
-  }, [allowCustomValue, filter, isLoading, highlight, filteredOptions, commit]);
+  };
+
+  const commitDraft = useCallback(
+    async (edit = draft.current) => {
+      if (!edit || edit.cancelled) return;
+      if (edit.work) return edit.work;
+      edit.work = (async () => {
+        let value = edit.value;
+        if (edit.text !== undefined) {
+          const settings = edit.settings;
+          let result: IDropDownOptions = {
+            values: settings.options,
+            error: settings.error ?? null,
+          };
+          if ((!settings.allowCustomValue || settings.preferMatchingOption) && edit.load) {
+            try {
+              result = await edit.load;
+            } catch (error) {
+              if (!settings.allowCustomValue) throw error;
+              result = { values: [], error: null };
+            }
+          }
+          if (edit.cancelled) return;
+          const matches = result.error
+            ? []
+            : result.values.filter(option =>
+                option.name.toLowerCase().includes(edit.text!.toLowerCase()),
+              );
+          if (settings.allowCustomValue && !settings.preferMatchingOption) {
+            value = edit.text;
+          } else if (matches[edit.highlighted]) {
+            value = matches[edit.highlighted].value;
+            if (draft.current === edit) setLastSelectedOption(matches[edit.highlighted]);
+          } else if (settings.allowCustomValue) {
+            value = edit.text;
+          } else {
+            cancelEdit(edit);
+            return;
+          }
+        }
+        if (edit.cancelled) return;
+        await edit.settings.onChange(value);
+        cancelEdit(edit);
+      })();
+      try {
+        await edit.work;
+      } finally {
+        edit.work = undefined;
+      }
+    },
+    [cancelEdit],
+  );
+
+  const newEdit = (values: { text?: string; value?: any }) => {
+    if (draft.current && draft.current.scope === props.editScope) cancelEdit(draft.current);
+    const edit = {
+      ...values,
+      highlighted: 0,
+      cancelled: false,
+      scope: props.editScope,
+      load: loading.current,
+      settings: current.current,
+    };
+    draft.current = edit;
+    pendingChanges?.register(edit, {
+      commit: () => commitDraft(edit),
+      cancel: () => cancelEdit(edit),
+    });
+  };
+
+  const commit = (value: any) => {
+    newEdit({ value });
+    setOpen(false);
+    setFilter(null);
+    void commitDraft().catch(() => {});
+  };
+
+  const finishEditing = useCallback(() => {
+    if (draft.current) draft.current.highlighted = highlight;
+    setOpen(false);
+    setFilter(null);
+    void commitDraft().catch(() => {});
+  }, [highlight, commitDraft]);
 
   useEffect(() => {
     if (!open) return;
@@ -288,21 +384,28 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
 
   const openDropdown = () => {
     if (disabled) return;
-    setPendingSelection(null);
+    if (draft.current?.scope === props.editScope) cancel();
+    else draft.current = null;
     if (!open) {
       const sequence = ++loadSequence.current;
-      const request = onOpen?.();
-      setIsLoading(!!request);
-      request
-        ?.catch(() => {
-          if (sequence === loadSequence.current) setPendingSelection(null);
+      const operation = async (): Promise<IDropDownOptions> => {
+        const result = await onOpen?.();
+        return result ?? { values: current.current.options, error: current.current.error ?? null };
+      };
+      const request = pendingChanges ? pendingChanges.load(operation) : operation();
+      loading.current = request;
+      setIsLoading(!!onOpen);
+      void request
+        .then(result => {
+          if (onOpen && sequence === loadSequence.current)
+            setLoadedOptions({ sequence, scope: props.editScope, result });
         })
+        .catch(() => {})
         .finally(() => {
           if (sequence === loadSequence.current) setIsLoading(false);
         });
     }
     setOpen(true);
-    committedRef.current = false;
     navigatedRef.current = false;
     highlightSourceRef.current = 'keyboard';
     setHighlight(
@@ -328,24 +431,29 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
       setHighlight(current => Math.max(0, current - 1));
       navigatedRef.current = true;
     } else if (event.key === 'Enter') {
-      if (allowCustomValue && (!navigatedRef.current || !filteredOptions[highlight])) {
+      if (
+        allowCustomValue &&
+        !preferMatchingOption &&
+        (!navigatedRef.current || !filteredOptions[highlight])
+      ) {
         event.preventDefault();
-        commit(filter ?? selectedValue, { keepFocus: true });
+        commit(filter ?? selectedValue);
       } else if (open && isLoading && filter != null) {
         event.preventDefault();
         finishEditing();
       } else if (open && filteredOptions[highlight]) {
         event.preventDefault();
-        commit(filteredOptions[highlight].value, { keepFocus: true });
+        commit(filteredOptions[highlight].value);
+      } else if (open && allowCustomValue && filter != null) {
+        event.preventDefault();
+        finishEditing();
       }
     } else if (event.key === 'Escape') {
       if (open) {
         event.stopPropagation();
         event.nativeEvent.stopImmediatePropagation();
       }
-      setPendingSelection(null);
-      setOpen(false);
-      setFilter(null);
+      cancel();
     } else if (event.key === 'Tab') {
       finishEditing();
     }
@@ -365,9 +473,8 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
         value={filter ?? selectedLabel}
         title={filter ?? selectedLabel}
         onChange={event => {
-          setPendingSelection(null);
           if (!open) openDropdown();
-          committedRef.current = false;
+          newEdit({ text: event.target.value });
           navigatedRef.current = false;
           setFilter(event.target.value);
           setOpen(true);
@@ -375,7 +482,6 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
           setHighlight(0);
         }}
         onKeyDown={onKeyDown}
-        onFocus={() => setPendingSelection(null)}
         onBlur={event => {
           const nextTarget = event.relatedTarget as Node | null;
           if (
@@ -399,8 +505,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
         onClick={() => {
           inputRef.current?.focus();
           if (open) {
-            setOpen(false);
-            setFilter(null);
+            cancel();
           } else {
             openDropdown();
           }
@@ -458,7 +563,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
                   }
                   onMouseDown={event => {
                     event.preventDefault();
-                    commit(option.value, { keepFocus: true });
+                    commit(option.value);
                   }}
                   onMouseEnter={() => {
                     if (isScrollingRef.current) return;

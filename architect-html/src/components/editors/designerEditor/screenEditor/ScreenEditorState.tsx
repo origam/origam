@@ -177,6 +177,7 @@ export class ScreenEditorState extends DesignerEditorState {
   }
 
   *save(): Generator<Promise<any>, void, any> {
+    yield this.pendingChanges.flush();
     yield this.architectApi.persistChanges(this.editorNode.origamId);
     yield* super.save();
   }

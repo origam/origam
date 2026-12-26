@@ -73,7 +73,7 @@ public static class ScreenDataMembers
             controlPropertyId: dataMember.ControlPropertyId,
             type: "looukup",
             value: dataMember.Value,
-            dropDownValues: [new DropDownValue(currentValue, currentValue)],
+            selectedOption: new DropDownValue(currentValue, currentValue),
             category: dataMember.Category,
             description: dataMember.Description,
             readOnly: dataMember.ReadOnly

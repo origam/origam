@@ -23,7 +23,6 @@ import {
   IParameterData,
   IParametersResult,
   ITransformResult,
-  IUpdatePropertiesResult,
   IValidationResult,
   OrigamDataType,
   ShemaItemInfo,
@@ -117,25 +116,25 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
     }
   }
 
-  *onPropertyUpdated(
-    property: EditorProperty,
-    value: any,
-  ): Generator<Promise<IUpdatePropertiesResult>, void, IUpdatePropertiesResult> {
-    yield* this.gridEditorState.onPropertyUpdated(property, value);
-
-    if (
-      this.targetStructureProperty &&
-      property.name === this.targetDataStructurePropertyName &&
-      this.targetDataStructureId !== value
-    ) {
-      this.targetDataStructureId = value;
-      this.ruleSetId = undefined;
-      this.ruleSets = [];
-    }
+  *onPropertyUpdated(property: EditorProperty, value: any): Generator<Promise<any>, void, any> {
+    yield* this.gridEditorState.onPropertyUpdated(property, value, () => {
+      if (this.targetStructureProperty && property.name === this.targetDataStructurePropertyName) {
+        const target = this.targetStructureProperty.value;
+        this.setTargetStructure(typeof target === 'string' ? target : undefined);
+      }
+    });
   }
 
   *save(): Generator<Promise<any>, void, any> {
     yield* this.gridEditorState.save();
+  }
+
+  getDropDownRequest(property: EditorProperty) {
+    return this.gridEditorState.getDropDownRequest(property);
+  }
+
+  get pendingChanges() {
+    return this.gridEditorState.pendingChanges;
   }
 
   get isDirty() {
@@ -157,7 +156,7 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
   }
 
   *validate(): Generator<Promise<any>, IValidationResult, any> {
-    yield* this.gridEditorState.sendUnsentValue();
+    yield this.pendingChanges.flush();
     return yield this.architectApi.validateTransformation({
       schemaItemId: this.editorNode.origamId,
       sourceDataStructureId: this.sourceDataStructureId ? this.sourceDataStructureId : undefined,
@@ -167,7 +166,7 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
     });
   }
   *transform(): Generator<Promise<any>, ITransformResult, any> {
-    yield* this.gridEditorState.sendUnsentValue();
+    yield this.pendingChanges.flush();
     return yield this.architectApi.runTransformation({
       schemaItemId: this.editorNode.origamId,
       sourceDataStructureId: this.sourceDataStructureId ? this.sourceDataStructureId : undefined,
@@ -188,7 +187,7 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
     });
   }
   *getXsltParameters(): Generator<Promise<any>, IParametersResult, any> {
-    yield* this.gridEditorState.sendUnsentValue();
+    yield this.pendingChanges.flush();
     return yield this.architectApi.getXsltParameters(this.editorNode.origamId);
   }
 
@@ -220,7 +219,22 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
     this.parameterValues.set(name, value);
   }
 
-  *loadSettings(): Generator<Promise<IDropDownOptions>, void, IDropDownOptions> {
+  @action
+  setTargetStructure(value: string | undefined) {
+    const target = value || undefined;
+    if (target === this.targetDataStructureId) return;
+    this.targetDataStructureId = target;
+    this.ruleSetId = undefined;
+    this.ruleSets = [];
+    this.ruleSetsError = null;
+    this.ruleSetsRequest++;
+  }
+
+  *loadSettings(): Generator<
+    Promise<IDropDownOptions>,
+    IDropDownOptions | undefined,
+    IDropDownOptions
+  > {
     const requestId = ++this.dataStructuresRequest;
     const options = yield this.architectApi.getDropDownValues({ source: 'DataStructures' });
     if (requestId !== this.dataStructuresRequest) return;
@@ -228,9 +242,14 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
     this.datastructures = options.values.map(option =>
       option.value ? { name: option.name, schemaItemId: String(option.value) } : undefined,
     );
+    return options;
   }
 
-  *updateRuleSets(): Generator<Promise<IDropDownOptions>, void, IDropDownOptions> {
+  *updateRuleSets(): Generator<
+    Promise<IDropDownOptions>,
+    IDropDownOptions | undefined,
+    IDropDownOptions
+  > {
     const requestId = ++this.ruleSetsRequest;
     const targetId = this.targetDataStructureId;
     if (!targetId) {
@@ -247,6 +266,7 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
     this.ruleSets = options.values.map(option =>
       option.value ? { name: option.name, schemaItemId: String(option.value) } : undefined,
     );
+    return options;
   }
 
   onTransformChange(value: string | undefined) {

@@ -67,7 +67,7 @@ const SinglePropertyEditor = observer(
     );
 
     const onValueChange = (property: EditorProperty, value: PropertyValue) => {
-      runInFlowWithHandler(rootStore.errorDialogController)({
+      return runInFlowWithHandler(rootStore.errorDialogController)({
         generator: function* () {
           const parsedValue =
             property.type === 'enum' && typeof value === 'string' ? parseInt(value) : value;
@@ -131,11 +131,9 @@ const SinglePropertyEditor = observer(
       ) {
         const selectedValue =
           property.type === 'enum'
-            ? (property.dropDownValues.find(
-                option =>
-                  option.name === property.value || String(option.value) === String(property.value),
-              )?.value ?? '')
+            ? (property.selectedOption?.value ?? property.value ?? '')
             : (property.value ?? '');
+        const dropDownSource = props.propertyManager.getDropDownRequest?.(property);
         const select = (
           <FilterableSelect
             onOpen={() =>
@@ -143,31 +141,41 @@ const SinglePropertyEditor = observer(
                 generator: function* () {
                   const requestId = ++dropDownRequest.current;
                   const editor = rootStore.editorTabViewState.activeEditorState;
-                  if (!editor?.origamId) return;
-                  const componentId = editor.componentProvider?.selectedComponent?.id;
-                  const options: IDropDownOptions = yield rootStore.architectApi.getDropDownValues({
-                    source: 'Property',
-                    schemaItemId: editor.origamId,
-                    propertyName: property.name,
-                    controlSetItemId: componentId,
-                  });
+                  if (!dropDownSource && !editor?.origamId) return;
+                  const componentId = editor?.componentProvider?.selectedComponent?.id;
+                  const options: IDropDownOptions = yield rootStore.architectApi.getDropDownValues(
+                    dropDownSource ?? {
+                      source: 'Property',
+                      schemaItemId: editor!.origamId!,
+                      propertyName: property.name,
+                      controlSetItemId: componentId,
+                    },
+                  );
                   if (requestId !== dropDownRequest.current) return;
                   property.dropDownValues = options.values;
                   property.dropDownError = options.error;
+                  return options;
                 },
               })
             }
             options={property.dropDownValues}
             error={property.dropDownError}
+            editScope={`${property.ownerId ?? ''}:${property.name}`}
             selectedValue={selectedValue}
-            allowCustomValue={property.type === 'fieldBinding'}
+            selectedOption={property.selectedOption}
+            preferMatchingOption={property.allowCustomValue}
+            allowCustomValue={property.type === 'fieldBinding' || property.allowCustomValue}
             disabled={property.readOnly}
             dataTestId={`property-select-${property.name}`}
             onChange={value => onValueChange(property, value)}
           />
         );
         // Bound fields and converter lookups hold text, not a model reference.
-        if (property.type !== 'looukup' || !isSchemaItemId(property.value)) {
+        if (
+          property.type !== 'looukup' ||
+          property.allowCustomValue ||
+          !isSchemaItemId(property.value)
+        ) {
           return select;
         }
         return (

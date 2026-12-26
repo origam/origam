@@ -26,6 +26,7 @@ import { IDesignerEditorState } from '@editors/designerEditor/common/IDesignerEd
 import { ToolboxState } from '@editors/designerEditor/common/ToolboxState';
 import { EditorProperty } from '@editors/gridEditor/EditorProperty';
 import { FlowHandlerInput } from '@errors/runInFlowWithHandler';
+import { EditorChanges } from '@components/editorTabView/EditorChanges';
 import { observable } from 'mobx';
 import { CancellablePromise } from 'mobx/dist/api/flow';
 import { ReactElement } from 'react';
@@ -35,7 +36,15 @@ export abstract class DesignerEditorState implements IDesignerEditorState {
   public toolbox: ToolboxState;
 
   @observable accessor isActive: boolean = false;
-  @observable accessor isDirty: boolean = false;
+  readonly pendingChanges = new EditorChanges();
+  @observable private accessor storedDirty = false;
+
+  get isDirty() {
+    return this.storedDirty || this.pendingChanges.isDirty;
+  }
+  set isDirty(value: boolean) {
+    this.storedDirty = value;
+  }
   @observable.shallow accessor warnings: string[] = [];
 
   get origamId() {
@@ -70,6 +79,9 @@ export abstract class DesignerEditorState implements IDesignerEditorState {
       runGeneratorHandled,
       loadComponent,
     );
+    this.surface.pendingChanges = this.pendingChanges;
+    this.surface.origamId = this.origamId!;
+    toolbox.pendingChanges = this.pendingChanges;
     toolbox.onNameTopPropertiesChanged = warnings => {
       this.isDirty = true;
       this.warnings = warnings;

@@ -26,6 +26,8 @@ using System.Reflection;
 using Origam.Architect.Server.ReturnModels;
 using Origam.Architect.Server.Utils;
 using Origam.DA.ObjectPersistence;
+using Origam.Schema;
+using Origam.Schema.EntityModel;
 using Origam.Schema.MenuModel;
 using Origam.Workbench.Services;
 
@@ -47,6 +49,15 @@ public class PropertyParser(IPersistenceService persistenceService)
         }
 
         if (property.PropertyType == typeof(string))
+        {
+            return value;
+        }
+
+        if (
+            instance is DataConstant constant
+            && property.Name == nameof(DataConstant.Value)
+            && constant.DataType != OrigamDataType.Boolean
+        )
         {
             return value;
         }

@@ -564,7 +564,8 @@ export interface IPropertyUpdate {
   value: PropertyValue;
   readOnly: boolean;
   errors: string[];
-  dropDownValues: IDropDownValue[];
+  selectedOption: IDropDownValue | null;
+  allowCustomValue: boolean;
   dropDownError: string | null;
 }
 
@@ -743,7 +744,8 @@ export interface IApiEditorProperty {
   controlPropertyId: string | null;
   type: PropertyType;
   value: PropertyValue;
-  dropDownValues: IDropDownValue[];
+  selectedOption: IDropDownValue | null;
+  allowCustomValue: boolean;
   dropDownError: string | null;
   category: string | null;
   description: string;

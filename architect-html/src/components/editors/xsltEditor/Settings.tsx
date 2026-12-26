@@ -124,9 +124,7 @@ export const Settings = observer(({ editorState }: { editorState: XsltEditorStat
                 onOpen={() => run({ generator: () => editorState.loadSettings() })}
                 onChange={value =>
                   runInAction(() => {
-                    editorState.targetDataStructureId = value || undefined;
-                    editorState.ruleSetId = undefined;
-                    editorState.ruleSets = [];
+                    editorState.setTargetStructure(value);
                   })
                 }
                 dataTestId="xslt-target-structure"

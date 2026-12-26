@@ -45,7 +45,8 @@ public class PropertyEditorController(PropertyEditorService propertyService, Tab
                 Value = editorProperty.Value,
                 ReadOnly = editorProperty.ReadOnly,
                 Errors = editorProperty.Errors,
-                DropDownValues = editorProperty.DropDownValues ?? Array.Empty<DropDownValue>(),
+                SelectedOption = editorProperty.SelectedOption,
+                AllowCustomValue = editorProperty.AllowCustomValue,
                 DropDownError = editorProperty.DropDownError,
             });
         return new UpdatePropertiesResult

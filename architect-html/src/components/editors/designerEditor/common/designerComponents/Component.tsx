@@ -195,6 +195,7 @@ export class Component {
     this.id = args.id;
     this.data = args.data;
     this.properties = args.properties;
+    for (const property of this.properties) property.ownerId = this.id;
     this._labelPosition = this.getProperty('CaptionPosition')
       ? parseLabelPosition(this.get('CaptionPosition'))
       : LabelPosition.None;

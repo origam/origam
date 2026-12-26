@@ -112,6 +112,7 @@ export class ScreenSectionEditorState extends DesignerEditorState {
   }
 
   *save(): Generator<Promise<any>, void, any> {
+    yield this.pendingChanges.flush();
     yield when(() => !this.isUpdating);
     if (this.isUpdateRequested) {
       yield* this.update();

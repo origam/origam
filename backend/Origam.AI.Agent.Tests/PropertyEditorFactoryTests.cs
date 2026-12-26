@@ -48,10 +48,7 @@ public class PropertyEditorFactoryTests
         {
             Assert.That(property.Type, Is.EqualTo("looukup"));
             Assert.That(property.Errors, Is.Null);
-            Assert.That(
-                property.DropDownValues.Select(option => option.Name),
-                Is.EqualTo(new[] { "Existing" })
-            );
+            Assert.That(property.SelectedOption!.Name, Is.EqualTo("Existing"));
             Assert.That(sample.LoadCount, Is.Zero);
         });
     }
@@ -84,9 +81,9 @@ public class PropertyEditorFactoryTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(property.DropDownValues, Has.Length.EqualTo(1));
-            Assert.That(property.DropDownValues[0].Name, Is.EqualTo(nameof(TestMode.Second)));
-            Assert.That(property.DropDownValues[0].Value, Is.EqualTo(1));
+            Assert.That(property.SelectedOption, Is.Not.Null);
+            Assert.That(property.SelectedOption!.Name, Is.EqualTo(nameof(TestMode.Second)));
+            Assert.That(property.SelectedOption!.Value, Is.EqualTo(1));
             Assert.That(
                 factory.GetAvailableValues(propertyInfo, new Sample()),
                 Has.Length.EqualTo(2)
@@ -105,9 +102,9 @@ public class PropertyEditorFactoryTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(property.DropDownValues, Has.Length.EqualTo(1));
-            Assert.That(property.DropDownValues[0].Name, Is.EqualTo("SelectedRule"));
-            Assert.That(property.DropDownValues[0].Value, Is.EqualTo(sample.Rule.Id));
+            Assert.That(property.SelectedOption, Is.Not.Null);
+            Assert.That(property.SelectedOption!.Name, Is.EqualTo("SelectedRule"));
+            Assert.That(property.SelectedOption!.Value, Is.EqualTo(sample.Rule.Id));
         });
     }
 
@@ -134,7 +131,7 @@ public class PropertyEditorFactoryTests
         {
             Assert.That(property.Type, Is.EqualTo("untyped"));
             Assert.That(property.Value, Is.EqualTo(value));
-            Assert.That(property.DropDownValues, Is.Empty);
+            Assert.That(property.SelectedOption, Is.Null);
             Assert.That(property.Errors, Is.Null);
         });
     }
@@ -157,7 +154,7 @@ public class PropertyEditorFactoryTests
         Assert.Multiple(() =>
         {
             Assert.That(property.Type, Is.EqualTo("looukup"));
-            Assert.That(property.DropDownValues, Has.Length.EqualTo(1));
+            Assert.That(property.SelectedOption, Is.Not.Null);
             Assert.That(factory.GetAvailableValues(propertyInfo, constant), Has.Length.EqualTo(2));
         });
     }
@@ -181,9 +178,104 @@ public class PropertyEditorFactoryTests
         Assert.Multiple(() =>
         {
             Assert.That(property.Type, Is.EqualTo("string"));
-            Assert.That(property.DropDownValues, Is.Empty);
+            Assert.That(property.SelectedOption, Is.Null);
             Assert.That(property.Errors, Is.Null);
         });
+    }
+
+    [TestCase(OrigamDataType.UniqueIdentifier, "ac3c6975-a551-446a-978c-2cbe969a06e1")]
+    [TestCase(OrigamDataType.String, "StoredValue")]
+    public void ConstantLookupMetadataDoesNotResolveOrEnumerateTheLookup(
+        OrigamDataType type,
+        string text
+    )
+    {
+        var constant = new DataConstant
+        {
+            DataType = type,
+            DataLookupId = Guid.NewGuid(),
+            XmlValue = text,
+            PersistenceProvider = DispatchProxy.Create<
+                IPersistenceProvider,
+                RejectPersistenceProvider
+            >(),
+        };
+        var property = factory.Create(
+            typeof(DataConstant).GetProperty(nameof(DataConstant.Value))!,
+            constant
+        );
+        Assert.Multiple(() =>
+        {
+            Assert.That(property.Errors, Is.Null);
+            Assert.That(property.Type, Is.EqualTo("looukup"));
+            Assert.That(property.Value, Is.EqualTo(text));
+            Assert.That(property.SelectedOption!.Name, Is.EqualTo(text));
+            Assert.That(property.AllowCustomValue, Is.True);
+        });
+    }
+
+    [Test]
+    public void EmptyConstantLookupCanStillBeEditedAsInvariantText()
+    {
+        var constant = new DataConstant
+        {
+            DataType = OrigamDataType.Float,
+            DataLookupId = Guid.NewGuid(),
+            XmlValue = "1.50",
+            PersistenceProvider = DispatchProxy.Create<
+                IPersistenceProvider,
+                EmptyPersistenceProvider
+            >(),
+        };
+        var propertyInfo = typeof(DataConstant).GetProperty(nameof(DataConstant.Value))!;
+        var metadata = factory.Create(propertyInfo, constant);
+        var parsed = new Origam.Architect.Server.ArchitectLogic.PropertyParser(null!).Parse(
+            propertyInfo,
+            value: "2.25",
+            instance: constant
+        );
+        Origam.Architect.Server.Utils.PropertyUtils.SetValue(propertyInfo, constant, parsed);
+        Assert.Multiple(() =>
+        {
+            Assert.That(factory.GetAvailableValues(propertyInfo, constant), Is.Empty);
+            Assert.That(metadata.AllowCustomValue, Is.True);
+            Assert.That(constant.XmlValue, Is.EqualTo("2.25"));
+        });
+    }
+
+    [Test]
+    public void UnavailableConstantLookupDoesNotPreventEditingTheStoredValue()
+    {
+        var constant = new DataConstant
+        {
+            DataType = OrigamDataType.String,
+            DataLookupId = Guid.NewGuid(),
+            XmlValue = "Old",
+            PersistenceProvider = DispatchProxy.Create<
+                IPersistenceProvider,
+                RejectPersistenceProvider
+            >(),
+        };
+        var propertyInfo = typeof(DataConstant).GetProperty(nameof(DataConstant.Value))!;
+        var metadata = factory.Create(propertyInfo, constant);
+        var parsed = new Origam.Architect.Server.ArchitectLogic.PropertyParser(null!).Parse(
+            propertyInfo,
+            value: "New",
+            instance: constant
+        );
+        Origam.Architect.Server.Utils.PropertyUtils.SetValue(propertyInfo, constant, parsed);
+        Assert.Multiple(() =>
+        {
+            Assert.That(metadata.Errors, Is.Null);
+            Assert.That(metadata.AllowCustomValue, Is.True);
+            Assert.That(constant.XmlValue, Is.EqualTo("New"));
+        });
+    }
+
+    public class RejectPersistenceProvider : DispatchProxy
+    {
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+            throw new InvalidOperationException("Metadata must not resolve the lookup.");
     }
 
     public class EmptyPersistenceProvider : DispatchProxy
