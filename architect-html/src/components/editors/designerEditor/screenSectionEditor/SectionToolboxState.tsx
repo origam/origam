@@ -51,15 +51,15 @@ export class SectionToolboxState {
     return function* (
       this: SectionToolboxState,
     ): Generator<Promise<ISectionEditorModel>, string[], ISectionEditorModel> {
+      const top = this.toolboxState.captureTopProperties();
       const updateResult = yield this.architectApi.updateSectionEditor({
         schemaItemId: this.toolboxState.id,
-        name: this.toolboxState.name,
-        selectedDataSourceId: this.toolboxState.selectedDataSourceId,
+        name: top.name,
+        selectedDataSourceId: top.selectedDataSourceId,
         modelChanges: [],
       });
       const newData = updateResult.data;
-      this.toolboxState.name = newData.name;
-      this.toolboxState.selectedDataSourceId = newData.selectedDataSourceId;
+      this.toolboxState.applyTopProperties(newData, top.revision);
       this.fields = newData.fields;
       return newData.warnings ?? [];
     }.bind(this);

@@ -38,6 +38,7 @@ export class GridEditorState implements ITabState, IPropertyManager {
   readonly pendingChanges = new EditorChanges(() => flow(this.sendUnsentValue.bind(this))());
   private editRevision = 0;
   private propertyRevisions = new Map<EditorProperty, number>();
+  private acknowledgedRevisions = new Map<EditorProperty, number>();
   @observable accessor properties: EditorProperty[];
   @observable accessor isSaving = false;
   @observable accessor isActive = false;
@@ -167,22 +168,33 @@ export class GridEditorState implements ITabState, IPropertyManager {
     yield this.pendingChanges.runUpdate(async () => {
       await flow(this.updateProperties.bind(this))(changes, revision);
       onUpdated?.();
-    });
+    }, property);
   }
 
   private *updateProperties(
     changes: IPropertyChange[],
     revision: number,
   ): Generator<Promise<IUpdatePropertiesResult>, void, IUpdatePropertiesResult> {
+    changes = changes.filter(change => {
+      const property = this.properties.find(item => item.name === change.name);
+      return !property || (this.propertyRevisions.get(property) ?? 0) <= revision;
+    });
+    if (changes.length === 0) return;
     const updateResult = (yield this.architectApi.updateProperties(
       this.editorNode.origamId,
       changes,
     )) as IUpdatePropertiesResult;
+    for (const change of changes) {
+      const property = this.properties.find(item => item.name === change.name);
+      if (property) this.acknowledgedRevisions.set(property, revision);
+    }
     for (const property of this.properties) {
       // The server would echo the older value and overwrite what was typed meanwhile.
       if (
         property === this.unsentProperty ||
-        (this.propertyRevisions.get(property) ?? 0) > revision
+        (this.propertyRevisions.get(property) ?? 0) > revision ||
+        (this.propertyRevisions.get(property) ?? 0) >
+          (this.acknowledgedRevisions.get(property) ?? 0)
       ) {
         continue;
       }

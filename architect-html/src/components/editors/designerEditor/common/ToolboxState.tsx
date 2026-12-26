@@ -48,13 +48,30 @@ export class ToolboxState {
     this.localTop = { name, selectedDataSourceId };
   }
 
+  captureTopProperties() {
+    return {
+      revision: this.topRevision,
+      name: this.name,
+      selectedDataSourceId: this.selectedDataSourceId,
+    };
+  }
+
+  applyTopProperties(values: { name: string; selectedDataSourceId: string }, revision: number) {
+    if (revision !== this.topRevision) return;
+    this.name = values.name;
+    this.selectedDataSourceId = values.selectedDataSourceId;
+    this.localTop = { name: this.name, selectedDataSourceId: this.selectedDataSourceId };
+  }
+
   selectedDataSourceIdChanged(value: string) {
     return function* (this: ToolboxState): Generator<Promise<any>, void, any> {
       this.selectedDataSourceId = value;
       this.localTop.selectedDataSourceId = value;
       this.topRevision++;
       const update = flow(this.updateTop.bind(this));
-      const warnings = yield this.pendingChanges ? this.pendingChanges.runUpdate(update) : update();
+      const warnings = yield this.pendingChanges
+        ? this.pendingChanges.runUpdate(update, this)
+        : update();
       if (this.onNameTopPropertiesChanged) {
         this.onNameTopPropertiesChanged(warnings);
       }
@@ -67,7 +84,9 @@ export class ToolboxState {
       this.localTop.name = value;
       this.topRevision++;
       const update = flow(this.updateTop.bind(this));
-      const warnings = yield this.pendingChanges ? this.pendingChanges.runUpdate(update) : update();
+      const warnings = yield this.pendingChanges
+        ? this.pendingChanges.runUpdate(update, this)
+        : update();
       if (this.onNameTopPropertiesChanged) {
         this.onNameTopPropertiesChanged(warnings);
       }

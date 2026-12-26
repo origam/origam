@@ -360,3 +360,193 @@ test('toolbox typing remains visible while top-property updates are queued', asy
   await Promise.all([one, two]);
   expect(toolbox.name).toBe('AB');
 });
+
+test('a failed property update is retried before dependent options are loaded', async () => {
+  const session = new EditorChanges();
+  let attempts = 0;
+  await expect(
+    session.runUpdate(async () => {
+      if (++attempts === 1) throw new Error('Temporary failure');
+    }),
+  ).rejects.toThrow('Temporary failure');
+  expect(session.isDirty).toBe(true);
+  let loaded = false;
+  await session.load(async () => {
+    expect(attempts).toBe(2);
+    loaded = true;
+  });
+  expect(loaded).toBe(true);
+  expect(session.isDirty).toBe(false);
+});
+
+test('saving retries a failed update and persists the current value', async () => {
+  let attempts = 0;
+  const { editor, property } = state({
+    async updateProperties(_id: string, changes: { value: string }[]) {
+      if (++attempts === 1) throw new Error('Temporary failure');
+      return {
+        isDirty: true,
+        propertyUpdates: [{ ...metadata(changes[0].value), propertyName: 'Choice' }],
+      };
+    },
+  });
+  await expect(flow(editor.onPropertyUpdated.bind(editor))(property, 'New')).rejects.toThrow(
+    'Temporary failure',
+  );
+  expect(editor.isDirty).toBe(true);
+  await flow(editor.save.bind(editor))();
+  expect(attempts).toBe(2);
+  expect(property.value).toBe('New');
+  expect(editor.isDirty).toBe(false);
+});
+
+test('a newer edit supersedes a failed update for the same property', async () => {
+  const sent: string[] = [];
+  const { editor, property } = state({
+    async updateProperties(_id: string, changes: { value: string }[]) {
+      sent.push(changes[0].value);
+      if (sent.length === 1) throw new Error('Temporary failure');
+      return {
+        isDirty: true,
+        propertyUpdates: [{ ...metadata(changes[0].value), propertyName: 'Choice' }],
+      };
+    },
+  });
+  await expect(flow(editor.onPropertyUpdated.bind(editor))(property, 'Outdated')).rejects.toThrow();
+  await flow(editor.onPropertyUpdated.bind(editor))(property, 'Current');
+  await editor.pendingChanges.load(async () => {});
+  await flow(editor.save.bind(editor))();
+  expect(sent).toEqual(['Outdated', 'Current']);
+  expect(property.value).toBe('Current');
+});
+
+test('a retry does not overwrite a newer edit to an automatically mapped property', async () => {
+  const names = ['Name', 'MappedObjectName', 'MappedColumnName'];
+  const properties = names.map(name => new EditorProperty({ ...metadata('Old'), name }));
+  const server: Record<string, string> = Object.fromEntries(names.map(name => [name, 'Old']));
+  let calls = 0;
+  const editor = new GridEditorState(
+    'tab',
+    { origamId: 'item' },
+    properties,
+    false,
+    {
+      async updateProperties(_id: string, changes: { name: string; value: string }[]) {
+        if (++calls === 1) throw new Error('Temporary failure');
+        for (const change of changes) server[change.name] = change.value;
+        return {
+          isDirty: true,
+          propertyUpdates: names.map(name => ({ ...metadata(server[name]), propertyName: name })),
+        };
+      },
+    },
+    {},
+  );
+  await expect(flow(editor.onPropertyUpdated.bind(editor))(properties[0], 'New')).rejects.toThrow();
+  await flow(editor.onPropertyUpdated.bind(editor))(properties[1], 'Custom');
+  expect(properties[0].value).toBe('New');
+  await editor.pendingChanges.load(async () => {});
+  expect(server).toEqual({ Name: 'New', MappedObjectName: 'Custom', MappedColumnName: 'New' });
+  expect(properties[1].value).toBe('Custom');
+});
+
+test('persistent update errors leave the queue usable for a later successful edit', async () => {
+  const session = new EditorChanges();
+  const owner = {};
+  const fail = async () => {
+    throw new Error('Unavailable');
+  };
+  await expect(session.runUpdate(fail, owner)).rejects.toThrow('Unavailable');
+  let loaded = false;
+  await session.load(async () => {
+    loaded = true;
+  });
+  expect(loaded).toBe(true);
+  expect(session.isDirty).toBe(true);
+  let updated = false;
+  await session.runUpdate(async () => {
+    updated = true;
+  }, owner);
+  await session.flush();
+  expect(updated).toBe(true);
+  expect(session.isDirty).toBe(false);
+});
+
+test('discard forgets failed updates instead of retrying them after the editor closes', async () => {
+  const session = new EditorChanges();
+  let attempts = 0;
+  await expect(
+    session.runUpdate(async () => {
+      attempts++;
+      throw new Error('Unavailable');
+    }),
+  ).rejects.toThrow();
+  await session.discard();
+  await session.waitForUpdates();
+  expect(attempts).toBe(1);
+  expect(session.isDirty).toBe(false);
+});
+
+test('all designer response paths preserve newer toolbox values', async () => {
+  const { ToolboxState } = load('components/editors/designerEditor/common/ToolboxState.tsx');
+  const pending = deferred();
+  const toolbox = new ToolboxState(
+    [],
+    'Old',
+    '',
+    'old-source',
+    'screen',
+    () =>
+      function* () {
+        yield pending.promise;
+        return [];
+      },
+  );
+  toolbox.pendingChanges = new EditorChanges();
+  const snapshot = toolbox.captureTopProperties();
+  const named = flow(toolbox.nameChanged('New'))();
+  const sourced = flow(toolbox.selectedDataSourceIdChanged('new-source'))();
+  toolbox.applyTopProperties(
+    { name: 'Old', selectedDataSourceId: 'old-source' },
+    snapshot.revision,
+  );
+  expect(toolbox.name).toBe('New');
+  expect(toolbox.selectedDataSourceId).toBe('new-source');
+  pending.resolve();
+  await Promise.all([named, sourced]);
+  const current = toolbox.captureTopProperties();
+  toolbox.applyTopProperties(
+    { name: 'Canonical', selectedDataSourceId: 'canonical-source' },
+    current.revision,
+  );
+  expect(toolbox.name).toBe('Canonical');
+  expect(toolbox.selectedDataSourceId).toBe('canonical-source');
+});
+
+test('retrying a dropdown load only waits for edits that precede its owner', async () => {
+  const session = new EditorChanges();
+  const owner = {};
+  let committedLater = false;
+  session.register(owner, {
+    async commit() {
+      throw new Error('Must not wait on itself');
+    },
+    cancel() {},
+  });
+  session.register(
+    {},
+    {
+      async commit() {
+        committedLater = true;
+      },
+      cancel() {},
+    },
+  );
+  let loaded = false;
+  await session.load(async () => {
+    loaded = true;
+  }, owner);
+  expect(loaded).toBe(true);
+  expect(committedLater).toBe(false);
+  await session.discard();
+});

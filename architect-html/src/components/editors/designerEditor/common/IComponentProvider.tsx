@@ -17,6 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { EditorChanges } from '@components/editorTabView/EditorChanges';
 import { Component } from '@editors/designerEditor/common/designerComponents/Component.tsx';
 import { IPropertyManager } from '@editors/propertyEditor/IPropertyManager';
 
@@ -28,6 +29,7 @@ export interface IDesignerVerb {
 }
 
 export interface IComponentProvider extends IPropertyManager {
+  pendingChanges?: EditorChanges;
   components: Component[];
   selectedComponent: Component | null;
   verbs: IDesignerVerb[];

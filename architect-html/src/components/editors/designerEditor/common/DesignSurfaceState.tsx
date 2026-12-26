@@ -33,7 +33,7 @@ import {
 } from '@editors/designerEditor/common/Snapping';
 import { EditorProperty } from '@editors/gridEditor/EditorProperty';
 import { FlowHandlerInput } from '@errors/runInFlowWithHandler';
-import { action, flow, observable } from 'mobx';
+import { action, observable } from 'mobx';
 import { CancellablePromise } from 'mobx/dist/api/flow';
 import { ReactElement } from 'react';
 import {
@@ -193,6 +193,17 @@ export class DesignSurfaceState implements IComponentProvider {
     this.selectedComponent = component ?? null;
   }
 
+  beginUpdate() {
+    this.updatingRevision = this.localRevision;
+    return this.updatingRevision;
+  }
+
+  completeUpdate(revision: number) {
+    for (const [key, edit] of this.localEdits) {
+      if (edit.revision <= revision) this.localEdits.delete(key);
+    }
+  }
+
   *onPropertyUpdated(
     property: EditorProperty,
     value: PropertyValue,
@@ -209,16 +220,7 @@ export class DesignSurfaceState implements IComponentProvider {
       revision: ++this.localRevision,
       value,
     });
-    const update = flow(
-      function* (this: DesignSurfaceState) {
-        this.updatingRevision = this.localRevision;
-        yield* this.updateEditor();
-        for (const [key, edit] of this.localEdits) {
-          if (edit.revision <= this.updatingRevision) this.localEdits.delete(key);
-        }
-      }.bind(this),
-    );
-    yield this.pendingChanges ? this.pendingChanges.runUpdate(update) : update();
+    yield* this.updateEditor();
   }
 
   @action

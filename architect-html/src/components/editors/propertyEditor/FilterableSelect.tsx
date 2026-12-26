@@ -110,6 +110,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
     cancelled: boolean;
     scope?: string;
     load: Promise<IDropDownOptions> | null;
+    reload: (() => Promise<IDropDownOptions>) | null;
     settings: {
       options: IDropDownValue[];
       error: string | null | undefined;
@@ -119,6 +120,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
     };
   } | null>(null);
   const loading = useRef<Promise<IDropDownOptions> | null>(null);
+  const reload = useRef<(() => Promise<IDropDownOptions>) | null>(null);
   const current = useRef({ options, error, onChange, allowCustomValue, preferMatchingOption });
   current.current = { options, error, onChange, allowCustomValue, preferMatchingOption };
   const [filter, setFilter] = useState<string | null>(null);
@@ -193,8 +195,18 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
             try {
               result = await edit.load;
             } catch (error) {
-              if (!settings.allowCustomValue) throw error;
-              result = { values: [], error: null };
+              if (edit.cancelled) return;
+              try {
+                if (!edit.reload) throw error;
+                const request = pendingChanges
+                  ? pendingChanges.load(edit.reload, edit)
+                  : edit.reload();
+                edit.load = request;
+                result = await request;
+              } catch (retryError) {
+                if (!settings.allowCustomValue) throw retryError;
+                result = { values: [], error: null };
+              }
             }
           }
           if (edit.cancelled) return;
@@ -225,7 +237,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
         edit.work = undefined;
       }
     },
-    [cancelEdit],
+    [cancelEdit, pendingChanges],
   );
 
   const newEdit = (values: { text?: string; value?: any }) => {
@@ -236,6 +248,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
       cancelled: false,
       scope: props.editScope,
       load: loading.current,
+      reload: reload.current,
       settings: current.current,
     };
     draft.current = edit;
@@ -392,6 +405,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
         const result = await onOpen?.();
         return result ?? { values: current.current.options, error: current.current.error ?? null };
       };
+      reload.current = operation;
       const request = pendingChanges ? pendingChanges.load(operation) : operation();
       loading.current = request;
       setIsLoading(!!onOpen);

@@ -108,6 +108,7 @@ public class Program
         builder.Services.AddSingleton<ControlAdapterFactory>();
         builder.Services.AddSingleton(schema);
         builder.Services.AddSingleton(workbench);
+        builder.Services.AddSingleton(workbench.DataLookup);
         builder.Services.AddSingleton(persistence);
         builder.Services.AddSingleton(documentation);
         builder.Services.AddSingleton(businessServicesService);

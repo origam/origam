@@ -17,6 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { EditorChangesContext } from '@components/editorTabView/EditorChanges';
 import { RootStoreContext } from '@/main';
 import S from '@components/properties/Properties.module.scss';
 import PropertyEditor from '@editors/propertyEditor/PropertyEditor';
@@ -49,11 +50,16 @@ const Properties = observer(() => {
       ) : null}
       {/* Keyed and bound to its own provider so a pending edit cannot land in another tab. */}
       {provider && (
-        <PropertyEditor
-          key={propertiesState.selectedComponent?.id}
-          propertyManager={provider}
-          properties={propertiesState.properties}
-        />
+        <EditorChangesContext.Provider
+          key={rootStore.editorTabViewState.activeEditorState?.tabId}
+          value={provider.pendingChanges}
+        >
+          <PropertyEditor
+            key={propertiesState.selectedComponent?.id}
+            propertyManager={provider}
+            properties={propertiesState.properties}
+          />
+        </EditorChangesContext.Provider>
       )}
       {propertiesState.verbs.length > 0 && (
         <div className={S.verbs}>

@@ -299,6 +299,98 @@ test.describe('Screen editor widgets (real backend)', () => {
     await expect(page.locator('#root')).not.toContainText('prepareNewValue_');
   });
 
+  test('a pending Properties sidebar selection is dirty and Save waits for its options', async ({
+    page,
+  }) => {
+    await editor.openNew();
+    const section = await editor.drop('Screen Sections', MASTER_SECTION, editor.surface, {
+      x: 60,
+      y: 60,
+    });
+    await editor.select(section);
+    await editor.chooseProperty('DataMember', MASTER_DATA_MEMBER);
+    await editor.save();
+    await expect(page.getByTestId('save-button-disabled')).toBeVisible();
+    const style = page
+      .getByTestId('properties')
+      .getByTestId('property-select-StyleId')
+      .locator('input');
+    let release!: () => void;
+    const released = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    await page.route('**/DropDown/GetValues', async route => {
+      await released;
+      await route.continue();
+    });
+    const persisted = page.waitForResponse(response =>
+      response.url().includes('/Tab/PersistChanges'),
+    );
+    try {
+      await style.fill(STYLE);
+      await expect(page.getByTestId('tab-dirty-NewForm')).toBeVisible();
+      await expect(page.getByTestId('save-button')).toBeVisible();
+      await style.press('Control+s');
+    } finally {
+      release();
+    }
+    expect((await persisted).ok()).toBeTruthy();
+    await expect(page.getByTestId('save-button-disabled')).toBeVisible();
+    await expect(style).toHaveValue(STYLE);
+    expect(
+      property(findControl(await editor.readScreen(), 'AsPanel1')!, 'StyleId')?.value,
+    ).not.toBe(NO_STYLE);
+  });
+
+  test('a widget response cannot overwrite a newer toolbox name', async ({ page }) => {
+    await editor.openNew();
+    const section = await editor.drop('Screen Sections', MASTER_SECTION, editor.surface, {
+      x: 60,
+      y: 60,
+    });
+    await editor.select(section);
+    await editor.chooseProperty('DataMember', MASTER_DATA_MEMBER);
+    let releaseWidget!: () => void;
+    let releaseTop!: () => void;
+    const widgetReleased = new Promise<void>(resolve => {
+      releaseWidget = resolve;
+    });
+    const topReleased = new Promise<void>(resolve => {
+      releaseTop = resolve;
+    });
+    await page.route('**/ScreenEditor/Update', async route => {
+      await (route.request().postDataJSON().modelChanges.length > 0 ? widgetReleased : topReleased);
+      await route.continue();
+    });
+    const name = editor.toolbox.getByRole('textbox').nth(1);
+    const gridVisible = page.getByTestId('property-checkbox-GridVisible');
+    const widgetRequested = page.waitForRequest(
+      request =>
+        request.url().includes('/ScreenEditor/Update') &&
+        request.postDataJSON().modelChanges.length > 0,
+    );
+    try {
+      await gridVisible.setChecked(!(await gridVisible.isChecked()));
+      await widgetRequested;
+      const topRequested = page.waitForRequest(
+        request =>
+          request.url().includes('/ScreenEditor/Update') &&
+          request.postDataJSON().modelChanges.length === 0,
+      );
+      await name.fill('RenamedScreen');
+      await expect(name).toHaveValue('RenamedScreen');
+      releaseWidget();
+      const request = await topRequested;
+      expect(request.postDataJSON().name).toBe('RenamedScreen');
+      await expect(name).toHaveValue('RenamedScreen');
+    } finally {
+      releaseWidget();
+      releaseTop();
+    }
+    await expect(page.getByTestId('tab-RenamedScreen')).toBeVisible();
+    await expect(name).toHaveValue('RenamedScreen');
+  });
+
   test('section view icons follow GridVisible in the properties panel', async ({ page }) => {
     await editor.openNew();
     const section = await editor.drop('Screen Sections', MASTER_SECTION, editor.surface, {

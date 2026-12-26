@@ -51,6 +51,8 @@ public class Workbench
         _settings = settings;
     }
 
+    public IDataLookupService DataLookup { get; } = new DataLookupService();
+
     public bool PopulateEmptyDatabaseOnLoad { get; set; } = true;
 
     public void InitializeDefaultServices()
@@ -118,7 +120,7 @@ public class Workbench
         ServiceManager.Services.AddService(new StateMachineService());
         ServiceManager.Services.AddService(OrigamEngine.OrigamEngine.CreateDocumentationService());
         ServiceManager.Services.AddService(new TracingService());
-        ServiceManager.Services.AddService(new DataLookupService());
+        ServiceManager.Services.AddService(DataLookup);
         ServiceManager.Services.AddService(new DeploymentService());
         ServiceManager.Services.AddService(new ParameterService());
         ServiceManager.Services.AddService(new Origam.Workflow.WorkQueue.WorkQueueService());

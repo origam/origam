@@ -37,7 +37,10 @@ using Origam.Workbench.Services;
 
 namespace Origam.Architect.Server.Services;
 
-public class EditorPropertyFactory(IPersistenceService persistenceService)
+public class EditorPropertyFactory(
+    IPersistenceService persistenceService,
+    IDataLookupService lookupService
+)
 {
     // Spelling kept as is, the frontend expects this exact name.
     private const string LookupTypeName = "looukup";
@@ -111,7 +114,7 @@ public class EditorPropertyFactory(IPersistenceService persistenceService)
             controlPropertyId: null,
             type: propertyType,
             value: serializedValue,
-            selectedOption: SelectedValue(property, value, serializedValue, propertyType),
+            selectedOption: SelectedValue(property, value, serializedValue, propertyType, constant),
             category: category,
             description: description,
             readOnly: property.GetSetMethod() == null
@@ -125,7 +128,8 @@ public class EditorPropertyFactory(IPersistenceService persistenceService)
         PropertyInfo property,
         object value,
         object serializedValue,
-        string propertyType
+        string propertyType,
+        DataConstant constant = null
     )
     {
         if (propertyType != LookupTypeName && propertyType != "enum")
@@ -143,6 +147,32 @@ public class EditorPropertyFactory(IPersistenceService persistenceService)
             value is ISchemaItem item && serializedValue is not string
                 ? item.Name
                 : serializedValue?.ToString() ?? "";
+        if (
+            constant != null
+            && constant.DataType != OrigamDataType.Boolean
+            && constant.DataLookupId != Guid.Empty
+            && value != null
+        )
+        {
+            try
+            {
+                // A targeted value query; caching can otherwise prefetch the entire lookup.
+                name = lookupService
+                    .GetDisplayText(
+                        constant.DataLookupId,
+                        value,
+                        useCache: false,
+                        returnMessageIfNull: false,
+                        transactionId: null
+                    )
+                    ?.ToString()
+                    ?? name;
+            }
+            catch (Exception)
+            {
+                // Keep the stored value editable when its lookup is unavailable.
+            }
+        }
         if (property.GetCustomAttribute<ReferencePropertyAttribute>() != null && value is Guid id)
         {
             name =

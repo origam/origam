@@ -27,7 +27,7 @@ import { ToolboxState } from '@editors/designerEditor/common/ToolboxState';
 import { EditorProperty } from '@editors/gridEditor/EditorProperty';
 import { FlowHandlerInput } from '@errors/runInFlowWithHandler';
 import { EditorChanges } from '@components/editorTabView/EditorChanges';
-import { observable } from 'mobx';
+import { flow, observable } from 'mobx';
 import { CancellablePromise } from 'mobx/dist/api/flow';
 import { ReactElement } from 'react';
 
@@ -92,7 +92,21 @@ export abstract class DesignerEditorState implements IDesignerEditorState {
 
   public abstract create(x: number, y: number): void;
 
-  protected abstract update(): Generator<Promise<any>, void, any>;
+  protected abstract updateModel(): Generator<Promise<any>, void, any>;
+
+  protected *update(): Generator<Promise<any>, void, any> {
+    yield this.pendingChanges.runUpdate(
+      () =>
+        flow(
+          function* (this: DesignerEditorState) {
+            const revision = this.surface.beginUpdate();
+            yield* this.updateModel();
+            this.surface.completeUpdate(revision);
+          }.bind(this),
+        )(),
+      this,
+    );
+  }
 
   *save(): Generator<Promise<any>, void, any> {
     yield* this.modelTreeState.reloadParentOf(this.editorNode.origamId, this.editorNode.parent);

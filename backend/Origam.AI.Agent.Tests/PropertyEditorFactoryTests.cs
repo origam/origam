@@ -29,13 +29,17 @@ using Origam.DA.ObjectPersistence;
 using Origam.Schema;
 using Origam.Schema.EntityModel;
 using Origam.Schema.RuleModel;
+using Origam.Workbench.Services;
 
 namespace Origam.AI.Agent.Tests;
 
 [TestFixture]
 public class PropertyEditorFactoryTests
 {
-    private readonly EditorPropertyFactory factory = new(null!);
+    private readonly EditorPropertyFactory factory = new(
+        null!,
+        DispatchProxy.Create<IDataLookupService, LookupLabels>()
+    );
 
     [TestCase(nameof(Sample.Choice))]
     [TestCase(nameof(Sample.ConvertedChoice))]
@@ -185,10 +189,7 @@ public class PropertyEditorFactoryTests
 
     [TestCase(OrigamDataType.UniqueIdentifier, "ac3c6975-a551-446a-978c-2cbe969a06e1")]
     [TestCase(OrigamDataType.String, "StoredValue")]
-    public void ConstantLookupMetadataDoesNotResolveOrEnumerateTheLookup(
-        OrigamDataType type,
-        string text
-    )
+    public void ConstantLookupMetadataDoesNotEnumerateTheLookup(OrigamDataType type, string text)
     {
         var constant = new DataConstant
         {
@@ -270,6 +271,92 @@ public class PropertyEditorFactoryTests
             Assert.That(metadata.AllowCustomValue, Is.True);
             Assert.That(constant.XmlValue, Is.EqualTo("New"));
         });
+    }
+
+    [TestCase(OrigamDataType.UniqueIdentifier, "ac3c6975-a551-446a-978c-2cbe969a06e1")]
+    [TestCase(OrigamDataType.String, "StoredValue")]
+    public void ConstantMetadataGetsOnlyTheSelectedLookupLabel(OrigamDataType type, string text)
+    {
+        var lookup = DispatchProxy.Create<IDataLookupService, LookupLabels>();
+        var labels = (LookupLabels)(object)lookup;
+        labels.Label = "Friendly label";
+        var constant = new DataConstant
+        {
+            DataType = type,
+            DataLookupId = Guid.NewGuid(),
+            XmlValue = text,
+            PersistenceProvider = DispatchProxy.Create<
+                IPersistenceProvider,
+                RejectPersistenceProvider
+            >(),
+        };
+        var property = new EditorPropertyFactory(null!, lookup).Create(
+            typeof(DataConstant).GetProperty(nameof(DataConstant.Value))!,
+            constant
+        );
+        Assert.Multiple(() =>
+        {
+            Assert.That(property.Errors, Is.Null);
+            Assert.That(property.SelectedOption!.Name, Is.EqualTo("Friendly label"));
+            Assert.That(property.SelectedOption.Value, Is.EqualTo(text));
+            Assert.That(property.Value, Is.EqualTo(text));
+            Assert.That(labels.Requests, Is.EqualTo(1));
+            Assert.That(labels.LookupId, Is.EqualTo(constant.DataLookupId));
+            Assert.That(labels.Value, Is.EqualTo(constant.Value));
+            Assert.That(labels.UsedCache, Is.False);
+        });
+    }
+
+    [Test]
+    public void UnavailableSelectedLabelFallsBackToTheEditableStoredValue()
+    {
+        var lookup = DispatchProxy.Create<IDataLookupService, LookupLabels>();
+        ((LookupLabels)(object)lookup).Fail = true;
+        var constant = new DataConstant
+        {
+            DataType = OrigamDataType.String,
+            DataLookupId = Guid.NewGuid(),
+            Value = "Stored",
+        };
+        var property = new EditorPropertyFactory(null!, lookup).Create(
+            typeof(DataConstant).GetProperty(nameof(DataConstant.Value))!,
+            constant
+        );
+        Assert.Multiple(() =>
+        {
+            Assert.That(property.Errors, Is.Null);
+            Assert.That(property.SelectedOption!.Name, Is.EqualTo("Stored"));
+            Assert.That(property.AllowCustomValue, Is.True);
+        });
+    }
+
+    public class LookupLabels : DispatchProxy
+    {
+        public string? Label { get; set; }
+        public bool Fail { get; set; }
+        public int Requests { get; private set; }
+        public Guid LookupId { get; private set; }
+        public object? Value { get; private set; }
+        public bool UsedCache { get; private set; }
+
+        protected override object? Invoke(MethodInfo? method, object?[]? args)
+        {
+            if (method?.Name != nameof(IDataLookupService.GetDisplayText) || args?.Length != 5)
+            {
+                throw new InvalidOperationException(
+                    "Lookup lists must not be loaded with metadata."
+                );
+            }
+            Requests++;
+            LookupId = (Guid)args[0]!;
+            Value = args[1];
+            UsedCache = (bool)args[2]!;
+            if (Fail)
+            {
+                throw new InvalidOperationException("Lookup unavailable.");
+            }
+            return Label;
+        }
     }
 
     public class RejectPersistenceProvider : DispatchProxy

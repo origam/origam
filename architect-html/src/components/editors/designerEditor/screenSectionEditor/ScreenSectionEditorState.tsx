@@ -27,7 +27,7 @@ import { DesignerEditorState } from '@editors/designerEditor/common/DesignerEdit
 import { SectionToolboxState } from '@editors/designerEditor/screenSectionEditor/SectionToolboxState';
 import { toChanges } from '@editors/gridEditor/EditorProperty';
 import { FlowHandlerInput } from '@errors/runInFlowWithHandler';
-import { observable, when } from 'mobx';
+import { flow, observable, when } from 'mobx';
 import { CancellablePromise } from 'mobx/dist/api/flow';
 
 export class ScreenSectionEditorState extends DesignerEditorState {
@@ -125,12 +125,21 @@ export class ScreenSectionEditorState extends DesignerEditorState {
   }
 
   *refreshFields(): Generator<Promise<any>, void, any> {
+    yield this.pendingChanges.runUpdate(
+      () => flow(this.refreshFieldsModel.bind(this))(),
+      this.refreshFields,
+    );
+  }
+
+  private *refreshFieldsModel(): Generator<Promise<any>, void, any> {
+    const top = this.toolbox.captureTopProperties();
     const updateResult = yield this.architectApi.updateSectionEditor({
       schemaItemId: this.toolbox.id,
-      name: this.toolbox.name,
-      selectedDataSourceId: this.toolbox.selectedDataSourceId,
+      name: top.name,
+      selectedDataSourceId: top.selectedDataSourceId,
       modelChanges: [],
     });
+    this.toolbox.applyTopProperties(updateResult.data, top.revision);
     this.sectionToolbox.fields = updateResult.data.fields;
     this.warnings = updateResult.data.warnings ?? [];
     yield* this.surface.loadComponents(updateResult.data.rootControl);
@@ -142,7 +151,7 @@ export class ScreenSectionEditorState extends DesignerEditorState {
     }
   }
 
-  protected *update(): Generator<Promise<any>, void, any> {
+  protected *updateModel(): Generator<Promise<any>, void, any> {
     this.isDirty = true;
     this.isUpdateRequested = true;
     if (this.isUpdating) {
@@ -159,10 +168,11 @@ export class ScreenSectionEditorState extends DesignerEditorState {
             changes: toChanges(x.properties),
           };
         });
+        const top = this.toolbox.captureTopProperties();
         const updateResult = yield this.architectApi.updateSectionEditor({
           schemaItemId: this.toolbox.id,
-          name: this.toolbox.name,
-          selectedDataSourceId: this.toolbox.selectedDataSourceId,
+          name: top.name,
+          selectedDataSourceId: top.selectedDataSourceId,
           modelChanges: modelChanges,
         });
         if (this.isUpdateRequested) {
@@ -170,6 +180,7 @@ export class ScreenSectionEditorState extends DesignerEditorState {
         }
         this.isDirty = updateResult.isDirty;
         const newData = updateResult.data;
+        this.toolbox.applyTopProperties(newData, top.revision);
         this.sectionToolbox.fields = newData.fields;
         this.warnings = newData.warnings ?? [];
         yield* this.surface.loadComponents(newData.rootControl);
