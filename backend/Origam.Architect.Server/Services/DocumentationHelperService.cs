@@ -1,4 +1,4 @@
-﻿#region license
+#region license
 /*
 Copyright 2005 - 2025 Advantage Solutions, s. r. o.
 
@@ -39,7 +39,7 @@ public class DocumentationHelperService
                 controlPropertyId: null,
                 type: "string",
                 value: null,
-                dropDownValues: [],
+                selectedOption: null,
                 category: Strings.CategoryDocumentation,
                 description: "",
                 readOnly: false
@@ -55,7 +55,7 @@ public class DocumentationHelperService
                 controlPropertyId: null,
                 type: "string",
                 value: row.Data,
-                dropDownValues: [],
+                selectedOption: null,
                 category: Strings.CategoryDocumentation,
                 description: "",
                 readOnly: false

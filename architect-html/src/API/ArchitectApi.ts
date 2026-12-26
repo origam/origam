@@ -43,6 +43,8 @@ import {
   IPackagesInfo,
   IParametersResult,
   IPropertyChange,
+  IDropDownOptions,
+  IDropDownRequest,
   IRunUpdateScriptActivityResult,
   ISearchResult,
   IScreenEditorItem,
@@ -52,7 +54,6 @@ import {
   ITransformResult,
   IUpdatePropertiesResult,
   IValidationResult,
-  ShemaItemInfo,
 } from '@api/IArchitectApi';
 import { HttpClient } from '@api/httpClient';
 
@@ -230,14 +231,6 @@ export class ArchitectApi implements IArchitectApi {
     return (await this.http.get(`/Xslt/Parameters`, { params: { schemaItemId } })).data;
   }
 
-  async getXsltSettings(): Promise<ShemaItemInfo[]> {
-    return (await this.http.get(`/Xslt/Settings`)).data;
-  }
-
-  async getRuleSets(dataStructureId: string): Promise<ShemaItemInfo[]> {
-    return (await this.http.get(`/Xslt/RuleSets`, { params: { dataStructureId } })).data;
-  }
-
   async persistChanges(schemaItemId: string): Promise<void> {
     await this.http.post(`/Tab/PersistChanges`, {
       schemaItemId,
@@ -260,6 +253,10 @@ export class ArchitectApi implements IArchitectApi {
         changes,
       })
     ).data;
+  }
+
+  async getDropDownValues(request: IDropDownRequest): Promise<IDropDownOptions> {
+    return (await this.http.post('/DropDown/GetValues', request)).data;
   }
 
   async getCollectionMembers(

@@ -41,22 +41,23 @@ test.describe('Open referenced item from the XSLT settings (real backend)', () =
     await page.getByTestId(`tree-node-${TRANSFORMATION}`).dblclick();
     await expect(page.getByTestId(`tab-${TRANSFORMATION}`)).toBeVisible();
 
-    const settingsLoaded = page.waitForResponse(
-      response => response.url().includes('/Xslt/Settings') && response.ok(),
-    );
     await page
       .getByText('Settings', { exact: true })
       .and(page.locator(':not([data-test-id="topbar-settings"] *)'))
       .click();
-    await settingsLoaded;
     const openButton = page.getByTestId('xslt-settings-open-source-structure');
     await expect(openButton).toHaveCount(0);
 
+    const optionsLoaded = page.waitForResponse(
+      response => response.url().includes('/DropDown/GetValues') && response.ok(),
+    );
+    await page.getByTestId('xslt-source-structure-toggle').click();
+    await optionsLoaded;
+    await page.getByTestId('xslt-source-structure').locator('input').fill(STRUCTURE);
     await page
-      .getByText('Source Structure', { exact: true })
-      .locator('xpath=..')
-      .locator('select')
-      .selectOption({ label: STRUCTURE });
+      .locator('body > ul > li')
+      .filter({ hasText: new RegExp(`^${STRUCTURE}$`) })
+      .click();
     await openButton.click();
 
     await expect(page.getByTestId(`tab-${STRUCTURE}`)).toHaveClass(/activeTab/);

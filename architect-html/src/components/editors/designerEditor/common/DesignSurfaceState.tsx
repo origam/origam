@@ -17,12 +17,8 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import {
-  IApiControl,
-  IDesignerEditorData,
-  IUpdatePropertiesResult,
-  PropertyValue,
-} from '@api/IArchitectApi';
+import { EditorChanges } from '@components/editorTabView/EditorChanges';
+import { IApiControl, IDesignerEditorData, PropertyValue } from '@api/IArchitectApi';
 import { ComponentType, IComponentData } from '@editors/designerEditor/common/ComponentType';
 import { Component } from '@editors/designerEditor/common/designerComponents/Component';
 import { toComponentRecursive } from '@editors/designerEditor/common/designerComponents/ControlToComponent';
@@ -56,6 +52,22 @@ export class DesignSurfaceState implements IComponentProvider {
   @observable private accessor tabOrderedIds: string[] = [];
   private snapTargetsCache: { container: Component | null; targets: SnapTargets } | null = null;
   panel: Component = null as any; // will be assigned in loadComponents
+  private localRevision = 0;
+  private updatingRevision = 0;
+  private localEdits = new Map<string, { revision: number; value: PropertyValue }>();
+  pendingChanges?: EditorChanges;
+  origamId = '';
+
+  getDropDownRequest(property: EditorProperty) {
+    return {
+      source: 'Property' as const,
+      schemaItemId: this.origamId,
+      propertyName: property.name,
+      controlSetItemId:
+        property.ownerId ??
+        this.components.find(component => component.properties.includes(property))?.id,
+    };
+  }
   panelId: string | undefined;
   getVerbs: (component: Component) => IDesignerVerb[] = () => [];
 
@@ -100,6 +112,18 @@ export class DesignSurfaceState implements IComponentProvider {
       this.getChildren.bind(this),
       this.loadComponent,
     );
+    for (const component of components) {
+      const previous = this.components.find(item => item.id === component.id);
+      for (const property of component.properties) {
+        const oldProperty = previous?.properties.find(item => item.name === property.name);
+        if (oldProperty) {
+          property.dropDownValues = oldProperty.dropDownValues;
+          property.dropDownError = oldProperty.dropDownError;
+        }
+        const local = this.localEdits.get(`${component.id}:${property.name}`);
+        if (local && local.revision > this.updatingRevision) property.value = local.value;
+      }
+    }
     this.components = components;
     this.panel = this.components.find(x => x.id === this.panelId)!;
     this.reselectComponent();
@@ -147,8 +171,9 @@ export class DesignSurfaceState implements IComponentProvider {
     const currentComponent = this.components.find(x => x.id === control.id)!;
     for (const property of currentComponent.properties) {
       const updatedProperty = control.properties.find(x => x.name === property.name)!;
-      property.value = updatedProperty.value;
-      property.dropDownValues = updatedProperty.dropDownValues;
+      const local = this.localEdits.get(`${control.id}:${property.name}`);
+      if (!local || local.revision <= this.updatingRevision)
+        property.updateMetadata(updatedProperty);
     }
     for (const childControl of control.children) {
       this.updateComponents(childControl);
@@ -168,12 +193,34 @@ export class DesignSurfaceState implements IComponentProvider {
     this.selectedComponent = component ?? null;
   }
 
+  beginUpdate() {
+    this.updatingRevision = this.localRevision;
+    return this.updatingRevision;
+  }
+
+  completeUpdate(revision: number) {
+    for (const [key, edit] of this.localEdits) {
+      if (edit.revision <= revision) this.localEdits.delete(key);
+    }
+  }
+
   *onPropertyUpdated(
     property: EditorProperty,
     value: PropertyValue,
-  ): Generator<Promise<IUpdatePropertiesResult>, void, IUpdatePropertiesResult> {
-    property.value = value;
-    yield* this.updateEditor() as any;
+  ): Generator<Promise<any>, void, any> {
+    const componentId =
+      property.ownerId ??
+      this.components.find(component => component.properties.includes(property))?.id;
+    const currentProperty =
+      this.components
+        .find(component => component.id === componentId)
+        ?.properties.find(item => item.name === property.name) ?? property;
+    currentProperty.value = value;
+    this.localEdits.set(`${componentId}:${property.name}`, {
+      revision: ++this.localRevision,
+      value,
+    });
+    yield* this.updateEditor();
   }
 
   @action

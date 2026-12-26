@@ -57,6 +57,99 @@ test.describe('Sort field properties (real backend)', () => {
     });
   }
 
+  test('loads options only when opened and loads them again on reopening', async ({
+    page,
+    request,
+  }) => {
+    let optionRequests = 0;
+    await page.route('**/DropDown/GetValues', async route => {
+      const response = await route.fetch();
+      const options = await response.json();
+      optionRequests++;
+      if (optionRequests === 2) options.values.push({ name: 'NewColumn', value: 'NewColumn' });
+      await route.fulfill({ response, json: options });
+    });
+    await openSortField(page, request, SORT_FIELD_ID);
+    const input = fieldInput(page);
+    await input.focus();
+    await expect(page.locator('body > ul')).toHaveCount(0);
+    expect(optionRequests).toBe(0);
+
+    await input.press('ArrowDown');
+    await expect(page.locator('body > ul > li').filter({ hasText: /^Id$/ })).toBeVisible();
+    expect(optionRequests).toBe(1);
+    await input.press('Escape');
+
+    await input.fill('NewColumn');
+    await expect(page.locator('body > ul > li').filter({ hasText: /^NewColumn$/ })).toBeVisible();
+    expect(optionRequests).toBe(2);
+  });
+
+  test('saving while options are loading waits for the typed selection', async ({
+    page,
+    request,
+  }) => {
+    await openSortField(page, request, SORT_FIELD_ID);
+    let release!: () => void;
+    const released = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    let persisted = false;
+    page.on('request', request => {
+      if (request.url().includes('/Tab/PersistChanges')) persisted = true;
+    });
+    await page.route('**/DropDown/GetValues', async route => {
+      await released;
+      await route.continue();
+    });
+    try {
+      await fieldInput(page).fill('Id');
+      await expect(page.getByTestId('tab-dirty-AllDataTypes_0_Date1')).toBeVisible();
+      await expect(page.getByTestId('save-button')).toBeVisible();
+      await fieldInput(page).press('Control+s');
+      expect(persisted).toBe(false);
+    } finally {
+      release();
+    }
+    await expect(page.getByTestId('save-button-disabled')).toBeVisible();
+    expect(savedFieldName(SORT_FIELD_ID)).toBe('Id');
+  });
+
+  test('discarding a tab cancels its pending selection', async ({ page, request }) => {
+    await openSortField(page, request, SORT_FIELD_ID);
+    let release!: () => void;
+    const released = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    const updates: string[] = [];
+    page.on('request', request => {
+      if (request.url().includes('/PropertyEditor/Update')) updates.push(request.url());
+    });
+    await page.route('**/DropDown/GetValues', async route => {
+      await released;
+      await route.continue();
+    });
+    try {
+      await fieldInput(page).fill('Id');
+      await page.getByTestId('tab-close-AllDataTypes_0_Date1').click();
+      await expect(
+        page.getByText('Do you want to save AllDataTypes_0_Date1?', { exact: true }),
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'No', exact: true }).click();
+    } finally {
+      release();
+    }
+    await expect(page.getByTestId('tab-AllDataTypes_0_Date1')).toHaveCount(0);
+    expect(updates).toHaveLength(0);
+    expect(savedFieldName(SORT_FIELD_ID)).toBe('Date1');
+    const tabs = await request.get('/Tab/GetOpen');
+    expect(
+      (await tabs.json()).some(
+        (tab: { node: { origamId: string } }) => tab.node.origamId === SORT_FIELD_ID,
+      ),
+    ).toBe(false);
+  });
+
   test('offers column names after selecting the entity of a new sort field', async ({
     page,
     request,

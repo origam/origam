@@ -51,15 +51,15 @@ export class ScreenToolboxState {
     return function* (
       this: ScreenToolboxState,
     ): Generator<Promise<IScreenEditorModel>, string[], IScreenEditorModel> {
+      const top = this.toolboxState.captureTopProperties();
       const updateResult = yield this.architectApi.updateScreenEditor({
         schemaItemId: this.toolboxState.id,
-        name: this.toolboxState.name,
-        selectedDataSourceId: this.toolboxState.selectedDataSourceId,
+        name: top.name,
+        selectedDataSourceId: top.selectedDataSourceId,
         modelChanges: [],
       });
       const newData = updateResult.data;
-      this.toolboxState.name = newData.name;
-      this.toolboxState.selectedDataSourceId = newData.selectedDataSourceId;
+      this.toolboxState.applyTopProperties(newData, top.revision);
       return newData.warnings ?? [];
     }.bind(this);
   }

@@ -177,11 +177,12 @@ export class ScreenEditorState extends DesignerEditorState {
   }
 
   *save(): Generator<Promise<any>, void, any> {
+    yield this.pendingChanges.flush();
     yield this.architectApi.persistChanges(this.editorNode.origamId);
     yield* super.save();
   }
 
-  protected *update(): Generator<Promise<any>, void, any> {
+  protected *updateModel(): Generator<Promise<any>, void, any> {
     const modelChanges = this.surface.components.map(x => {
       return {
         schemaItemId: x.id,
@@ -189,16 +190,16 @@ export class ScreenEditorState extends DesignerEditorState {
         changes: toChanges(x.properties),
       };
     });
+    const top = this.toolbox.captureTopProperties();
     const updateResult = yield this.architectApi.updateScreenEditor({
       schemaItemId: this.toolbox.id,
-      name: this.toolbox.name,
-      selectedDataSourceId: this.toolbox.selectedDataSourceId,
+      name: top.name,
+      selectedDataSourceId: top.selectedDataSourceId,
       modelChanges: modelChanges,
     });
     this.isDirty = updateResult.isDirty;
     const newData = updateResult.data;
-    this.toolbox.name = newData.name;
-    this.toolbox.selectedDataSourceId = newData.selectedDataSourceId;
+    this.toolbox.applyTopProperties(newData, top.revision);
     this.warnings = newData.warnings ?? [];
     this.surface.updateComponents(newData.rootControl);
     this.surface.restorePointerStates();

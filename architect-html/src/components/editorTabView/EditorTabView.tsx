@@ -17,6 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { EditorChangesContext } from '@components/editorTabView/EditorChanges';
 import { RootStoreContext } from '@/main';
 import S from '@components/editorTabView/EditorTabView.module.scss';
 import { TabHeader } from '@components/editorTabView/TabHeader';
@@ -54,7 +55,9 @@ export const EditorTabView = observer(() => {
             key={editorContainer.state.tabId}
             className={editorContainer.state.isActive ? S.visible : S.hidden}
           >
-            {editorContainer.element}
+            <EditorChangesContext.Provider value={editorContainer.state.pendingChanges}>
+              {editorContainer.element}
+            </EditorChangesContext.Provider>
           </div>
         ))}
       </div>

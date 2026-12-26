@@ -41,7 +41,7 @@ test.describe('Screen Section drag and drop (real backend)', () => {
       .click();
     await expect(page.locator('#root')).toContainText('Screen Section Editor: NewPanel');
 
-    await page.getByRole('textbox').nth(1).click();
+    await page.getByTestId('toolbox').getByRole('button', { name: 'Show options' }).click();
     await page.getByText('Attachment', { exact: true }).click();
   }
 

@@ -33,10 +33,14 @@ using Origam.Schema;
 using Origam.Schema.EntityModel;
 using Origam.Schema.GuiModel;
 using Origam.Schema.MenuModel;
+using Origam.Workbench.Services;
 
 namespace Origam.Architect.Server.Services;
 
-public class EditorPropertyFactory
+public class EditorPropertyFactory(
+    IPersistenceService persistenceService,
+    IDataLookupService lookupService
+)
 {
     // Spelling kept as is, the frontend expects this exact name.
     private const string LookupTypeName = "looukup";
@@ -72,28 +76,17 @@ public class EditorPropertyFactory
 
         var context = new Context(instance);
         object value = property.GetValue(instance);
-        DropDownValue[] dropDownValues;
-        TypeConverter converter = null;
-        string dropDownError = null;
-        try
-        {
-            (dropDownValues, converter) = GetAvailableValues(property, context);
-        }
-        catch (Exception exception)
-        {
-            dropDownValues = value switch
-            {
-                ISchemaItem currentItem => [new DropDownValue(currentItem.Name, currentItem.Id)],
-                string currentText => [new DropDownValue(currentText, currentText)],
-                _ => [],
-            };
-            dropDownError = exception.GetMessageWithCauses();
-        }
-
+        TypeConverter converter = PropertyUtils.CreateConverter(property);
+        bool isConstantValue =
+            instance is DataConstant && property.Name == nameof(DataConstant.Value);
+        var constant = isConstantValue ? (DataConstant)instance : null;
+        bool hasStandardValues =
+            constant != null
+                ? constant.DataType == OrigamDataType.Boolean || constant.DataLookupId != Guid.Empty
+                : converter?.GetStandardValuesSupported(context) == true;
         bool untyped = PropertyUtils.IsUntyped(property);
-        // An untyped property is edited in its converter's text space.
-        bool editedAsText = untyped && converter != null && dropDownValues.Length > 0;
-        bool stringLookup = property.PropertyType == typeof(string) && dropDownValues.Length > 0;
+        bool editedAsText = untyped && hasStandardValues;
+        bool stringLookup = property.PropertyType == typeof(string) && hasStandardValues;
 
         string propertyType = property switch
         {
@@ -105,6 +98,8 @@ public class EditorPropertyFactory
 
         object serializedValue = value switch
         {
+            _ when constant != null && constant.DataType != OrigamDataType.Boolean =>
+                constant.XmlValue,
             _ when editedAsText => converter.ConvertToString(
                 context,
                 CultureInfo.InvariantCulture,
@@ -119,21 +114,86 @@ public class EditorPropertyFactory
             controlPropertyId: null,
             type: propertyType,
             value: serializedValue,
-            dropDownValues: dropDownValues,
+            selectedOption: SelectedValue(property, value, serializedValue, propertyType, constant),
             category: category,
             description: description,
             readOnly: property.GetSetMethod() == null
         )
         {
-            DropDownError = dropDownError,
+            AllowCustomValue = constant != null && constant.DataType != OrigamDataType.Boolean,
         };
+    }
+
+    private DropDownValue SelectedValue(
+        PropertyInfo property,
+        object value,
+        object serializedValue,
+        string propertyType,
+        DataConstant constant = null
+    )
+    {
+        if (propertyType != LookupTypeName && propertyType != "enum")
+        {
+            return null;
+        }
+        if (property.PropertyType.IsEnum && value != null)
+        {
+            return new DropDownValue(
+                Enum.GetName(property.PropertyType, value) ?? value.ToString(),
+                Convert.ToInt32(value)
+            );
+        }
+        string name =
+            value is ISchemaItem item && serializedValue is not string
+                ? item.Name
+                : serializedValue?.ToString() ?? "";
+        if (
+            constant != null
+            && constant.DataType != OrigamDataType.Boolean
+            && constant.DataLookupId != Guid.Empty
+            && value != null
+        )
+        {
+            try
+            {
+                // A targeted value query; caching can otherwise prefetch the entire lookup.
+                name = lookupService
+                    .GetDisplayText(
+                        constant.DataLookupId,
+                        value,
+                        useCache: false,
+                        returnMessageIfNull: false,
+                        transactionId: null
+                    )
+                    ?.ToString()
+                    ?? name;
+            }
+            catch (Exception)
+            {
+                // Keep the stored value editable when its lookup is unavailable.
+            }
+        }
+        if (property.GetCustomAttribute<ReferencePropertyAttribute>() != null && value is Guid id)
+        {
+            name =
+                id == Guid.Empty
+                    ? ""
+                    : persistenceService
+                        .SchemaProvider.RetrieveInstance<ISchemaItem>(
+                            id,
+                            useCache: true,
+                            throwNotFoundException: false
+                        )
+                        ?.Name
+                        ?? name;
+        }
+        return new DropDownValue(name, serializedValue);
     }
 
     public EditorProperty CreateBoundProperty(
         PropertyInfo property,
         Guid controlPropertyId,
-        string boundFieldName,
-        DropDownValue[] dropDownValues
+        string boundFieldName
     )
     {
         return new EditorProperty(
@@ -141,7 +201,7 @@ public class EditorPropertyFactory
             controlPropertyId: controlPropertyId,
             type: FieldBindingTypeName,
             value: boundFieldName,
-            dropDownValues: dropDownValues,
+            selectedOption: new DropDownValue(boundFieldName ?? "", boundFieldName),
             category: "Data",
             description: "The data bindings for the control.",
             readOnly: property.GetSetMethod() == null
@@ -156,12 +216,13 @@ public class EditorPropertyFactory
         string name = property.GetCustomAttribute<ReferencePropertyAttribute>()?.Name
             ?? property.Name;
 
+        string propertyType = ToPropertyTypeName(property);
         return new EditorProperty(
             name: name,
             controlPropertyId: controlPropertyId,
-            type: ToPropertyTypeName(property),
+            type: propertyType,
             value: typedValue,
-            dropDownValues: GetAvailableValues(property, new Context(instance: null)).Values,
+            selectedOption: SelectedValue(property, typedValue, typedValue, propertyType),
             category: category,
             description: description,
             readOnly: property.GetSetMethod() == null
@@ -181,7 +242,7 @@ public class EditorPropertyFactory
             controlPropertyId: propertyItem.Id,
             type: type,
             value: typedValue,
-            dropDownValues: [],
+            selectedOption: null,
             category: "Data",
             description: null,
             readOnly: false
@@ -218,7 +279,7 @@ public class EditorPropertyFactory
             controlPropertyId: null,
             type: type,
             value: value,
-            dropDownValues: [],
+            selectedOption: null,
             category: property.GetAttribute<CategoryAttribute>()?.Category,
             description: property.GetAttribute<DescriptionAttribute>()?.Description,
             readOnly: true
@@ -319,11 +380,9 @@ public class EditorPropertyFactory
         return $"#{color.R:x2}{color.G:x2}{color.B:x2}";
     }
 
-    private (DropDownValue[] Values, TypeConverter Converter) GetAvailableValues(
-        PropertyInfo property,
-        ITypeDescriptorContext context
-    )
+    public DropDownValue[] GetAvailableValues(PropertyInfo property, object instance)
     {
+        var context = new Context(instance);
         bool isReferenceProperty =
             property.GetCustomAttribute<ReferencePropertyAttribute>() != null;
         if (
@@ -339,39 +398,43 @@ public class EditorPropertyFactory
             )
         )
         {
-            return ([], null);
+            return [];
         }
 
         if (property.PropertyType.IsEnum)
         {
-            return (
-                Enum.GetValues(property.PropertyType)
-                    .Cast<object>()
-                    .Select(x => new DropDownValue(x.ToString(), (int)x))
-                    .ToArray(),
-                null
-            );
+            return Enum.GetValues(property.PropertyType)
+                .Cast<object>()
+                .Select(x => new DropDownValue(x.ToString(), Convert.ToInt32(x)))
+                .ToArray();
         }
 
         TypeConverter converter = PropertyUtils.CreateConverter(property);
         if (converter == null)
         {
-            return ([], null);
+            return [];
         }
 
         TypeConverter.StandardValuesCollection values = converter.GetStandardValues(context);
         if (values == null || values.Count == 0)
         {
-            return ([], converter);
+            return [];
         }
 
-        return (
-            values
-                .Cast<object>()
-                .Select(value => ToDropDownValue(value, converter, context))
-                .ToArray(),
-            converter
-        );
+        return values
+            .Cast<object>()
+            .Select(value =>
+                instance is DataConstant constant
+                && property.Name == nameof(DataConstant.Value)
+                && constant.DataType != OrigamDataType.Boolean
+                    ? new DropDownValue(
+                        converter.ConvertToString(context, CultureInfo.InvariantCulture, value)
+                            ?? "",
+                        new DataConstant { DataType = constant.DataType, Value = value }.XmlValue
+                    )
+                    : ToDropDownValue(value, converter, context)
+            )
+            .ToArray();
     }
 
     // Plain values are identified by their display text.

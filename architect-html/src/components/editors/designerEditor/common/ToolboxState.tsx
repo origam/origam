@@ -19,31 +19,59 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 import { IDataSource } from '@api/IArchitectApi';
 import { TabViewState } from '@components/tabView/TabViewState';
-import { observable } from 'mobx';
+import { EditorChanges } from '@components/editorTabView/EditorChanges';
+import { flow, observable } from 'mobx';
 
 export class ToolboxState {
+  @observable.shallow accessor dataSources: IDataSource[];
+  @observable accessor dataSourceError: string | null = null;
   @observable accessor name: string;
   @observable accessor selectedDataSourceId: string;
   @observable accessor isDirty: boolean = false;
+  private topRevision = 0;
+  private localTop: { name: string; selectedDataSourceId: string };
+  pendingChanges?: EditorChanges;
   tabViewState: TabViewState = new TabViewState();
   onNameTopPropertiesChanged: ((warnings: string[]) => void) | undefined = undefined;
 
   constructor(
-    public dataSources: IDataSource[],
+    dataSources: IDataSource[],
     name: string,
     public schemaExtensionId: string,
     selectedDataSourceId: string,
     public id: string,
     private updateTopProperties: () => () => Generator<Promise<any>, string[], any>,
   ) {
+    this.dataSources = dataSources;
     this.name = name;
     this.selectedDataSourceId = selectedDataSourceId;
+    this.localTop = { name, selectedDataSourceId };
+  }
+
+  captureTopProperties() {
+    return {
+      revision: this.topRevision,
+      name: this.name,
+      selectedDataSourceId: this.selectedDataSourceId,
+    };
+  }
+
+  applyTopProperties(values: { name: string; selectedDataSourceId: string }, revision: number) {
+    if (revision !== this.topRevision) return;
+    this.name = values.name;
+    this.selectedDataSourceId = values.selectedDataSourceId;
+    this.localTop = { name: this.name, selectedDataSourceId: this.selectedDataSourceId };
   }
 
   selectedDataSourceIdChanged(value: string) {
-    return function* (this: ToolboxState) {
+    return function* (this: ToolboxState): Generator<Promise<any>, void, any> {
       this.selectedDataSourceId = value;
-      const warnings = yield* this.updateTopProperties()();
+      this.localTop.selectedDataSourceId = value;
+      this.topRevision++;
+      const update = flow(this.updateTop.bind(this));
+      const warnings = yield this.pendingChanges
+        ? this.pendingChanges.runUpdate(update, this)
+        : update();
       if (this.onNameTopPropertiesChanged) {
         this.onNameTopPropertiesChanged(warnings);
       }
@@ -51,12 +79,28 @@ export class ToolboxState {
   }
 
   nameChanged(value: string) {
-    return function* (this: ToolboxState) {
+    return function* (this: ToolboxState): Generator<Promise<any>, void, any> {
       this.name = value;
-      const warnings = yield* this.updateTopProperties()();
+      this.localTop.name = value;
+      this.topRevision++;
+      const update = flow(this.updateTop.bind(this));
+      const warnings = yield this.pendingChanges
+        ? this.pendingChanges.runUpdate(update, this)
+        : update();
       if (this.onNameTopPropertiesChanged) {
         this.onNameTopPropertiesChanged(warnings);
       }
     }.bind(this);
+  }
+  private *updateTop(): Generator<Promise<any>, string[], any> {
+    const revision = this.topRevision;
+    const warnings = yield* this.updateTopProperties()();
+    if (revision !== this.topRevision) {
+      this.name = this.localTop.name;
+      this.selectedDataSourceId = this.localTop.selectedDataSourceId;
+    } else {
+      this.localTop = { name: this.name, selectedDataSourceId: this.selectedDataSourceId };
+    }
+    return warnings;
   }
 }

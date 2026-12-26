@@ -79,6 +79,10 @@ export default defineConfig({
         target: 'https://localhost:7099',
         secure: false,
       },
+      '/DropDown': {
+        target: 'https://localhost:7099',
+        secure: false,
+      },
       '/Documentation': {
         target: 'https://localhost:7099',
         secure: false,

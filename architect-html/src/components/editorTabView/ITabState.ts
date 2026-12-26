@@ -17,6 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
+import { EditorChanges } from '@components/editorTabView/EditorChanges';
 import { IComponentProvider } from '@editors/designerEditor/common/IComponentProvider';
 
 export interface IValidationError {
@@ -29,6 +30,7 @@ export interface ITabState {
   label: string;
   isActive: boolean;
   isDirty: boolean;
+  pendingChanges?: EditorChanges;
   origamId?: string;
   validationErrors?: IValidationError[];
   warnings?: string[];

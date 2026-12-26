@@ -30,6 +30,7 @@ public class PropertyUpdate
     public object Value { get; set; }
     public bool ReadOnly { get; set; }
     public List<string> Errors { get; set; }
-    public DropDownValue[] DropDownValues { get; set; }
+    public DropDownValue SelectedOption { get; set; }
+    public bool AllowCustomValue { get; set; }
     public string DropDownError { get; set; }
 }

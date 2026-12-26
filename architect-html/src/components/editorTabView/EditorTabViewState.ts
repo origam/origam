@@ -145,6 +145,7 @@ export class EditorTabViewState {
         if (!rebuilt) {
           return editor;
         }
+        void editor.state.pendingChanges?.discard();
         editor.state.dispose?.();
         return rebuilt;
       });
@@ -391,6 +392,7 @@ export class EditorTabViewState {
       }
 
       for (const editor of this.editorsContainers) {
+        yield editor.state.pendingChanges?.discard() ?? Promise.resolve();
         editor.state.dispose?.();
       }
       this.editorsContainers = [];
@@ -427,6 +429,7 @@ export class EditorTabViewState {
         }
       }
 
+      yield closingEditor?.state.pendingChanges?.discard() ?? Promise.resolve();
       closingEditor?.state.dispose?.();
 
       this.editorsContainers = this.editorsContainers.filter(
@@ -469,6 +472,7 @@ export class EditorTabViewState {
 
       const closedTabIds = new Set(editorsToClose.map(editor => editor.state.tabId));
       for (const editor of editorsToClose) {
+        yield editor.state.pendingChanges?.discard() ?? Promise.resolve();
         editor.state.dispose?.();
       }
       this.editorsContainers = this.editorsContainers.filter(

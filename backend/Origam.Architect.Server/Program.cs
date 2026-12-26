@@ -95,6 +95,7 @@ public class Program
         builder.Services.AddSingleton<MoveToPackage>();
         builder.Services.AddSingleton<MoveNodeFacade>();
         builder.Services.AddSingleton<PropertyEditorService>();
+        builder.Services.AddSingleton<DropDownService>();
         builder.Services.AddSingleton<ItemTypeCatalogService>();
         builder.Services.AddSingleton<ApiControlFactory>();
         builder.Services.AddSingleton<SectionWidgetFactory>();
@@ -107,6 +108,7 @@ public class Program
         builder.Services.AddSingleton<ControlAdapterFactory>();
         builder.Services.AddSingleton(schema);
         builder.Services.AddSingleton(workbench);
+        builder.Services.AddSingleton(workbench.DataLookup);
         builder.Services.AddSingleton(persistence);
         builder.Services.AddSingleton(documentation);
         builder.Services.AddSingleton(businessServicesService);

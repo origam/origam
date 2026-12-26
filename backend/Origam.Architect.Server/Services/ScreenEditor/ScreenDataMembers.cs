@@ -58,10 +58,7 @@ public static class ScreenDataMembers
             .Prepend(new KeyValuePair<string, DataStructureEntity>(path, entity));
     }
 
-    public static void ConvertDataMemberToLookup(
-        List<EditorProperty> properties,
-        FormControlSet screen
-    )
+    public static void ConvertDataMemberToLookup(List<EditorProperty> properties)
     {
         int index = properties.FindIndex(property => property.Name == "DataMember");
         if (index < 0)
@@ -71,18 +68,12 @@ public static class ScreenDataMembers
 
         EditorProperty dataMember = properties[index];
         string currentValue = dataMember.Value as string ?? string.Empty;
-        DropDownValue[] dropDownValues = GetDataMembers(screen)
-            .Append(currentValue)
-            .Prepend(string.Empty)
-            .Distinct()
-            .Select(path => new DropDownValue(path, path))
-            .ToArray();
         properties[index] = new EditorProperty(
             name: dataMember.Name,
             controlPropertyId: dataMember.ControlPropertyId,
             type: "looukup",
             value: dataMember.Value,
-            dropDownValues: dropDownValues,
+            selectedOption: new DropDownValue(currentValue, currentValue),
             category: dataMember.Category,
             description: dataMember.Description,
             readOnly: dataMember.ReadOnly

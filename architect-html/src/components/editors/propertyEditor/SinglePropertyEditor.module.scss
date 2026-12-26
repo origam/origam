@@ -100,24 +100,32 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
   width: 100%;
   display: block;
 
-  .selectIcon {
+  .selectButton {
     position: absolute;
-    right: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-    pointer-events: none;
+    right: 1px;
+    top: 1px;
+    bottom: 1px;
+    width: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 0 3px 3px 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
     font-size: 16px;
     color: #000000;
+
+    &:disabled {
+      cursor: not-allowed;
+    }
   }
 
   .filterableInput {
     width: 100%;
     padding-right: 24px;
-    cursor: pointer;
-
-    &:focus {
-      cursor: text;
-    }
+    cursor: text;
   }
 }
 

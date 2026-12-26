@@ -151,6 +151,7 @@ test.describe('Designer toolbox width (real backend)', () => {
     expect(await isCutOff(longOption)).toBe(true);
     await expect(longOption).toHaveAttribute('title', LONG_ENTITY);
 
+    await dataSource.press('Escape');
     await dragSplitter(page, toolbox, startX => startX + 300);
     await expect(longOption).toBeHidden();
     await expect(dataSource).toHaveValue(ITEM);

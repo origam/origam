@@ -90,6 +90,8 @@ test.describe('Data Constant editor (real backend)', () => {
 
     const input = valueSelect(page).locator('input');
     await input.click();
+    await expect(dropDownOptions(page)).toHaveCount(0);
+    await valueSelect(page).getByRole('button', { name: 'Show options' }).click();
 
     await expect(dropDownOptions(page)).toHaveCount(2);
     await expect(input).toHaveValue(await optionText(page, TRUE_OPTION));
@@ -368,12 +370,12 @@ async function optionText(page: Page, index: number): Promise<string> {
 }
 
 async function pickOption(page: Page, select: Locator, index: number): Promise<void> {
-  await select.locator('input').click();
+  await select.getByRole('button', { name: 'Show options' }).click();
   await awaitPropertyUpdate(page, () => dropDownOptions(page).nth(index).click());
 }
 
 async function pickNamedOption(page: Page, select: Locator, text: string): Promise<void> {
-  await select.locator('input').click();
+  await select.getByRole('button', { name: 'Show options' }).click();
   await awaitPropertyUpdate(page, () =>
     dropDownOptions(page)
       .filter({ hasText: new RegExp(`^\\s*${text}\\s*$`) })

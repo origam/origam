@@ -69,14 +69,6 @@ const XsltEditor = observer(({ editorState }: { editorState: XsltEditorState }) 
     });
   }
 
-  function onSettingsClick() {
-    runInFlowWithHandler(rootStore.errorDialogController)({
-      generator: function* () {
-        yield* editorState.loadSettings();
-      },
-    });
-  }
-
   function handleValidate() {
     runInFlowWithHandler(rootStore.errorDialogController)({
       generator: function* () {
@@ -198,7 +190,6 @@ const XsltEditor = observer(({ editorState }: { editorState: XsltEditorState }) 
           },
           {
             label: T('Settings', 'xsl_editor_tab5'),
-            onLabelClick: onSettingsClick,
             node: (
               <div className={S.editorBox}>
                 {renderActionPanel()}

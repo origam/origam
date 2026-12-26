@@ -29,8 +29,10 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
     width: 17rem;
     margin-right: 1rem;
   }
-  select {
+  .structureSelect {
+    width: 25rem;
     min-width: 25rem;
+    margin-right: 0;
   }
   .selectWithOpenButton {
     display: flex;

@@ -29,9 +29,12 @@ import {
 
 export class EditorProperty implements IApiEditorProperty {
   name: string;
+  ownerId?: string;
   @observable accessor type: PropertyType;
   @observable protected accessor _value: PropertyValue;
-  @observable.shallow accessor dropDownValues: IDropDownValue[];
+  @observable.shallow accessor dropDownValues: IDropDownValue[] = [];
+  @observable.ref accessor selectedOption: IDropDownValue | null;
+  @observable accessor allowCustomValue: boolean;
   @observable accessor dropDownError: string | null;
   category: string | null;
   description: string;
@@ -61,12 +64,17 @@ export class EditorProperty implements IApiEditorProperty {
     this.controlPropertyId = apiProperty.controlPropertyId;
     this.type = apiProperty.type;
     this._value = apiProperty.value;
-    this.dropDownValues = apiProperty.dropDownValues;
+    this.selectedOption = apiProperty.selectedOption;
+    this.allowCustomValue = apiProperty.allowCustomValue;
     this.dropDownError = apiProperty.dropDownError;
     this.category = apiProperty.category;
     this.description = apiProperty.description;
     this.readOnly = apiProperty.readOnly;
     this.errors = apiProperty.errors ?? [];
+  }
+
+  updateMetadata(property: IApiEditorProperty) {
+    this.update({ ...property, propertyName: property.name });
   }
 
   update(propertyUpdate: IPropertyUpdate | undefined) {
@@ -77,16 +85,9 @@ export class EditorProperty implements IApiEditorProperty {
     this.errors = propertyUpdate.errors ?? [];
     this.type = propertyUpdate.type;
     this.readOnly = propertyUpdate.readOnly;
-    this.dropDownValues = propertyUpdate.dropDownValues;
-    this.dropDownError = propertyUpdate.dropDownError;
+    this.selectedOption = propertyUpdate.selectedOption;
+    this.allowCustomValue = propertyUpdate.allowCustomValue;
     this.value = propertyUpdate.value;
-    if (
-      this.type === 'looukup' &&
-      this._value != null &&
-      !this.dropDownValues.map(x => x.value).includes(this._value)
-    ) {
-      this._value = null;
-    }
   }
 }
 
