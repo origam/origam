@@ -21,15 +21,7 @@ import { T } from '@/main';
 import { IDropDownValue } from '@api/IArchitectApi';
 import S from '@editors/propertyEditor/SinglePropertyEditor.module.scss';
 import { observer } from 'mobx-react-lite';
-import {
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { VscChevronDown } from 'react-icons/vsc';
 
@@ -79,6 +71,11 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
 
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [pendingSelection, setPendingSelection] = useState<{
+    filter: string;
+    highlight: number;
+  } | null>(null);
+  const loadSequence = useRef(0);
   const [filter, setFilter] = useState<string | null>(null);
   const [highlight, setHighlight] = useState(0);
   const [itemHeight, setItemHeight] = useState(DEFAULT_ITEM_HEIGHT);
@@ -108,33 +105,26 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
     }
   }, [autoFocus]);
 
-  const handleOpen = useEffectEvent(() => onOpen?.());
-  useEffect(() => {
-    if (!open) return;
-    const request = handleOpen();
-    setIsLoading(!!request);
-    if (!request) return;
-    let cancelled = false;
-    request
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open]);
+  useEffect(
+    () => () => {
+      loadSequence.current++;
+    },
+    [],
+  );
 
   const filteredOptions = useMemo(() => {
     if (isLoading) return [];
-    if (filter == null || filter === '') return options;
+    const availableOptions =
+      error && displayedOption && !selectedOption ? [displayedOption, ...options] : options;
+    if (filter == null || filter === '') return availableOptions;
     const lowerCaseFilter = filter.toLowerCase();
-    return options.filter(option => option.name.toLowerCase().includes(lowerCaseFilter));
-  }, [options, filter, isLoading]);
+    return availableOptions.filter(option => option.name.toLowerCase().includes(lowerCaseFilter));
+  }, [options, filter, isLoading, error, displayedOption, selectedOption]);
 
   const commit = useCallback(
     (value: any, options?: { keepFocus?: boolean }) => {
       committedRef.current = true;
+      setPendingSelection(null);
       onChange(value);
       setOpen(false);
       setFilter(null);
@@ -144,6 +134,34 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
     },
     [onChange],
   );
+
+  // Tab may move focus before the options arrive. Commit against the fresh response
+  // without moving focus back to this input.
+  useEffect(() => {
+    if (!pendingSelection || isLoading) return;
+    setPendingSelection(null);
+    if (error) return;
+    const matches = options.filter(option =>
+      option.name.toLowerCase().includes(pendingSelection.filter.toLowerCase()),
+    );
+    const option = matches[pendingSelection.highlight];
+    if (option) commit(option.value, { keepFocus: true });
+  }, [pendingSelection, isLoading, options, error, commit]);
+
+  const finishEditing = useCallback(() => {
+    if (!committedRef.current && filter != null) {
+      if (allowCustomValue) {
+        commit(filter, { keepFocus: true });
+      } else if (isLoading) {
+        committedRef.current = true;
+        setPendingSelection({ filter, highlight });
+      } else if (filteredOptions[highlight]) {
+        commit(filteredOptions[highlight].value, { keepFocus: true });
+      }
+    }
+    setOpen(false);
+    setFilter(null);
+  }, [allowCustomValue, filter, isLoading, highlight, filteredOptions, commit]);
 
   useEffect(() => {
     if (!open) return;
@@ -155,19 +173,12 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
         listRef.current &&
         !listRef.current.contains(target)
       ) {
-        if (allowCustomValue && filter != null) {
-          commit(filter);
-        } else if (filter != null && filteredOptions[highlight]) {
-          commit(filteredOptions[highlight].value);
-        } else {
-          setOpen(false);
-          setFilter(null);
-        }
+        finishEditing();
       }
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, [open, filter, filteredOptions, highlight, commit, allowCustomValue]);
+  }, [open, finishEditing]);
 
   useLayoutEffect(() => {
     if (!open || !wrapperRef.current) return;
@@ -277,7 +288,21 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
 
   const openDropdown = () => {
     if (disabled) return;
+    setPendingSelection(null);
+    if (!open) {
+      const sequence = ++loadSequence.current;
+      const request = onOpen?.();
+      setIsLoading(!!request);
+      request
+        ?.catch(() => {
+          if (sequence === loadSequence.current) setPendingSelection(null);
+        })
+        .finally(() => {
+          if (sequence === loadSequence.current) setIsLoading(false);
+        });
+    }
     setOpen(true);
+    committedRef.current = false;
     navigatedRef.current = false;
     highlightSourceRef.current = 'keyboard';
     setHighlight(
@@ -294,7 +319,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
       if (!open) openDropdown();
       else {
         highlightSourceRef.current = 'keyboard';
-        setHighlight(current => Math.min(filteredOptions.length - 1, current + 1));
+        setHighlight(current => Math.max(0, Math.min(filteredOptions.length - 1, current + 1)));
       }
       navigatedRef.current = true;
     } else if (event.key === 'ArrowUp') {
@@ -306,6 +331,9 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
       if (allowCustomValue && (!navigatedRef.current || !filteredOptions[highlight])) {
         event.preventDefault();
         commit(filter ?? selectedValue, { keepFocus: true });
+      } else if (open && isLoading && filter != null) {
+        event.preventDefault();
+        finishEditing();
       } else if (open && filteredOptions[highlight]) {
         event.preventDefault();
         commit(filteredOptions[highlight].value, { keepFocus: true });
@@ -315,17 +343,11 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
         event.stopPropagation();
         event.nativeEvent.stopImmediatePropagation();
       }
+      setPendingSelection(null);
       setOpen(false);
       setFilter(null);
     } else if (event.key === 'Tab') {
-      if (allowCustomValue && filter != null) {
-        commit(filter, { keepFocus: true });
-      } else if (open && filter != null && filteredOptions[highlight]) {
-        commit(filteredOptions[highlight].value, { keepFocus: true });
-      } else {
-        setOpen(false);
-        setFilter(null);
-      }
+      finishEditing();
     }
   };
 
@@ -343,6 +365,8 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
         value={filter ?? selectedLabel}
         title={filter ?? selectedLabel}
         onChange={event => {
+          setPendingSelection(null);
+          if (!open) openDropdown();
           committedRef.current = false;
           navigatedRef.current = false;
           setFilter(event.target.value);
@@ -351,6 +375,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
           setHighlight(0);
         }}
         onKeyDown={onKeyDown}
+        onFocus={() => setPendingSelection(null)}
         onBlur={event => {
           const nextTarget = event.relatedTarget as Node | null;
           if (
@@ -359,11 +384,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
           ) {
             return;
           }
-          if (allowCustomValue && filter != null && !committedRef.current) {
-            commit(filter, { keepFocus: true });
-          }
-          setOpen(false);
-          setFilter(null);
+          finishEditing();
         }}
       />
       <button

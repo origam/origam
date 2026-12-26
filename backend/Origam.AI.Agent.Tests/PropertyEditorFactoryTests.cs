@@ -22,9 +22,12 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 #endregion
 
 using System.ComponentModel;
+using System.Reflection;
 using NUnit.Framework;
 using Origam.Architect.Server.Services;
+using Origam.DA.ObjectPersistence;
 using Origam.Schema;
+using Origam.Schema.EntityModel;
 using Origam.Schema.RuleModel;
 
 namespace Origam.AI.Agent.Tests;
@@ -106,6 +109,93 @@ public class PropertyEditorFactoryTests
             Assert.That(property.DropDownValues[0].Name, Is.EqualTo("SelectedRule"));
             Assert.That(property.DropDownValues[0].Value, Is.EqualTo(sample.Rule.Id));
         });
+    }
+
+    [TestCase(OrigamDataType.String, "MAIL")]
+    [TestCase(OrigamDataType.Float, "1.50")]
+    [TestCase(OrigamDataType.Integer, "12")]
+    public void ConstantWithoutLookupKeepsItsTextEditor(OrigamDataType dataType, string value)
+    {
+        var constant = new DataConstant
+        {
+            DataType = dataType,
+            XmlValue = value,
+            PersistenceProvider = DispatchProxy.Create<
+                IPersistenceProvider,
+                EmptyPersistenceProvider
+            >(),
+        };
+        var property = factory.Create(
+            typeof(DataConstant).GetProperty(nameof(DataConstant.Value))!,
+            constant
+        );
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(property.Type, Is.EqualTo("untyped"));
+            Assert.That(property.Value, Is.EqualTo(value));
+            Assert.That(property.DropDownValues, Is.Empty);
+            Assert.That(property.Errors, Is.Null);
+        });
+    }
+
+    [Test]
+    public void BooleanConstantOffersItsOptionsOnDemand()
+    {
+        var constant = new DataConstant
+        {
+            DataType = OrigamDataType.Boolean,
+            Value = true,
+            PersistenceProvider = DispatchProxy.Create<
+                IPersistenceProvider,
+                EmptyPersistenceProvider
+            >(),
+        };
+        var propertyInfo = typeof(DataConstant).GetProperty(nameof(DataConstant.Value))!;
+        var property = factory.Create(propertyInfo, constant);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(property.Type, Is.EqualTo("looukup"));
+            Assert.That(property.DropDownValues, Has.Length.EqualTo(1));
+            Assert.That(factory.GetAvailableValues(propertyInfo, constant), Has.Length.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public void SortFieldWithoutEntityKeepsItsTextEditor()
+    {
+        var property = factory.Create(
+            typeof(DataStructureSortSetItem).GetProperty(
+                nameof(DataStructureSortSetItem.FieldName)
+            )!,
+            new DataStructureSortSetItem
+            {
+                PersistenceProvider = DispatchProxy.Create<
+                    IPersistenceProvider,
+                    EmptyPersistenceProvider
+                >(),
+            }
+        );
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(property.Type, Is.EqualTo("string"));
+            Assert.That(property.DropDownValues, Is.Empty);
+            Assert.That(property.Errors, Is.Null);
+        });
+    }
+
+    public class EmptyPersistenceProvider : DispatchProxy
+    {
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod?.Name == nameof(IPersistenceProvider.RetrieveInstance))
+            {
+                return null;
+            }
+            throw new NotSupportedException(targetMethod?.Name);
+        }
     }
 
     public class Sample

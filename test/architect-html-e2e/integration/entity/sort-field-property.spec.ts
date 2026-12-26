@@ -57,6 +57,34 @@ test.describe('Sort field properties (real backend)', () => {
     });
   }
 
+  test('loads options only when opened and loads them again on reopening', async ({
+    page,
+    request,
+  }) => {
+    let optionRequests = 0;
+    await page.route('**/DropDown/GetValues', async route => {
+      const response = await route.fetch();
+      const options = await response.json();
+      optionRequests++;
+      if (optionRequests === 2) options.values.push({ name: 'NewColumn', value: 'NewColumn' });
+      await route.fulfill({ response, json: options });
+    });
+    await openSortField(page, request, SORT_FIELD_ID);
+    const input = fieldInput(page);
+    await input.focus();
+    await expect(page.locator('body > ul')).toHaveCount(0);
+    expect(optionRequests).toBe(0);
+
+    await input.press('ArrowDown');
+    await expect(page.locator('body > ul > li').filter({ hasText: /^Id$/ })).toBeVisible();
+    expect(optionRequests).toBe(1);
+    await input.press('Escape');
+
+    await input.fill('NewColumn');
+    await expect(page.locator('body > ul > li').filter({ hasText: /^NewColumn$/ })).toBeVisible();
+    expect(optionRequests).toBe(2);
+  });
+
   test('offers column names after selecting the entity of a new sort field', async ({
     page,
     request,

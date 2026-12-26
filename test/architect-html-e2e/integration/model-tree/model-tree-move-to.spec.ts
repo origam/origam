@@ -224,8 +224,10 @@ test.describe('Model tree move to dialog (real backend)', () => {
     await openConstants(page);
     await openMoveToDialog(page, 'UngroupedConstant');
 
-    const target = page.getByTestId('move-to-target').locator('input');
-    await target.click();
+    const targetToggle = page
+      .getByTestId('move-to-target')
+      .getByRole('button', { name: 'Show options' });
+    await targetToggle.click();
     const provider = dropdownOptions(page).filter({ hasText: /^\s*Constants\s*$/ });
     await provider.hover();
     await page.mouse.wheel(0, 2000);
@@ -233,7 +235,7 @@ test.describe('Model tree move to dialog (real backend)', () => {
     await page.keyboard.press('Escape');
 
     await awaitMoveTargets(page, () => selectOption(page, 'move-to-package', 'Chat'));
-    await target.click();
+    await targetToggle.click();
     await expect(dropdownOptions(page).filter({ hasText: /^\s*Chat\s*$/ })).toBeVisible();
   });
 

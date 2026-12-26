@@ -223,6 +223,21 @@ class ScreenEditor {
     expect(response.ok(), await response.text()).toBeTruthy();
   }
 
+  async propertyOptions(control: ApiControl, propertyName: string) {
+    const response = await this.request.post('/DropDown/GetValues', {
+      data: {
+        source: 'Property',
+        schemaItemId: this.screenId,
+        controlSetItemId: control.id,
+        propertyName,
+      },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    const result = await response.json();
+    expect(result.error).toBeNull();
+    return result.values as { name: string; value: unknown }[];
+  }
+
   async readScreen(): Promise<ApiControl> {
     const response = await this.request.post('/ScreenEditor/Update', {
       data: { schemaItemId: this.screenId, modelChanges: [] },
@@ -406,7 +421,7 @@ test.describe('Screen editor widgets (real backend)', () => {
     expect(property(lower, 'SchemaItemName')?.value).toBe('AsPanel1');
     expect(property(upper, 'SchemaItemName')?.value).toBe('AsPanel2');
     expect(
-      property(upper, 'DataMember')?.dropDownValues.map(dropDownValue => dropDownValue.value),
+      (await editor.propertyOptions(upper, 'DataMember')).map(option => option.value),
     ).toContain(DETAIL_DATA_MEMBER);
 
     const screen = await editor.readScreen();
@@ -689,7 +704,7 @@ test.describe('Screen editor widgets (real backend)', () => {
       x: 60,
       y: 60,
     });
-    const offeredStyles = property(section, 'StyleId')?.dropDownValues ?? [];
+    const offeredStyles = await editor.propertyOptions(section, 'StyleId');
     expect(offeredStyles.map(offered => offered.name)).toContain(STYLE);
 
     await editor.select(section);

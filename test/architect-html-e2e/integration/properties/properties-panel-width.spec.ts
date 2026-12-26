@@ -125,7 +125,7 @@ test.describe('Properties panel width (real backend)', () => {
     await dataMember.scrollIntoViewIfNeeded();
     await expect(dataMember).toHaveAttribute('title', SELECTED_MEMBER);
 
-    await dataMember.click();
+    await dataMember.press('ArrowDown');
     const longOption = page.getByText(LONG_MEMBER, { exact: true });
     await expect(longOption).toBeVisible();
     expect(await longOption.evaluate(item => item.scrollWidth > item.clientWidth)).toBe(true);
