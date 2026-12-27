@@ -412,7 +412,7 @@ public class Startup
         return providerFactory;
     }
 
-    internal void ConfigureAuthentication(IServiceCollection services)
+    private void ConfigureAuthentication(IServiceCollection services)
     {
         var auth = services.AddAuthentication();
 
