@@ -20,14 +20,58 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 #endregion
 
 using System.Text;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
+using Origam.Server;
 using Origam.Server.Configuration;
 
 namespace Origam.ServerTests;
 
 public class OpenIddictConfigTests
 {
+    [Test]
+    public async Task CallbackAcceptsEveryRegisteredExternalLogin()
+    {
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(
+                new Dictionary<string, string>
+                {
+                    ["LanguageConfig:Default"] = "en-US",
+                    ["LanguageConfig:Allowed:0:Culture"] = "en-US",
+                    ["LanguageConfig:Allowed:0:Caption"] = "English",
+                    ["OpenIddictConfig:ClientApplicationTemplates:Configured"] = "true",
+                    ["OpenIddictConfig:GoogleLogin:ClientId"] = "google-client",
+                    ["OpenIddictConfig:GoogleLogin:ClientSecret"] = "google-secret",
+                    ["OpenIddictConfig:MicrosoftLogin:ClientId"] = "microsoft-client",
+                    ["OpenIddictConfig:MicrosoftLogin:ClientSecret"] = "microsoft-secret",
+                    ["OpenIddictConfig:AzureAdLogin:ClientId"] = "azure-client",
+                    ["OpenIddictConfig:AzureAdLogin:TenantId"] = "azure-tenant",
+                }
+            )
+            .Build();
+        var services = new ServiceCollection();
+        new Startup(configuration, environment: null).ConfigureAuthentication(services);
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        var config = provider.GetRequiredService<OpenIddictConfig>();
+        IEnumerable<AuthenticationScheme> schemes = await provider
+            .GetRequiredService<IAuthenticationSchemeProvider>()
+            .GetAllSchemesAsync();
+
+        Assert.That(
+            schemes.Select(scheme => config.GetExternalCallbackProcessingInfo(scheme.Name)),
+            Is.EquivalentTo(
+                new ExternalCallbackProcessingInfo[]
+                {
+                    config.GoogleLogin,
+                    config.MicrosoftLogin,
+                    config.AzureAdLogin,
+                }
+            )
+        );
+    }
+
     [TestCase(null, AuthenticationMethod.Cookie)]
     [TestCase("Cookie", AuthenticationMethod.Cookie)]
     [TestCase("Token", AuthenticationMethod.Token)]

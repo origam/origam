@@ -412,7 +412,7 @@ public class Startup
         return providerFactory;
     }
 
-    private void ConfigureAuthentication(IServiceCollection services)
+    internal void ConfigureAuthentication(IServiceCollection services)
     {
         var auth = services.AddAuthentication();
 
@@ -447,7 +447,7 @@ public class Startup
         if (openIddictConfig.AzureAdLogin != null)
         {
             auth.AddOpenIdConnect(
-                authenticationScheme: "AzureAdOIDC",
+                IdentityServerDefaults.AzureAdScheme,
                 displayName: "SignInWithAzureAd",
                 options =>
                 {
