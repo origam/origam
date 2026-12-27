@@ -178,10 +178,10 @@ export class DropdownEditorTable extends  React.Component<React.PropsWithChildre
               <div
                 style={style}
                 className={cx({ isHoveredRow: rowIndex === this.hoveredRowIndex })}
-                onMouseOver={(evt) => {
+                onMouseEnter={(evt) => {
                   this.hoveredRowIndex = rowIndex;
                 }}
-                onMouseOut={(evt) => {
+                onMouseLeave={(evt) => {
                   this.hoveredRowIndex = -1;
                 }}
               >
