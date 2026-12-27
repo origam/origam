@@ -139,6 +139,21 @@ public sealed class ArchitectModelProbe(HttpClient architect)
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task<IReadOnlyList<string>> ReadUnsavedTabsAsync()
+    {
+        var body = await architect.GetStringAsync(
+            requestUri: "/Tab/GetOpen",
+            CancellationToken.None
+        );
+        using var document = JsonDocument.Parse(body);
+        return document
+            .RootElement.EnumerateArray()
+            .Where(tab => tab.GetProperty("isDirty").GetBoolean())
+            .Select(tab => tab.GetProperty("node").GetProperty("nodeText").GetString())
+            .OfType<string>()
+            .ToList();
+    }
+
     public async Task<IReadOnlyDictionary<string, string>> ReadPersistedPropertiesAsync(
         string itemId
     )

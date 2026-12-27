@@ -23,6 +23,8 @@ namespace Origam.Architect.Server.ReturnModels;
 
 public class CollectionData
 {
+    public Guid Id { get; init; }
+    public string Name { get; init; }
     public object Value { get; init; }
     public List<CollectionMember> Members { get; init; }
     public List<DropDownValue> NewMembers { get; init; }

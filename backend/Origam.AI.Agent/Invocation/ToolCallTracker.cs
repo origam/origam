@@ -28,8 +28,11 @@ namespace Origam.AI.Agent.Invocation;
 
 public class ToolCallTracker(int maxIterations) : IToolInvocationFilter
 {
+    private const string OpenedAction = "opened";
+
     private static readonly string[] MutatingVerbs =
     [
+        "add",
         "create",
         "persist",
         "update",
@@ -47,7 +50,8 @@ public class ToolCallTracker(int maxIterations) : IToolInvocationFilter
 
     private readonly List<AffectedNode> affectedNodes = new();
 
-    public IReadOnlyList<AffectedNode> AffectedNodes => affectedNodes;
+    public IReadOnlyList<AffectedNode> AffectedNodes =>
+        affectedNodes.Where(node => node.Action != OpenedAction).ToList();
     public bool ModelChanged { get; private set; }
     public bool LimitReached { get; private set; }
 
@@ -80,6 +84,13 @@ public class ToolCallTracker(int maxIterations) : IToolInvocationFilter
             functionName.Contains(value: verb, comparisonType: StringComparison.OrdinalIgnoreCase)
         );
 
+        var isOpening = functionName.EndsWith(
+            value: "TabOpen",
+            comparisonType: StringComparison.OrdinalIgnoreCase
+        );
+
+        var targetId = GetTargetArgumentId(context);
+        string? targetName = null;
         var content = ExtractContent(result);
         var extractedFromResult = false;
 
@@ -87,6 +98,10 @@ public class ToolCallTracker(int maxIterations) : IToolInvocationFilter
         {
             using var document = JsonDocument.Parse(content);
             var root = document.RootElement;
+            if (root.GetStringOrNull(propertyName: "id") == targetId)
+            {
+                targetName = root.GetStringOrNull(propertyName: "name");
+            }
 
             if (
                 root.TryGetProperty(propertyName: "node", out var nodeElement)
@@ -103,11 +118,14 @@ public class ToolCallTracker(int maxIterations) : IToolInvocationFilter
                             origamId!,
                             nodeElement.GetStringOrNull(propertyName: "nodeText"),
                             nodeElement.GetStringOrNull(propertyName: "itemTypeName"),
-                            action: "created"
+                            isOpening ? OpenedAction : "created"
                         );
                     }
                     extractedFromResult = true;
-                    ModelChanged = true;
+                    if (!isOpening)
+                    {
+                        ModelChanged = true;
+                    }
                 }
             }
 
@@ -137,20 +155,16 @@ public class ToolCallTracker(int maxIterations) : IToolInvocationFilter
         if (isMutating && !ReportsNothingChanged(content))
         {
             ModelChanged = true;
-            if (!extractedFromResult)
+            if (!extractedFromResult && IsGuid(targetId))
             {
-                var targetId = GetTargetArgumentId(context);
-                if (IsGuid(targetId))
-                {
-                    AddNode(
-                        targetId!,
-                        label: null,
-                        itemTypeName: null,
-                        context.Arguments.ContainsKey("editorSchemaItemId")
-                            ? "updated"
-                            : ClassifyAction(functionName)
-                    );
-                }
+                AddNode(
+                    targetId!,
+                    targetName,
+                    itemTypeName: null,
+                    context.Arguments.ContainsKey("editorSchemaItemId")
+                        ? "updated"
+                        : ClassifyAction(functionName)
+                );
             }
         }
     }
@@ -181,7 +195,12 @@ public class ToolCallTracker(int maxIterations) : IToolInvocationFilter
         var existing = affectedNodes.FirstOrDefault(node => node.OrigamId == origamId);
         if (existing is not null)
         {
-            if (existing.Label is null && normalizedLabel is not null)
+            if (existing.Action == OpenedAction)
+            {
+                affectedNodes.Remove(existing);
+                affectedNodes.Add(existing with { Action = action });
+            }
+            else if (existing.Label is null && normalizedLabel is not null)
             {
                 affectedNodes.Remove(existing);
                 affectedNodes.Add(
@@ -200,20 +219,12 @@ public class ToolCallTracker(int maxIterations) : IToolInvocationFilter
 
     private static string ClassifyAction(string functionName)
     {
-        if (
-            functionName.Contains(
-                value: "delete",
-                comparisonType: StringComparison.OrdinalIgnoreCase
-            )
-            || functionName.Contains(
-                value: "remove",
-                comparisonType: StringComparison.OrdinalIgnoreCase
-            )
+        return functionName.Contains(
+            value: "delete",
+            comparisonType: StringComparison.OrdinalIgnoreCase
         )
-        {
-            return "deleted";
-        }
-        return "updated";
+            ? "deleted"
+            : "updated";
     }
 
     private static string? GetTargetArgumentId(FunctionInvocationContext context)

@@ -35,6 +35,7 @@ public class ResponseCompactionFilter(NewItemTypeCatalogService catalogService)
     private const int MaxPropertiesLength = 1500;
     private const int MinimumExistingItems = 3;
     private const double ConventionThreshold = 0.8;
+    private const string CollectionPropertyType = "collection";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -138,7 +139,58 @@ public class ResponseCompactionFilter(NewItemTypeCatalogService catalogService)
             return CompactMoveTargets(root, targets);
         }
 
+        if (
+            root.TryGetProperty(propertyName: "members", out JsonElement members)
+            && members.ValueKind == JsonValueKind.Array
+            && root.TryGetProperty(propertyName: "newMembers", out JsonElement newMembers)
+        )
+        {
+            return CompactCollection(root, members, newMembers);
+        }
+
         return null;
+    }
+
+    private static string? CompactCollection(
+        JsonElement root,
+        JsonElement members,
+        JsonElement newMembers
+    )
+    {
+        var compactedMembers = new List<Dictionary<string, object?>>();
+        foreach (JsonElement member in members.EnumerateArray())
+        {
+            if (
+                !member.TryGetProperty(propertyName: "properties", out JsonElement properties)
+                || !TryReadProperties(
+                    properties,
+                    hints: null,
+                    out string values,
+                    out List<string> errors
+                )
+            )
+            {
+                return null;
+            }
+
+            compactedMembers.Add(
+                new Dictionary<string, object?>(StringComparer.Ordinal)
+                {
+                    ["id"] = member.GetStringOrNull(propertyName: "id"),
+                    ["name"] = member.GetStringOrNull(propertyName: "name"),
+                    ["props"] = values,
+                    ["errors"] = errors,
+                }
+            );
+        }
+
+        var summary = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["isDirty"] = root.GetBooleanOrNull(propertyName: "isDirty"),
+            ["members"] = compactedMembers,
+            ["newMembers"] = newMembers,
+        };
+        return JsonSerializer.Serialize(summary, JsonOptions);
     }
 
     private static string CompactMoveTargets(JsonElement root, JsonElement targets)
@@ -449,7 +501,12 @@ public class ResponseCompactionFilter(NewItemTypeCatalogService catalogService)
 
             AppendErrors(errors, name, property);
 
-            if (truncated || property.GetBooleanOrNull(propertyName: "readOnly") == true)
+            bool isCollection =
+                property.GetStringOrNull(propertyName: "type") == CollectionPropertyType;
+            if (
+                truncated
+                || (property.GetBooleanOrNull(propertyName: "readOnly") == true && !isCollection)
+            )
             {
                 continue;
             }
@@ -533,6 +590,7 @@ public class ResponseCompactionFilter(NewItemTypeCatalogService catalogService)
         {
             "looukup" => "reference",
             "enum" => "enum",
+            CollectionPropertyType => CollectionPropertyType,
             _ => string.Empty,
         };
 

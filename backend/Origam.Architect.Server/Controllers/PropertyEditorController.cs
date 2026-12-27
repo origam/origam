@@ -59,20 +59,36 @@ public class PropertyEditorController(
     }
 
     [HttpPost("GetCollection")]
+    [EndpointDescription(
+        "Read a collection property of a model item, for example the Ancestors of an entity: its "
+            + "members and the newMembers that can be added."
+    )]
     public CollectionData GetCollection([Required] [FromBody] CollectionModel input) =>
         collectionService.GetCollection(input);
 
     [HttpPost("AddCollectionMember")]
+    [EndpointDescription(
+        "Add a member to a collection property. newMember is the value of one of the newMembers, "
+            + "never its name. POST /Tab/PersistChanges with the same schemaItemId saves it."
+    )]
     public CollectionData AddCollectionMember(
         [Required] [FromBody] NewCollectionMemberModel input
     ) => collectionService.AddMember(input);
 
     [HttpPost("RemoveCollectionMember")]
+    [EndpointDescription(
+        "Remove one member from a collection property; the item that owns the collection stays. "
+            + "POST /Tab/PersistChanges with the same schemaItemId saves it."
+    )]
     public CollectionData RemoveCollectionMember(
         [Required] [FromBody] CollectionMemberModel input
     ) => collectionService.RemoveMember(input);
 
     [HttpPost("UpdateCollectionMember")]
+    [EndpointDescription(
+        "Change properties of one member of a collection property. POST /Tab/PersistChanges with "
+            + "the same schemaItemId saves it."
+    )]
     public CollectionData UpdateCollectionMember(
         [Required] [FromBody] CollectionMemberChangesModel input
     ) => collectionService.UpdateMember(input);

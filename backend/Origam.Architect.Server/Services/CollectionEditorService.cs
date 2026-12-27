@@ -139,6 +139,8 @@ public class CollectionEditorService(
     {
         return new CollectionData
         {
+            Id = tab.Item.Id,
+            Name = tab.Item.Name,
             Value = propertyFactory.Create(property, tab.Item).Value,
             Members = PropertyUtils
                 .GetCollectionMembers(property, tab.Item)
