@@ -54,8 +54,8 @@ public class CollectionEditorService(
             throw CreateNotOfferedException(property.Name, input.NewMember);
         }
 
+        tab.RememberSavedState(tab.Item);
         add();
-        tab.IsDirty = true;
         return ToCollectionData(tab, property);
     }
 
@@ -64,6 +64,7 @@ public class CollectionEditorService(
         TabData tab = tabService.OpenDefaultTab(input.SchemaItemId);
         PropertyInfo property = GetCollectionProperty(tab.Item, input.PropertyName);
         IPersistent member = GetMember(tab.Item, property, input.MemberId);
+        tab.RememberSavedState(tab.Item);
         if (member.IsPersisted)
         {
             member.IsDeleted = true;
@@ -77,7 +78,6 @@ public class CollectionEditorService(
             tab.Item.ChildItems.Remove((ISchemaItem)member);
         }
 
-        tab.IsDirty = true;
         return ToCollectionData(tab, property);
     }
 
@@ -292,7 +292,21 @@ public class CollectionEditorService(
 
     private static void AddAncestor(SchemaItemAncestor newAncestor, ISchemaItem inheritedItem)
     {
+        SchemaItemAncestorCollection ancestors = newAncestor.SchemaItem.Ancestors;
+        SchemaItemAncestor removedAncestor = ancestors
+            .Cast<SchemaItemAncestor>()
+            .FirstOrDefault(ancestor =>
+                ancestor.IsDeleted && ancestor.AncestorId == inheritedItem.Id
+            );
+        if (removedAncestor != null)
+        {
+            ancestors.Remove(removedAncestor);
+            removedAncestor.IsDeleted = false;
+            ancestors.Add(removedAncestor);
+            return;
+        }
+
         newAncestor.Ancestor = inheritedItem;
-        newAncestor.SchemaItem.Ancestors.Add(newAncestor);
+        ancestors.Add(newAncestor);
     }
 }

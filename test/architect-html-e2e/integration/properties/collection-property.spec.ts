@@ -243,6 +243,23 @@ test.describe('Collection properties (real backend)', () => {
     );
   });
 
+  test('leaves nothing to save once an added member is removed', async ({ page, request }) => {
+    await openEditor(page, request, MENU_ACTION);
+    const dialog = await openCollection(page, 'ParameterMappings');
+    const unsavedMark = page.getByTestId(`tab-dirty-${MENU_ACTION.name}`);
+
+    await dialog.getByTestId('collection-editor-add').click();
+    await expect(member(dialog, 'Parameter Mapping')).toHaveAttribute('aria-selected', 'true');
+    await typeText(dialog, 'Name', 'NewMapping');
+    await expect(unsavedMark).toBeVisible();
+    await dialog.getByTestId('collection-editor-remove').click();
+    await expect(members(dialog)).toHaveText(['AllDataTypes_parId']);
+    await expect(unsavedMark).toHaveCount(0);
+
+    await closeCollection(page);
+    await expect(page.getByTestId('save-button-disabled')).toBeVisible();
+  });
+
   test('adds a single member on a double click', async ({ page, request }) => {
     await openEditor(page, request, MENU_ACTION);
     const dialog = await openCollection(page, 'ParameterMappings');
@@ -349,6 +366,40 @@ test.describe('Collection properties (real backend)', () => {
 
     await save(page);
     await expectModelFileContent(ENTITY_FILE, content => content.includes(ACTIVE_INTERFACE.id));
+  });
+
+  test('leaves nothing to save once the changes of ancestors are taken back', async ({
+    page,
+    request,
+  }) => {
+    await openEditor(page, request, ENTITY_WITH_ANCESTORS);
+    const dialog = await openCollection(page, 'Ancestors');
+    const unsavedMark = page.getByTestId(`tab-dirty-${ENTITY_WITH_ANCESTORS.name}`);
+
+    await dialog.getByTestId('collection-editor-add').click();
+    await chooseAncestor(dialog, ACTIVE_INTERFACE.name);
+    await expect(unsavedMark).toBeVisible();
+    await dialog.getByTestId('collection-editor-remove').click();
+    await expect(unsavedMark).toHaveCount(0);
+
+    await member(dialog, ATTACHMENTS_INTERFACE.name).click();
+    await chooseAncestor(dialog, ACTIVE_INTERFACE.name);
+    await expect(unsavedMark).toBeVisible();
+    await chooseAncestor(dialog, ATTACHMENTS_INTERFACE.name);
+    await expect(unsavedMark).toHaveCount(0);
+
+    await dialog.getByTestId('collection-editor-remove').click();
+    await expect(unsavedMark).toBeVisible();
+    await dialog.getByTestId('collection-editor-add').click();
+    await chooseAncestor(dialog, ATTACHMENTS_INTERFACE.name);
+    await expect(member(dialog, ATTACHMENTS_INTERFACE.name)).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(unsavedMark).toHaveCount(0);
+
+    await closeCollection(page);
+    await expect(page.getByTestId('save-button-disabled')).toBeVisible();
   });
 
   test('does not leave an ancestor unspecified', async ({ page, request }) => {
