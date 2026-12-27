@@ -744,6 +744,7 @@ export interface ICollectionData {
   value: PropertyValue;
   members: ICollectionMember[];
   newMembers: IDropDownValue[];
+  unspecifiedAncestor: ICollectionMember | null;
   isDirty: boolean;
 }
 

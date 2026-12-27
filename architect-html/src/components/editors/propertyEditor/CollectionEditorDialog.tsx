@@ -29,18 +29,43 @@ import cn from 'classnames';
 import { observer } from 'mobx-react-lite';
 import { useContext } from 'react';
 
+const UnspecifiedAncestorNotificationKey = 'unspecified-ancestor';
+const UnspecifiedAncestorNotificationDurationMs = 6000;
+
 export const CollectionEditorDialog = observer(
   (props: { editorState: CollectionEditorState; onClose: () => void }) => {
     const { editorState } = props;
-    const run = runInFlowWithHandler(useContext(RootStoreContext).errorDialogController);
+    const { errorDialogController, notificationState } = useContext(RootStoreContext);
+    const run = runInFlowWithHandler(errorDialogController);
     const selectedMember = editorState.selectedMember;
     const removableId = selectedMember?.id;
+
+    const runWithChosenAncestor = (action: () => void) => {
+      if (!editorState.hasUnspecifiedAncestor) {
+        action();
+        return;
+      }
+      editorState.selectMember(editorState.members.length - 1);
+      notificationState.pushActionResult({
+        key: UnspecifiedAncestorNotificationKey,
+        durationMs: UnspecifiedAncestorNotificationDurationMs,
+        kind: 'error',
+        title: T('The ancestor is not chosen', 'collection_editor_unspecified_title'),
+        subtitle: T(
+          'Choose it in the Ancestor field or remove the row',
+          'collection_editor_unspecified_subtitle',
+        ),
+      });
+    };
 
     return (
       <ModalWindow
         title={T('{0} Collection Editor', 'collection_editor_title', editorState.propertyName)}
         buttonsCenter={
-          <button data-test-id="collection-editor-close" onClick={props.onClose}>
+          <button
+            data-test-id="collection-editor-close"
+            onClick={() => runWithChosenAncestor(props.onClose)}
+          >
             {T('Close', 'wizard_close')}
           </button>
         }
@@ -65,18 +90,22 @@ export const CollectionEditorDialog = observer(
             </div>
             {editorState.newMembers.length > 0 && (
               <>
-                <FilterableSelect
-                  options={editorState.newMembers}
-                  selectedValue={editorState.selectedNewMember}
-                  dataTestId="collection-editor-new-member"
-                  onChange={value => editorState.selectNewMember(value)}
-                />
+                {!editorState.unspecifiedAncestor && (
+                  <FilterableSelect
+                    options={editorState.newMembers}
+                    selectedValue={editorState.selectedNewMember}
+                    dataTestId="collection-editor-new-member"
+                    onChange={value => editorState.selectNewMember(value)}
+                  />
+                )}
                 <Button
                   type="secondary"
                   isCompact
                   title={T('Add', 'collection_editor_add')}
                   isDisabled={editorState.isChangingMembers}
-                  onClick={() => run({ generator: editorState.addMember() })}
+                  onClick={() =>
+                    runWithChosenAncestor(() => run({ generator: editorState.addMember() }))
+                  }
                   dataTestId="collection-editor-add"
                 />
               </>

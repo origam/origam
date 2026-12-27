@@ -17,7 +17,13 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { IArchitectApi, ICollectionData, IDropDownValue, PropertyValue } from '@api/IArchitectApi';
+import {
+  IArchitectApi,
+  ICollectionData,
+  ICollectionMember,
+  IDropDownValue,
+  PropertyValue,
+} from '@api/IArchitectApi';
 import { EditorProperty, toChanges } from '@editors/gridEditor/EditorProperty';
 import { IPropertyManager } from '@editors/propertyEditor/IPropertyManager';
 import { action, computed, observable } from 'mobx';
@@ -30,12 +36,22 @@ interface ICollectionEditorMember {
 
 type CollectionRequest = Generator<Promise<ICollectionData>, void, ICollectionData>;
 
+function toEditorMember(member: ICollectionMember): ICollectionEditorMember {
+  return {
+    ...member,
+    properties: member.properties.map(property => new EditorProperty(property)),
+  };
+}
+
 export class CollectionEditorState implements IPropertyManager {
-  @observable.ref accessor members: ICollectionEditorMember[] = [];
+  @observable.ref private accessor addedMembers: ICollectionEditorMember[] = [];
+  @observable.ref accessor unspecifiedAncestor: ICollectionEditorMember | null = null;
+  @observable private accessor isUnspecifiedAncestorShown = false;
   @observable.ref accessor newMembers: IDropDownValue[] = [];
   @observable accessor selectedIndex = 0;
   @observable accessor selectedNewMember = '';
   @observable accessor isChangingMembers = false;
+  readonly isInDialog = true;
   private lastRequest: Promise<unknown> = Promise.resolve();
 
   constructor(
@@ -44,6 +60,18 @@ export class CollectionEditorState implements IPropertyManager {
     private architectApi: IArchitectApi,
     private onDataReceived: (data: ICollectionData) => void,
   ) {}
+
+  @computed
+  get members(): ICollectionEditorMember[] {
+    return this.isUnspecifiedAncestorShown
+      ? [...this.addedMembers, this.unspecifiedAncestor!]
+      : this.addedMembers;
+  }
+
+  @computed
+  get hasUnspecifiedAncestor(): boolean {
+    return this.isUnspecifiedAncestorShown && !this.isChangingMembers;
+  }
 
   @computed
   get selectedMember(): ICollectionEditorMember | undefined {
@@ -65,26 +93,33 @@ export class CollectionEditorState implements IPropertyManager {
   }
 
   *addMember(): CollectionRequest {
-    yield* this.changeMembers(() =>
-      this.architectApi.addCollectionMember(
-        this.schemaItemId,
-        this.propertyName,
-        this.selectedNewMember,
-      ),
-    );
+    if (this.unspecifiedAncestor) {
+      this.isUnspecifiedAncestorShown = true;
+    } else {
+      yield* this.sendNewMember(this.selectedNewMember);
+    }
     this.selectedIndex = this.members.length - 1;
   }
 
   *removeMember(memberId: string): CollectionRequest {
-    yield* this.changeMembers(() =>
-      this.architectApi.removeCollectionMember(this.schemaItemId, this.propertyName, memberId),
-    );
+    if (memberId === this.unspecifiedAncestor?.id) {
+      this.isUnspecifiedAncestorShown = false;
+    } else {
+      yield* this.changeMembers(() =>
+        this.architectApi.removeCollectionMember(this.schemaItemId, this.propertyName, memberId),
+      );
+    }
     this.selectedIndex = Math.max(0, Math.min(this.selectedIndex, this.members.length - 1));
   }
 
   *onPropertyUpdated(property: EditorProperty, value: PropertyValue): CollectionRequest {
     const memberId = this.selectedMember!.id!;
     property.value = value;
+    if (memberId === this.unspecifiedAncestor?.id) {
+      yield* this.sendNewMember(String(value));
+      this.isUnspecifiedAncestorShown = false;
+      return;
+    }
     const changes = toChanges([property]);
     yield* this.send(() =>
       this.architectApi.updateCollectionMember(
@@ -93,6 +128,12 @@ export class CollectionEditorState implements IPropertyManager {
         memberId,
         changes,
       ),
+    );
+  }
+
+  private *sendNewMember(newMember: string): CollectionRequest {
+    yield* this.changeMembers(() =>
+      this.architectApi.addCollectionMember(this.schemaItemId, this.propertyName, newMember),
     );
   }
 
@@ -112,10 +153,8 @@ export class CollectionEditorState implements IPropertyManager {
     if (currentRequest !== this.lastRequest) {
       return;
     }
-    this.members = data.members.map(member => ({
-      ...member,
-      properties: member.properties.map(property => new EditorProperty(property)),
-    }));
+    this.addedMembers = data.members.map(toEditorMember);
+    this.unspecifiedAncestor = data.unspecifiedAncestor && toEditorMember(data.unspecifiedAncestor);
     this.newMembers = data.newMembers;
     if (!data.newMembers.some(newMember => newMember.value === this.selectedNewMember)) {
       this.selectedNewMember = data.newMembers[0]?.value ?? '';

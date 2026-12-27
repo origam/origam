@@ -50,12 +50,17 @@ const ORPHANED_ITEM = {
   name: 'HuhuParameter-Number',
 };
 const ENTITY_FILE = 'Widgets/DataEntity/Widgets/AllDataTypes.origam';
+const ATTACHMENTS_INTERFACE = {
+  id: 'b5ed521a-4f64-4323-baed-6e01ceb2dada',
+  name: 'IOrigamAttachments',
+};
 const ACTIVE_INTERFACE = { id: 'ec35502c-17c8-45b6-bac7-cc0730471f6b', name: 'IActive' };
 const BUSINESS_UNIT_INTERFACE = {
   id: 'c26cc2d3-c9b9-4550-90e1-bbb9d45afb8f',
   name: 'IBusinessUnit',
 };
 const INTERFACE_WITH_ACTIVE_ANCESTOR = 'IDimension';
+const UNSPECIFIED = 'Unspecified';
 
 test.describe('Collection properties (real backend)', () => {
   test.use({ actionTimeout: 10_000, navigationTimeout: 20_000 });
@@ -154,15 +159,27 @@ test.describe('Collection properties (real backend)', () => {
     await expect(page.getByTestId('property-input-ParameterMappings')).toHaveValue(/NewMapping/u);
   });
 
-  test('shows the properties of an ancestor as read-only', async ({ page, request }) => {
+  test('allows changing only the ancestor in an ancestor row', async ({ page, request }) => {
     await openEditor(page, request, ENTITY_WITH_ANCESTORS);
     const dialog = await openCollection(page, 'Ancestors');
 
     await member(dialog, 'IOrigamEntity2').click();
-    await expect(memberProperty(dialog, 'Ancestor')).toHaveValue('IOrigamEntity2');
-    await expect(memberProperty(dialog, 'Ancestor')).toBeDisabled();
+    await expect(ancestorField(dialog)).toHaveValue('IOrigamEntity2');
+    await expect(ancestorField(dialog)).toBeEnabled();
+    await expect(dialog.getByTestId('property-open-Ancestor')).toHaveCount(0);
     await expect(memberProperty(dialog, 'ParentFolderIds')).toHaveValue(/package/u);
     await expect(dialog.getByTestId('property-collection-ParentFolderIds')).toHaveCount(0);
+    await expect(dialog.locator('[data-test-id^="property-input-"]:enabled')).toHaveCount(0);
+    await expect(dialog.locator('[data-test-id^="property-checkbox-"]:enabled')).toHaveCount(0);
+  });
+
+  test('shows an ancestor that cannot be inherited any more', async ({ page, request }) => {
+    await saveNotInheritable(request, ATTACHMENTS_INTERFACE.id);
+    await openEditor(page, request, ENTITY_WITH_ANCESTORS);
+    const dialog = await openCollection(page, 'Ancestors');
+
+    await member(dialog, ATTACHMENTS_INTERFACE.name).click();
+    await expect(ancestorField(dialog)).toHaveValue(ATTACHMENTS_INTERFACE.name);
   });
 
   test('opens a single dialog on a double click', async ({ page, request }) => {
@@ -297,20 +314,81 @@ test.describe('Collection properties (real backend)', () => {
     await openEditor(page, request, ENTITY_WITH_ANCESTORS);
     const dialog = await openCollection(page, 'Ancestors');
 
-    await member(dialog, 'IOrigamAttachments').click();
-    await dialog.getByTestId('collection-editor-remove').click();
-    await expect(members(dialog)).toHaveText(['IOrigamEntity2']);
-    await newMember(dialog).fill(ACTIVE_INTERFACE.name);
-    await option(page, ACTIVE_INTERFACE.name).click();
-    await dialog.getByTestId('collection-editor-add').click();
-    await expect(members(dialog)).toHaveText(['IOrigamEntity2', ACTIVE_INTERFACE.name]);
+    await member(dialog, ATTACHMENTS_INTERFACE.name).click();
+    await chooseAncestor(dialog, ACTIVE_INTERFACE.name);
+    await expect(members(dialog)).toHaveCount(2);
+    await expect(member(dialog, ACTIVE_INTERFACE.name)).toHaveAttribute('aria-selected', 'true');
+    await expect(ancestorField(dialog)).toHaveValue(ACTIVE_INTERFACE.name);
     await closeCollection(page);
 
     await save(page);
     await expectModelFileContent(
       ENTITY_FILE,
-      content => content.includes(ACTIVE_INTERFACE.id) && !content.includes('IOrigamAttachments#'),
+      content =>
+        content.includes(ACTIVE_INTERFACE.id) && !content.includes(ATTACHMENTS_INTERFACE.id),
     );
+  });
+
+  test('adds an ancestor chosen in an unspecified row', async ({ page, request }) => {
+    await openEditor(page, request, ENTITY_WITH_ANCESTORS);
+    const dialog = await openCollection(page, 'Ancestors');
+    await expect(newMember(dialog)).toHaveCount(0);
+
+    await dialog.getByTestId('collection-editor-add').click();
+    await expect(members(dialog)).toHaveCount(3);
+    await expect(member(dialog, UNSPECIFIED)).toHaveAttribute('aria-selected', 'true');
+    await expect(ancestorField(dialog)).toHaveValue('');
+    await expect(dialog.getByTestId('property-label-Ancestor')).toHaveAttribute('title', /empty/u);
+
+    await chooseAncestor(dialog, ACTIVE_INTERFACE.name);
+    await expect(member(dialog, UNSPECIFIED)).toHaveCount(0);
+    await expect(members(dialog)).toHaveCount(3);
+    await expect(member(dialog, ACTIVE_INTERFACE.name)).toHaveAttribute('aria-selected', 'true');
+    await expect(ancestorField(dialog)).toHaveValue(ACTIVE_INTERFACE.name);
+    await closeCollection(page);
+
+    await save(page);
+    await expectModelFileContent(ENTITY_FILE, content => content.includes(ACTIVE_INTERFACE.id));
+  });
+
+  test('does not leave an ancestor unspecified', async ({ page, request }) => {
+    await openEditor(page, request, ENTITY_WITH_ANCESTORS);
+    const dialog = await openCollection(page, 'Ancestors');
+    const warning = page.getByRole('status').filter({ hasText: 'The ancestor is not chosen' });
+
+    await dialog.getByTestId('collection-editor-add').click();
+    await expect(member(dialog, UNSPECIFIED)).toHaveCount(1);
+    await dialog.getByTestId('collection-editor-add').click();
+    await expect(warning).toHaveCount(1);
+    await expect(member(dialog, UNSPECIFIED)).toHaveCount(1);
+
+    await member(dialog, 'IOrigamEntity2').click();
+    await page.getByTestId('collection-editor-close').click();
+    await expect(warning).toHaveCount(1);
+    await expect(member(dialog, UNSPECIFIED)).toHaveAttribute('aria-selected', 'true');
+
+    await dialog.getByTestId('collection-editor-remove').click();
+    await expect(members(dialog)).toHaveCount(2);
+    await closeCollection(page);
+    await expect(page.getByTestId('save-button-disabled')).toBeVisible();
+    await expect(page.getByTestId(`tab-dirty-${ENTITY_WITH_ANCESTORS.name}`)).toHaveCount(0);
+  });
+
+  test('rejects an ancestor that is empty or not offered', async ({ request }) => {
+    const collection = await getCollection(request, ENTITY_WITH_ANCESTORS.id, 'Ancestors');
+
+    for (const value of [null, '', ENTITY_WITH_ANCESTORS.id]) {
+      const response = await request.post('/PropertyEditor/UpdateCollectionMember', {
+        data: {
+          schemaItemId: ENTITY_WITH_ANCESTORS.id,
+          propertyName: 'Ancestors',
+          memberId: collection.members[0].id,
+          changes: [{ name: 'Ancestor', value }],
+        },
+      });
+      expect(response.status()).toBe(420);
+      expect(await response.text()).toContain('is not one of the values offered');
+    }
   });
 
   test('offers no ancestors to a child item', async ({ page, request }) => {
@@ -415,6 +493,15 @@ function newMember(dialog: Locator): Locator {
   return dialog.getByTestId('collection-editor-new-member').locator('input');
 }
 
+function ancestorField(dialog: Locator): Locator {
+  return dialog.getByTestId('property-select-Ancestor').locator('input');
+}
+
+async function chooseAncestor(dialog: Locator, name: string): Promise<void> {
+  await ancestorField(dialog).fill(name);
+  await option(dialog.page(), name).click();
+}
+
 function option(page: Page, name: string): Locator {
   return page.locator('body > ul > li').filter({ hasText: new RegExp(`^${name}$`, 'u') });
 }
@@ -426,16 +513,36 @@ async function typeText(dialog: Locator, propertyName: string, text: string): Pr
   await expect(memberProperty(dialog, propertyName)).toHaveValue(text);
 }
 
+async function saveNotInheritable(request: APIRequestContext, schemaItemId: string): Promise<void> {
+  const changes = [{ name: 'Inheritable', value: 'false' }];
+  for (const [url, data] of [
+    ['/PropertyEditor/Update', { schemaItemId, changes }],
+    ['/Tab/PersistChanges', { schemaItemId }],
+    ['/Tab/Close', { tabId: `Default_${schemaItemId}` }],
+  ] as const) {
+    const response = await request.post(url, { data });
+    expect(response.ok(), await response.text()).toBeTruthy();
+  }
+}
+
+async function getCollection(
+  request: APIRequestContext,
+  schemaItemId: string,
+  propertyName: string,
+): Promise<{ members: { id: string }[]; newMembers: { name: string }[] }> {
+  const response = await request.post('/PropertyEditor/GetCollection', {
+    data: { schemaItemId, propertyName },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  return response.json();
+}
+
 async function getOfferedNames(
   request: APIRequestContext,
   schemaItemId: string,
   propertyName: string,
 ): Promise<string[]> {
-  const response = await request.post('/PropertyEditor/GetCollection', {
-    data: { schemaItemId, propertyName },
-  });
-  expect(response.ok(), await response.text()).toBeTruthy();
-  const { newMembers }: { newMembers: { name: string }[] } = await response.json();
+  const { newMembers } = await getCollection(request, schemaItemId, propertyName);
   return newMembers.map(offered => offered.name);
 }
 

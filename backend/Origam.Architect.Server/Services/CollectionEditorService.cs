@@ -51,9 +51,7 @@ public class CollectionEditorService(
             .Add;
         if (add == null)
         {
-            throw new UserOrigamException(
-                string.Format(Strings.Property_ValueNotOffered, property.Name, input.NewMember)
-            );
+            throw CreateNotOfferedException(property.Name, input.NewMember);
         }
 
         add();
@@ -65,7 +63,7 @@ public class CollectionEditorService(
     {
         TabData tab = tabService.OpenDefaultTab(input.SchemaItemId);
         PropertyInfo property = GetCollectionProperty(tab.Item, input.PropertyName);
-        IPersistent member = GetMember<IPersistent>(tab.Item, property, input.MemberId);
+        IPersistent member = GetMember(tab.Item, property, input.MemberId);
         if (member.IsPersisted)
         {
             member.IsDeleted = true;
@@ -87,7 +85,12 @@ public class CollectionEditorService(
     {
         TabData tab = tabService.OpenDefaultTab(input.SchemaItemId);
         PropertyInfo property = GetCollectionProperty(tab.Item, input.PropertyName);
-        ISchemaItem member = GetMember<ISchemaItem>(tab.Item, property, input.MemberId);
+        IPersistent member = GetMember(tab.Item, property, input.MemberId);
+        if (member is SchemaItemAncestor ancestor)
+        {
+            input.Changes.ForEach(change => CheckIsOffered(ancestor, change));
+        }
+
         tabService.ApplyChanges(tab, member, input.Changes);
         return ToCollectionData(tab, property);
     }
@@ -106,16 +109,30 @@ public class CollectionEditorService(
             );
     }
 
-    private static T GetMember<T>(ISchemaItem item, PropertyInfo property, Guid memberId)
-        where T : IPersistent
+    private static IPersistent GetMember(ISchemaItem item, PropertyInfo property, Guid memberId)
     {
         return PropertyUtils
             .GetCollectionMembers(property, item)
-            .OfType<T>()
+            .OfType<IPersistent>()
             .FirstOrDefault(member => member.Id == memberId)
             ?? throw new UserOrigamException(
                 string.Format(Strings.Property_CollectionMemberNotFound, memberId, property.Name)
             );
+    }
+
+    private void CheckIsOffered(SchemaItemAncestor ancestor, PropertyChange change)
+    {
+        if (GetOfferedItems(ancestor).All(item => item.Id.ToString() != change.Value))
+        {
+            throw CreateNotOfferedException(change.Name, change.Value);
+        }
+    }
+
+    private static UserOrigamException CreateNotOfferedException(string propertyName, string value)
+    {
+        return new UserOrigamException(
+            string.Format(Strings.Property_ValueNotOffered, propertyName, value)
+        );
     }
 
     private CollectionData ToCollectionData(TabData tab, PropertyInfo property)
@@ -130,6 +147,9 @@ public class CollectionEditorService(
             NewMembers = GetNewMembers(tab.Item, property)
                 .Select(newMember => newMember.Option)
                 .ToList(),
+            UnspecifiedAncestor = IsAncestorCollection(property)
+                ? ToCollectionMember(CreateUnspecifiedAncestor(tab.Item))
+                : null,
             IsDirty = tab.IsDirty,
         };
     }
@@ -139,9 +159,15 @@ public class CollectionEditorService(
         return new CollectionMember(
             Id: (member as IPersistent)?.Id,
             Name: EditorPropertyFactory.GetMemberName(member),
-            Properties: member is ISchemaItem item
-                ? propertyEditorService.GetEditorPropertiesWithErrors(item)
-                : propertyFactory.CreateReadOnlyProperties(member)
+            Properties: member switch
+            {
+                ISchemaItem item => propertyEditorService.GetEditorPropertiesWithErrors(item),
+                SchemaItemAncestor ancestor => propertyFactory.CreateAncestorProperties(
+                    ancestor,
+                    GetOfferedItems(ancestor)
+                ),
+                _ => propertyFactory.CreateReadOnlyProperties(member),
+            }
         );
     }
 
@@ -150,7 +176,7 @@ public class CollectionEditorService(
         PropertyInfo property
     )
     {
-        if (property.PropertyType == typeof(SchemaItemAncestorCollection))
+        if (IsAncestorCollection(property))
         {
             return GetNewAncestors(item);
         }
@@ -194,30 +220,51 @@ public class CollectionEditorService(
         }
     }
 
+    private static bool IsAncestorCollection(PropertyInfo property)
+    {
+        return property.PropertyType == typeof(SchemaItemAncestorCollection);
+    }
+
+    private static SchemaItemAncestor CreateUnspecifiedAncestor(ISchemaItem item)
+    {
+        return new SchemaItemAncestor
+        {
+            SchemaItem = item,
+            PersistenceProvider = item.PersistenceProvider,
+        };
+    }
+
     private IEnumerable<(DropDownValue Option, Action Add)> GetNewAncestors(ISchemaItem item)
     {
+        SchemaItemAncestor newAncestor = CreateUnspecifiedAncestor(item);
+        return GetOfferedItems(newAncestor)
+            .Select(offeredItem =>
+                (
+                    Option: new DropDownValue(offeredItem.Name, offeredItem.Id.ToString()),
+                    Add: (Action)(() => AddAncestor(newAncestor, offeredItem))
+                )
+            );
+    }
+
+    private IEnumerable<ISchemaItem> GetOfferedItems(SchemaItemAncestor ancestor)
+    {
+        ISchemaItem item = ancestor.SchemaItem;
         if (item.RootProvider == null)
         {
             return [];
         }
 
-        List<Guid> ancestorIds = item
+        List<Guid> otherAncestorIds = item
             .Ancestors.Cast<SchemaItemAncestor>()
-            .Where(ancestor => !ancestor.IsDeleted)
-            .Select(ancestor => ancestor.AncestorId)
+            .Where(otherAncestor => otherAncestor.Id != ancestor.Id && !otherAncestor.IsDeleted)
+            .Select(otherAncestor => otherAncestor.AncestorId)
             .ToList();
         return new AncestorItemConverter()
-            .GetStandardValues(new Context(new SchemaItemAncestor { SchemaItem = item }))
+            .GetStandardValues(new Context(ancestor))
             .Cast<ISchemaItem>()
             .Where(offeredItem =>
-                !ancestorIds.Contains(offeredItem.Id)
+                !otherAncestorIds.Contains(offeredItem.Id)
                 && !InheritsFrom(offeredItem, item.Id, visitedIds: [])
-            )
-            .Select(offeredItem =>
-                (
-                    Option: new DropDownValue(offeredItem.Name, offeredItem.Id.ToString()),
-                    Add: (Action)(() => AddAncestor(item, offeredItem))
-                )
             );
     }
 
@@ -243,15 +290,9 @@ public class CollectionEditorService(
             );
     }
 
-    private static void AddAncestor(ISchemaItem item, ISchemaItem inheritedItem)
+    private static void AddAncestor(SchemaItemAncestor newAncestor, ISchemaItem inheritedItem)
     {
-        item.Ancestors.Add(
-            new SchemaItemAncestor
-            {
-                SchemaItem = item,
-                Ancestor = inheritedItem,
-                PersistenceProvider = item.PersistenceProvider,
-            }
-        );
+        newAncestor.Ancestor = inheritedItem;
+        newAncestor.SchemaItem.Ancestors.Add(newAncestor);
     }
 }

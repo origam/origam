@@ -300,7 +300,7 @@ public class TabService(
         return tab;
     }
 
-    public void ApplyChanges(TabData tab, ISchemaItem item, List<PropertyChange> changes)
+    public void ApplyChanges(TabData tab, IPersistent item, List<PropertyChange> changes)
     {
         PropertyInfo[] properties = item.GetType().GetProperties();
         foreach (var change in changes)

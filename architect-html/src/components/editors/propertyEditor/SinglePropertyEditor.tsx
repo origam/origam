@@ -144,7 +144,11 @@ const SinglePropertyEditor = observer(
           />
         );
         // Bound fields and converter lookups hold text, not a model reference.
-        if (property.type !== 'looukup' || !isSchemaItemId(property.value)) {
+        if (
+          props.propertyManager.isInDialog ||
+          property.type !== 'looukup' ||
+          !isSchemaItemId(property.value)
+        ) {
           return select;
         }
         return (

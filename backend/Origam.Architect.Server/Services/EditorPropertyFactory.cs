@@ -262,24 +262,50 @@ public class EditorPropertyFactory
         return PropertyUtils
             .GetVisibleProperties(member.GetType())
             .Where(PropertyUtils.CanBeEdited)
-            .Select(property =>
-                CreateOrShowError(property, () => CreateMemberProperty(property, member))
-            )
+            .Select(property => Create(property, member).AsReadOnly())
             .ToList();
     }
 
-    private EditorProperty CreateMemberProperty(PropertyInfo property, object member)
+    public List<EditorProperty> CreateAncestorProperties(
+        SchemaItemAncestor ancestor,
+        IEnumerable<ISchemaItem> offeredItems
+    )
     {
-        if (property.PropertyType.IsAssignableTo(typeof(ISchemaItem)))
-        {
-            return CreateReadOnly(
-                property,
-                type: "string",
-                value: property.GetValue(member)?.ToString()
-            );
-        }
+        return
+        [
+            CreateAncestorProperty(ancestor, offeredItems),
+            .. CreateReadOnlyProperties(ancestor)
+                .Where(property => property.Name != nameof(SchemaItemAncestor.Ancestor)),
+        ];
+    }
 
-        return Create(property, member).AsReadOnly();
+    private static EditorProperty CreateAncestorProperty(
+        SchemaItemAncestor ancestor,
+        IEnumerable<ISchemaItem> offeredItems
+    )
+    {
+        string error = new NotNullModelElementRuleAttribute()
+            .CheckRule(ancestor, nameof(SchemaItemAncestor.Ancestor))
+            ?.Message;
+        ISchemaItem currentItem = ancestor.Ancestor;
+        return new EditorProperty(
+            name: nameof(SchemaItemAncestor.Ancestor),
+            controlPropertyId: null,
+            type: LookupTypeName,
+            value: currentItem?.Id,
+            dropDownValues: offeredItems
+                .Append(currentItem)
+                .Where(item => item != null)
+                .DistinctBy(item => item.Id)
+                .Select(item => new DropDownValue(item.Name, item.Id))
+                .ToArray(),
+            category: null,
+            description: null,
+            readOnly: false
+        )
+        {
+            Errors = error == null ? null : [error],
+        };
     }
 
     public static string GetMemberName(object member)

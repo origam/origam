@@ -26,5 +26,6 @@ public class CollectionData
     public object Value { get; init; }
     public List<CollectionMember> Members { get; init; }
     public List<DropDownValue> NewMembers { get; init; }
+    public CollectionMember UnspecifiedAncestor { get; init; }
     public bool IsDirty { get; init; }
 }

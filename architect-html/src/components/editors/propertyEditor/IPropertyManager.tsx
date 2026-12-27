@@ -22,6 +22,8 @@ import { EditorProperty } from '@editors/gridEditor/EditorProperty';
 import { CollectionEditorState } from '@editors/propertyEditor/CollectionEditorState';
 
 export interface IPropertyManager {
+  readonly isInDialog?: boolean;
+
   onPropertyUpdated(
     property: EditorProperty,
     value: PropertyValue,
