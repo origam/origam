@@ -58,14 +58,16 @@ export const CollectionEditorDialog = observer(
       });
     };
 
+    const close = async () => {
+      await editorState.waitForRequests();
+      runWithChosenAncestor(props.onClose);
+    };
+
     return (
       <ModalWindow
         title={T('{0} Collection Editor', 'collection_editor_title', editorState.propertyName)}
         buttonsCenter={
-          <button
-            data-test-id="collection-editor-close"
-            onClick={() => runWithChosenAncestor(props.onClose)}
-          >
+          <button data-test-id="collection-editor-close" onClick={close}>
             {T('Close', 'wizard_close')}
           </button>
         }

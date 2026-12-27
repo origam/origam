@@ -131,6 +131,10 @@ export class CollectionEditorState implements IPropertyManager {
     );
   }
 
+  async waitForRequests(): Promise<void> {
+    await Promise.allSettled([this.lastRequest]);
+  }
+
   private *sendNewMember(newMember: string): CollectionRequest {
     yield* this.changeMembers(() =>
       this.architectApi.addCollectionMember(this.schemaItemId, this.propertyName, newMember),
@@ -150,6 +154,7 @@ export class CollectionEditorState implements IPropertyManager {
     const currentRequest = this.lastRequest.then(request, request);
     this.lastRequest = currentRequest;
     const data = yield currentRequest;
+    this.onDataReceived(data);
     if (currentRequest !== this.lastRequest) {
       return;
     }
@@ -159,6 +164,5 @@ export class CollectionEditorState implements IPropertyManager {
     if (!data.newMembers.some(newMember => newMember.value === this.selectedNewMember)) {
       this.selectedNewMember = data.newMembers[0]?.value ?? '';
     }
-    this.onDataReceived(data);
   }
 }

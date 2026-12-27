@@ -36,6 +36,7 @@ export class GridEditorState implements ITabState, IPropertyManager {
   @observable accessor _isDirty: boolean;
   @observable.ref private accessor unsentProperty: EditorProperty | undefined;
   @observable private accessor isSendingUnsentValue = false;
+  private collectionEditor: CollectionEditorState | undefined;
 
   constructor(
     public tabId: string,
@@ -87,6 +88,9 @@ export class GridEditorState implements ITabState, IPropertyManager {
     try {
       this.isSaving = true;
       yield* this.sendUnsentValue();
+      if (this.collectionEditor) {
+        yield this.collectionEditor.waitForRequests();
+      }
       if (this.validationErrors.length > 0) {
         throw new Error(T('Fix the errors to save', 'save_blocked_by_errors'));
       }
@@ -171,7 +175,7 @@ export class GridEditorState implements ITabState, IPropertyManager {
   }
 
   createCollectionEditor(property: EditorProperty): CollectionEditorState {
-    return new CollectionEditorState(
+    this.collectionEditor = new CollectionEditorState(
       this.editorNode.origamId,
       property.name,
       this.architectApi,
@@ -180,5 +184,6 @@ export class GridEditorState implements ITabState, IPropertyManager {
         this._isDirty = data.isDirty;
       },
     );
+    return this.collectionEditor;
   }
 }

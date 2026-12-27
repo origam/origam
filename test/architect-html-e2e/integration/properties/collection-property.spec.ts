@@ -61,6 +61,7 @@ const BUSINESS_UNIT_INTERFACE = {
 };
 const INTERFACE_WITH_ACTIVE_ANCESTOR = 'IDimension';
 const UNSPECIFIED = 'Unspecified';
+const SLOW_RESPONSE_MS = 200;
 
 test.describe('Collection properties (real backend)', () => {
   test.use({ actionTimeout: 10_000, navigationTimeout: 20_000 });
@@ -241,6 +242,33 @@ test.describe('Collection properties (real backend)', () => {
       ENTITY_FILE,
       content => content.includes('asi:name="NewMapping"') && content.includes('field="Text1"'),
     );
+  });
+
+  test('saves everything typed right before Ctrl+S in the dialog', async ({ page, request }) => {
+    await openEditor(page, request, MENU_ACTION);
+    const dialog = await openCollection(page, 'ParameterMappings');
+    await memberProperty(dialog, 'Name').fill('New');
+    await expect(page.getByTestId(`tab-dirty-${MENU_ACTION.name}`)).toBeVisible();
+
+    await slowDownMemberUpdates(page);
+    await memberProperty(dialog, 'Name').pressSequentially('Mapping');
+    await page.keyboard.press('Control+s');
+
+    await expectModelFileContent(ENTITY_FILE, content => content.includes('asi:name="NewMapping"'));
+    await expect(page.getByTestId(`tab-dirty-${MENU_ACTION.name}`)).toHaveCount(0);
+  });
+
+  test('keeps everything typed right before the dialog is closed', async ({ page, request }) => {
+    await openEditor(page, request, MENU_ACTION);
+    const dialog = await openCollection(page, 'ParameterMappings');
+    await memberProperty(dialog, 'Name').fill('New');
+
+    await slowDownMemberUpdates(page);
+    await memberProperty(dialog, 'Name').pressSequentially('Mapping');
+    await closeCollection(page);
+
+    await openCollection(page, 'ParameterMappings');
+    await expect(member(dialog, 'NewMapping')).toBeVisible();
   });
 
   test('leaves nothing to save once an added member is removed', async ({ page, request }) => {
@@ -562,6 +590,13 @@ async function typeText(dialog: Locator, propertyName: string, text: string): Pr
   await expect(memberProperty(dialog, propertyName)).toHaveValue(text);
   await dialog.page().waitForLoadState('networkidle');
   await expect(memberProperty(dialog, propertyName)).toHaveValue(text);
+}
+
+async function slowDownMemberUpdates(page: Page): Promise<void> {
+  await page.route('**/PropertyEditor/UpdateCollectionMember', async route => {
+    await page.waitForTimeout(SLOW_RESPONSE_MS);
+    await route.continue();
+  });
 }
 
 async function saveNotInheritable(request: APIRequestContext, schemaItemId: string): Promise<void> {
