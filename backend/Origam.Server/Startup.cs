@@ -447,7 +447,7 @@ public class Startup
         if (openIddictConfig.AzureAdLogin != null)
         {
             auth.AddOpenIdConnect(
-                authenticationScheme: "AzureAdOIDC",
+                IdentityServerDefaults.AzureAdScheme,
                 displayName: "SignInWithAzureAd",
                 options =>
                 {
