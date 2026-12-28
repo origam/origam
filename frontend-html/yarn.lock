@@ -2611,10 +2611,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"argue-cli@npm:^2.1.0":
-  version: 2.1.0
-  resolution: "argue-cli@npm:2.1.0"
-  checksum: 10c0/746e6e68d3b34f83532dd0a4a70ef68cb7ae3bd79832caa7720852eaf79a1399fbcbac68c6ed934de23583cdf407fa4e2ed011f9599b93fb19f5e2dfb4d563b2
+"argue-cli@npm:^3.2.1":
+  version: 3.2.1
+  resolution: "argue-cli@npm:3.2.1"
+  checksum: 10c0/d4e25af4c29f36d773ad46164393a94b044fa6dd5274d55928915ed358bbff437b1e67bb0a6f806066ef8448a2b687bf0e19cfd305b9156ae3ebfa9435aab987
   languageName: node
   linkType: hard
 
@@ -2778,21 +2778,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"browserslist-useragent-regexp@npm:^4.1.4":
-  version: 4.1.4
-  resolution: "browserslist-useragent-regexp@npm:4.1.4"
+"browserslist-useragent-regexp@npm:^5.0.1":
+  version: 5.0.1
+  resolution: "browserslist-useragent-regexp@npm:5.0.1"
   dependencies:
-    argue-cli: "npm:^2.1.0"
+    argue-cli: "npm:^3.2.1"
     easy-table: "npm:^1.2.0"
     picocolors: "npm:^1.0.0"
     regexp-tree: "npm:^0.1.24"
-    ua-regexes-lite: "npm:^1.2.1"
+    ua-regexes-lite: "npm:^1.3.3"
   peerDependencies:
-    browserslist: ">=4.0.0"
+    browserslist: ">=4.21.0"
   bin:
-    bluare: dist/cli.js
-    browserslist-useragent-regexp: dist/cli.js
-  checksum: 10c0/98d694c3c7a98b91b610bb1f5a234c427ec7c2e01381fe0960957e7bea4d00815ff4022d4ea754122ba7eb1ba57ee90f6c912718d10b7e14e02dcbf42734a9a3
+    bluare: ./dist/cli.js
+    browserslist-useragent-regexp: ./dist/cli.js
+  checksum: 10c0/aad29b34c92187c2d181bd48bc25ed0d40c1e635c58e5dda1b2f63b89e4c0081298c901e1cf82bd6d7b2597aceef44462aff4858640c19e445675f6f4bf429ea
   languageName: node
   linkType: hard
 
@@ -6242,7 +6242,7 @@ __metadata:
     axios: "npm:^1.22.0"
     bind-decorator: "npm:^1.0.11"
     browserslist: "npm:^4.29.6"
-    browserslist-useragent-regexp: "npm:^4.1.4"
+    browserslist-useragent-regexp: "npm:^5.0.1"
     classnames: "npm:^2.5.1"
     draft-js: "npm:^0.11.7"
     draftjs-to-html: "npm:^0.9.1"
@@ -7124,10 +7124,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ua-regexes-lite@npm:^1.2.1":
-  version: 1.2.1
-  resolution: "ua-regexes-lite@npm:1.2.1"
-  checksum: 10c0/b8b4b339dc10548adaa9baed9bcb853008443669df54e087cec14921df399e97c19cc1b82570ec8a69fd4a8947e0ecec8c3680c621d241916ef9baf65520d224
+"ua-regexes-lite@npm:^1.3.3":
+  version: 1.3.3
+  resolution: "ua-regexes-lite@npm:1.3.3"
+  checksum: 10c0/779613c3b46d257112671c2a88420fccd26f5f9e01581eb00735d42fdf0d3b358df21c9eb3d3349d3ecc4c1217e3a56a49b66b4b0ed106e4a97ac9df9d4eda2b
   languageName: node
   linkType: hard
 
