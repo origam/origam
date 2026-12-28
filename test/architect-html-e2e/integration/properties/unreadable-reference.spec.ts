@@ -247,6 +247,7 @@ test.describe('Reference that cannot be found (real backend)', () => {
     const newEntityId = await createNode(request, ROOT_GROUP.id, ENTITY_TYPE);
     await update(request, newEntityId, { Name: 'BrandNewEntity' });
     const newFieldId = await createNode(request, newEntityId, VIRTUAL_FIELD_TYPE);
+    await update(request, newFieldId, { Name: '' });
 
     const failed = await persist(request, newFieldId);
     expect(failed.status()).toBe(420);

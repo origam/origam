@@ -715,6 +715,7 @@ test.describe('Model tree move rules (real backend)', () => {
       data: {
         nodeId: MOVED_ENTITY.id,
         newTypeName: 'Origam.Schema.EntityModel.DetachedField',
+        changes: [{ name: 'Name', value: '' }],
       },
     });
     expect(created.ok(), await created.text()).toBeTruthy();

@@ -109,7 +109,7 @@ public class DataConstantReference : AbstractSchemaItem
         set
         {
             DataConstantId = (Guid)value.PrimaryKey["Id"];
-            if (Name == null)
+            if (Name == null || Name == "NewDataConstantReference")
             {
                 Name = value.Name;
             }

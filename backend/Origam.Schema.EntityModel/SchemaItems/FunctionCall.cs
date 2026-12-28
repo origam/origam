@@ -110,7 +110,7 @@ public class FunctionCall : AbstractDataEntityColumn
             else
             {
                 FunctionId = (Guid)value.PrimaryKey["Id"];
-                if (Name == null)
+                if (Name == null || Name == "NewFunctionCall")
                 {
                     Name = Function.Name;
                 }
