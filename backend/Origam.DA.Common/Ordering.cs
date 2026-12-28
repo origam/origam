@@ -29,10 +29,9 @@ public class Ordering
 {
     public string ColumnName { get; }
     public string Direction { get; }
-    public int SortOrder { get; }
     public Guid LookupId { get; }
 
-    public Ordering(string columnName, string direction, int sortOrder)
+    public Ordering(string columnName, string direction)
     {
         if (string.IsNullOrWhiteSpace(direction))
         {
@@ -44,11 +43,10 @@ public class Ordering
         }
         ColumnName = columnName;
         Direction = direction;
-        SortOrder = sortOrder;
     }
 
-    public Ordering(string columnName, string direction, Guid lookupId, int sortOrder)
-        : this(columnName, direction, sortOrder)
+    public Ordering(string columnName, string direction, Guid lookupId)
+        : this(columnName, direction)
     {
         ColumnName = columnName;
         Direction = direction;

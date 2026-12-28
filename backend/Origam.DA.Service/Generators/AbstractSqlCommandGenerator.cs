@@ -2443,10 +2443,6 @@ public abstract class AbstractSqlCommandGenerator : IDbDataAdapterFactory, IDisp
         );
         foreach (DataStructureColumn column in dataStructureColumns)
         {
-            LookupOrderingInfo customOrderingInfo = LookupOrderingInfo.TryCreate(
-                customOrderings.Orderings,
-                column.Name
-            );
             string groupByExpression = "";
             ColumnRenderData columnRenderData = RenderDataStructureColumn(
                 ds,
@@ -2462,7 +2458,6 @@ public abstract class AbstractSqlCommandGenerator : IDbDataAdapterFactory, IDisp
                 ref groupByNeeded,
                 columnsInfo ?? ColumnsInfo.Empty,
                 column,
-                customOrderingInfo,
                 filterCommandParser,
                 orderByCommandParser,
                 selectParameters.RowOffset
@@ -2861,7 +2856,6 @@ public abstract class AbstractSqlCommandGenerator : IDbDataAdapterFactory, IDisp
         ref bool groupByNeeded,
         ColumnsInfo columnsInfo,
         DataStructureColumn column,
-        LookupOrderingInfo orderingInfo,
         FilterCommandParser filterCommandParser,
         OrderByCommandParser orderByCommandParser,
         int? rowOffset = null
@@ -2976,9 +2970,10 @@ public abstract class AbstractSqlCommandGenerator : IDbDataAdapterFactory, IDisp
             }
         }
 
+        bool hasCustomOrdering = orderByCommandParser?.Columns.Length > 0;
         // does not matter if processColumn=true, because we want to sort anytime sorting is specified,
         // e.g. if this is a scalar query and sorting is by another than the scalar column
-        if (column.IsColumnSorted(sortSet) || orderingInfo != null)
+        if (column.IsColumnSorted(sortSet) && !hasCustomOrdering)
         {
             System.Diagnostics.Debug.Assert(
                 resultExpression != String.Empty,
@@ -2991,7 +2986,7 @@ public abstract class AbstractSqlCommandGenerator : IDbDataAdapterFactory, IDisp
             // value, not by the source value, this will bring the same logic
             // as in the UI - when user sorts, it will always sort by a looked-up
             // values
-            if ((column.FinalLookup != null || orderingInfo != null) && !column.UseLookupValue)
+            if (column.FinalLookup != null && !column.UseLookupValue)
             {
                 sortExpression = RenderLookupColumnExpression(
                     ds,
@@ -3000,32 +2995,23 @@ public abstract class AbstractSqlCommandGenerator : IDbDataAdapterFactory, IDisp
                     replaceParameterTexts,
                     dynamicParameters,
                     selectParameterReferences,
-                    orderingInfo?.Lookup,
-                    rowOffset
+                    rowOffset: rowOffset
                 );
             }
             sortOrder.ColumnName = column.Name;
             sortOrder.Expression = sortExpression;
-            if (orderingInfo == null)
+            sortOrder.SortDirection = column.SortDirection(sortSet);
+            if (order.ContainsKey(column.SortOrder(sortSet)))
             {
-                sortOrder.SortDirection = column.SortDirection(sortSet);
-                if (order.ContainsKey(column.SortOrder(sortSet)))
-                {
-                    throw new InvalidOperationException(
-                        ResourceUtils.GetString(
-                            "ErrorSortOrder",
-                            column.SortOrder(sortSet).ToString(),
-                            column.Path
-                        )
-                    );
-                }
-                order.Add(column.SortOrder(sortSet), sortOrder);
+                throw new InvalidOperationException(
+                    ResourceUtils.GetString(
+                        "ErrorSortOrder",
+                        column.SortOrder(sortSet).ToString(),
+                        column.Path
+                    )
+                );
             }
-            else
-            {
-                sortOrder.SortDirection = orderingInfo.Direction;
-                order.Add(orderingInfo.SortOrder, sortOrder);
-            }
+            order.Add(column.SortOrder(sortSet), sortOrder);
         }
         return result;
     }
@@ -5866,10 +5852,6 @@ public abstract class AbstractSqlCommandGenerator : IDbDataAdapterFactory, IDisp
             }
             string groupByExpression = "";
             bool groupByNeeded = false;
-            LookupOrderingInfo customOrderingInfo = LookupOrderingInfo.TryCreate(
-                selectParameters.CustomOrderings.Orderings,
-                column.Name
-            );
             ColumnRenderData columnRenderData = RenderDataStructureColumn(
                 selectParameters.DataStructure,
                 selectParameters.Entity,
@@ -5884,7 +5866,6 @@ public abstract class AbstractSqlCommandGenerator : IDbDataAdapterFactory, IDisp
                 ref groupByNeeded,
                 selectParameters.ColumnsInfo ?? ColumnsInfo.Empty,
                 column,
-                customOrderingInfo,
                 filterCommandParser,
                 orderByCommandParser,
                 selectParameters.RowOffset
@@ -6108,47 +6089,6 @@ internal class ColumnRenderItem
     public ISchemaItem SchemaItem { get; set; }
     public DataStructureColumn Column { get; set; }
     public DataStructureEntity Entity { get; set; }
-}
-
-internal class LookupOrderingInfo
-{
-    public DataServiceDataLookup Lookup { get; }
-    public DataStructureColumnSortDirection Direction { get; }
-    public int SortOrder { get; }
-
-    internal static LookupOrderingInfo TryCreate(List<Ordering> orderings, string columnName)
-    {
-        var ordering = orderings?.FirstOrDefault(x => x.ColumnName == columnName);
-        if (ordering == null || ordering.LookupId == Guid.Empty)
-        {
-            return null;
-        }
-
-        var lookup =
-            ServiceManager
-                .Services.GetService<IPersistenceService>()
-                .SchemaProvider.RetrieveInstance(
-                    typeof(DataServiceDataLookup),
-                    new Key(ordering.LookupId)
-                ) as DataServiceDataLookup;
-
-        var direction =
-            ordering.Direction.ToLower() == "asc"
-                ? DataStructureColumnSortDirection.Ascending
-                : DataStructureColumnSortDirection.Descending;
-        return new LookupOrderingInfo(lookup, direction, ordering.SortOrder);
-    }
-
-    private LookupOrderingInfo(
-        DataServiceDataLookup lookup,
-        DataStructureColumnSortDirection direction,
-        int sortOrder
-    )
-    {
-        Lookup = lookup;
-        Direction = direction;
-        SortOrder = sortOrder;
-    }
 }
 
 public class ColumnRenderData

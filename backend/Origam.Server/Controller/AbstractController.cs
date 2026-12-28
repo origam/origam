@@ -369,15 +369,11 @@ public abstract class AbstractController : ControllerBase
     protected CustomOrderings GetOrderings(List<IRowOrdering> orderingList)
     {
         var orderings = orderingList
-            .Select(
-                (inputOrdering, i) =>
-                    new Ordering(
-                        columnName: inputOrdering.ColumnId,
-                        direction: inputOrdering.Direction,
-                        lookupId: inputOrdering.LookupId,
-                        sortOrder: i + 1000
-                    )
-            )
+            .Select(inputOrdering => new Ordering(
+                columnName: inputOrdering.ColumnId,
+                direction: inputOrdering.Direction,
+                lookupId: inputOrdering.LookupId
+            ))
             .ToList();
         return new CustomOrderings(orderings);
     }
