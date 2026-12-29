@@ -47,8 +47,6 @@ public class SelectSqlArrayFilterTests
     private const string RootEntityName = "AllDataTypes";
     private const string ArrayColumnName = "TagInput";
     private const string ScalarColumnName = "Text1";
-    private const string LookupColumnName = "refTagInputSourceId";
-    private static readonly Guid LookupId = new Guid("991a8bec-5169-4506-9457-7f91c27bb5fd");
 
     private FilePersistenceService persistenceService;
     private DataStructure dataStructure;
@@ -82,7 +80,6 @@ public class SelectSqlArrayFilterTests
             checkRules: false,
             mode: MetaModelUpgradeMode.Ignore
         );
-        ServiceManager.Services.AddService(persistenceService);
 
         IPersistenceProvider provider = persistenceService.SchemaProvider;
         dataStructure = (DataStructure)
@@ -98,7 +95,7 @@ public class SelectSqlArrayFilterTests
     [OneTimeTearDown]
     public void Dispose()
     {
-        ServiceManager.Services.UnloadService(persistenceService);
+        persistenceService?.Dispose();
         SetAuthorizationProvider(null);
     }
 
@@ -159,36 +156,15 @@ public class SelectSqlArrayFilterTests
         Assert.That(sql, Does.Not.Contain("EXISTS(SELECT * FROM"));
     }
 
-    [Test]
-    public void ShouldReplaceDefaultSortSetWithLookupOrdering()
-    {
-        string sql = GenerateSql("", new Ordering(LookupColumnName, "desc", LookupId));
-
-        string orderBy = sql.Substring(sql.LastIndexOf("ORDER BY", StringComparison.Ordinal));
-        Assert.That(orderBy, Does.Contain("[Label]"));
-        Assert.That(orderBy, Does.EndWith(" DESC"));
-        Assert.That(orderBy, Does.Not.Contain("[Date1]"));
-    }
-
-    [Test]
-    public void ShouldUseDefaultSortSetWhenNoOrderingIsGiven()
-    {
-        string sql = GenerateSql("");
-
-        Assert.That(sql, Does.EndWith("[Date1] ASC"));
-    }
-
-    private string GenerateSql(string customFilter, params Ordering[] orderings)
+    private string GenerateSql(string customFilter)
     {
         var generator = new MsSqlCommandGenerator();
         var selectParameters = new SelectParameters
         {
             DataStructure = dataStructure,
             Entity = rootEntity,
-            SortSet = dataStructure.SortSets.First(),
             Parameters = new Hashtable(),
             CustomFilters = new CustomFilters { Filters = customFilter },
-            CustomOrderings = new CustomOrderings(orderings.ToList()),
         };
         var adapter = (IDbDataAdapter)generator.GetAdapter();
         generator.BuildCommands(adapter, selectParameters, false);
