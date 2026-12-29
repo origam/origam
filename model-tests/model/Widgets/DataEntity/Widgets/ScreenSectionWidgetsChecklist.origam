@@ -45,6 +45,7 @@
       adec:foreignKeyField="Root/DataEntity/__Origam General Interfaces/IOrigamEntity2.origam#IOrigamEntity2/Id/c54413b6-eb88-49c8-a7ff-3bb942c1984e"
       x:id="d8f7d12c-5fbb-4783-9906-88a4777cf398"
       adec:isPrimaryKey="false"
+      adec:label="Checklist Item"
       fmi:mappedColumnName="refScreenSectionWidgetsSourceId"
       asi:name="refScreenSectionWidgetsSourceId"
       adec:onCopyAction="Copy"

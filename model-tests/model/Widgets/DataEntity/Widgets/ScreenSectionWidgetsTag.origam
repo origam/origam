@@ -45,6 +45,7 @@
       adec:foreignKeyField="Root/DataEntity/__Origam General Interfaces/IOrigamEntity2.origam#IOrigamEntity2/Id/c54413b6-eb88-49c8-a7ff-3bb942c1984e"
       x:id="d457bd44-5390-4a64-a918-21fee9ac8e17"
       adec:isPrimaryKey="false"
+      adec:label="Tag"
       fmi:mappedColumnName="refScreenSectionWidgetsSourceId"
       asi:name="refScreenSectionWidgetsSourceId"
       adec:onCopyAction="Copy"
