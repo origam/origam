@@ -22,7 +22,6 @@ import { XsltEditorState } from '@editors/gridEditor/XsltEditorState.ts';
 import S from '@editors/xsltEditor/Settings.module.scss';
 import { T } from '@/main';
 import { flow, runInAction } from 'mobx';
-import { ReactNode } from 'react';
 import SinglePropertyEditor from '@editors/propertyEditor/SinglePropertyEditor.tsx';
 import { EditorProperty } from '@editors/gridEditor/EditorProperty.ts';
 import { FilterableSelect } from '@editors/propertyEditor/FilterableSelect';
@@ -32,15 +31,6 @@ import {
 } from '@editors/propertyEditor/OpenReferenceButton.tsx';
 
 export const Settings = observer(({ editorState }: { editorState: XsltEditorState }) => {
-  const dataStructureOptions = editorState.datastructures.map(structure => ({
-    name: structure?.name ?? '',
-    value: structure?.schemaItemId ?? '',
-  }));
-  const ruleSetOptions = editorState.ruleSets.map(ruleSet => ({
-    name: ruleSet?.name ?? '',
-    value: ruleSet?.schemaItemId ?? '',
-  }));
-
   function renderPropertyEditor(
     nameProperty: EditorProperty | undefined,
     label: string | undefined,
@@ -63,16 +53,42 @@ export const Settings = observer(({ editorState }: { editorState: XsltEditorStat
   }
 
   function renderSelectWithOpenButton(
-    select: ReactNode,
-    schemaItemId: string | undefined,
+    label: string,
+    propertyName: 'sourceDataStructureId' | 'targetDataStructureId' | 'ruleSetId',
     dataTestId: string,
   ) {
+    const schemaItemId = editorState[propertyName];
+    const isRuleSet = propertyName === 'ruleSetId';
     return (
-      <div className={S.selectWithOpenButton}>
-        {select}
-        {isSchemaItemId(schemaItemId) && (
-          <OpenReferenceButton schemaItemId={schemaItemId} dataTestId={dataTestId} />
-        )}
+      <div className={S.inputRow}>
+        <div>{label}</div>
+        <div className={S.selectWithOpenButton}>
+          <FilterableSelect
+            disabled={editorState.isLoadingDropDown}
+            className={S.structureSelect}
+            options={isRuleSet ? editorState.ruleSets : editorState.datastructures}
+            selectedValue={schemaItemId ?? ''}
+            onOpen={() =>
+              flow(() => (isRuleSet ? editorState.updateRuleSets() : editorState.loadSettings()))()
+            }
+            onChange={value =>
+              runInAction(() => {
+                editorState[propertyName] = value || undefined;
+                if (propertyName === 'targetDataStructureId') {
+                  editorState.ruleSetId = undefined;
+                  editorState.ruleSets = [];
+                }
+              })
+            }
+            dataTestId={`xslt-${dataTestId}`}
+          />
+          {isSchemaItemId(schemaItemId) && (
+            <OpenReferenceButton
+              schemaItemId={schemaItemId}
+              dataTestId={`xslt-settings-open-${dataTestId}`}
+            />
+          )}
+        </div>
       </div>
     );
   }
@@ -82,80 +98,22 @@ export const Settings = observer(({ editorState }: { editorState: XsltEditorStat
       <div className={S.inputs}>
         {renderPropertyEditor(editorState.nameProperty, editorState.nameProperty?.name)}
         {renderPropertyEditor(editorState.idProperty, T('Id', 'xsl_editor_settings_id'))}
-        <div className={S.inputRow}>
-          <div>{T('Source Structure', 'source_structure_label')}</div>
-          {renderSelectWithOpenButton(
-            <FilterableSelect
-              disabled={editorState.isLoadingDropDown}
-              className={S.structureSelect}
-              options={dataStructureOptions}
-              error={editorState.dataStructuresError}
-              selectedValue={editorState.sourceDataStructureId ?? ''}
-              onOpen={() => flow(() => editorState.loadSettings())()}
-              onChange={value =>
-                runInAction(() => {
-                  editorState.sourceDataStructureId = value || undefined;
-                })
-              }
-              dataTestId="xslt-source-structure"
-            />,
-            editorState.sourceDataStructureId,
-            'xslt-settings-open-source-structure',
-          )}
-        </div>
-
-        {editorState.targetStructureProperty ? (
-          renderPropertyEditor(
-            editorState.targetStructureProperty,
-            T('Target Structure', 'target_structure_label'),
-          )
-        ) : (
-          <div className={S.inputRow}>
-            <div>{T('Target Structure', 'target_structure_label')}</div>
-            {renderSelectWithOpenButton(
-              <FilterableSelect
-                disabled={editorState.isLoadingDropDown}
-                className={S.structureSelect}
-                options={dataStructureOptions}
-                error={editorState.dataStructuresError}
-                selectedValue={editorState.targetDataStructureId ?? ''}
-                onOpen={() => flow(() => editorState.loadSettings())()}
-                onChange={value =>
-                  runInAction(() => {
-                    editorState.targetDataStructureId = value || undefined;
-                    editorState.ruleSetId = undefined;
-                    editorState.ruleSets = [];
-                  })
-                }
-                dataTestId="xslt-target-structure"
-              />,
-              editorState.targetDataStructureId,
-              'xslt-settings-open-target-structure',
-            )}
-          </div>
+        {renderSelectWithOpenButton(
+          T('Source Structure', 'source_structure_label'),
+          'sourceDataStructureId',
+          'source-structure',
         )}
-
-        <div className={S.inputRow}>
-          <div>{T('Rule Set', 'rule_set_label')}</div>
-          {renderSelectWithOpenButton(
-            <FilterableSelect
-              disabled={editorState.isLoadingDropDown}
-              className={S.structureSelect}
-              options={ruleSetOptions}
-              error={editorState.ruleSetsError}
-              selectedValue={editorState.ruleSetId ?? ''}
-              onOpen={() => flow(() => editorState.updateRuleSets())()}
-              onChange={value =>
-                runInAction(() => {
-                  editorState.ruleSetId = value || undefined;
-                })
-              }
-              dataTestId="xslt-rule-set"
-            />,
-            editorState.ruleSetId,
-            'xslt-settings-open-rule-set',
-          )}
-        </div>
+        {editorState.targetStructureProperty
+          ? renderPropertyEditor(
+              editorState.targetStructureProperty,
+              T('Target Structure', 'target_structure_label'),
+            )
+          : renderSelectWithOpenButton(
+              T('Target Structure', 'target_structure_label'),
+              'targetDataStructureId',
+              'target-structure',
+            )}
+        {renderSelectWithOpenButton(T('Rule Set', 'rule_set_label'), 'ruleSetId', 'rule-set')}
       </div>
     </>
   );

@@ -62,15 +62,8 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
     () => options.find(option => String(option.value) === String(selectedValue)),
     [options, selectedValue],
   );
-  const [lastSelectedOption, setLastSelectedOption] = useState(selectedOption);
-  useEffect(() => {
-    if (selectedOption) setLastSelectedOption(selectedOption);
-  }, [selectedOption]);
-  const displayedOption =
-    selectedOption ??
-    (String(lastSelectedOption?.value) === String(selectedValue) ? lastSelectedOption : undefined);
   const selectedLabel =
-    displayedOption?.name ?? (allowCustomValue ? String(selectedValue ?? '') : '');
+    selectedOption?.name ?? (allowCustomValue ? String(selectedValue ?? '') : '');
 
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -117,12 +110,10 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
 
   const filteredOptions = useMemo(() => {
     if (isLoading) return [];
-    const availableOptions =
-      error && displayedOption && !selectedOption ? [displayedOption, ...options] : options;
-    if (filter == null || filter === '') return availableOptions;
+    if (filter == null || filter === '') return options;
     const lowerCaseFilter = filter.toLowerCase();
-    return availableOptions.filter(option => option.name.toLowerCase().includes(lowerCaseFilter));
-  }, [options, filter, isLoading, error, displayedOption, selectedOption]);
+    return options.filter(option => option.name.toLowerCase().includes(lowerCaseFilter));
+  }, [options, filter, isLoading]);
 
   const commit = useCallback(
     (value: any, options?: { keepFocus?: boolean }) => {

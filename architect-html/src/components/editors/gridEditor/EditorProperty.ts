@@ -71,16 +71,15 @@ export class EditorProperty implements IApiEditorProperty {
   }
 
   setDropDownOptions(options: IDropDownOptions) {
-    const selected = this.dropDownValues.find(
-      option =>
-        String(option.value) === String(this.value) ||
-        (this.type === 'enum' && option.name === this.value),
+    const selectedValue =
+      this.type === 'enum'
+        ? (this.dropDownValues.find(option => option.name === this.value)?.value ?? this.value)
+        : this.value;
+    this.dropDownValues = preserveSelectedOptions(
+      options.values,
+      this.dropDownValues,
+      selectedValue,
     );
-    const values = options.values;
-    this.dropDownValues =
-      selected && !values.some(option => String(option.value) === String(selected.value))
-        ? [selected, ...values]
-        : values;
     this.dropDownError = options.error;
   }
 
@@ -96,6 +95,20 @@ export class EditorProperty implements IApiEditorProperty {
     this.dropDownError = propertyUpdate.dropDownError;
     this.value = propertyUpdate.value;
   }
+}
+
+export function preserveSelectedOptions(
+  values: IDropDownValue[],
+  previous: IDropDownValue[],
+  ...selectedValues: unknown[]
+): IDropDownValue[] {
+  const selected = new Set(selectedValues.map(String));
+  const retained = previous.filter(
+    option =>
+      selected.has(String(option.value)) &&
+      !values.some(value => String(value.value) === String(option.value)),
+  );
+  return [...retained, ...values];
 }
 
 export function toChanges(properties: IApiEditorProperty[]): IPropertyChange[] {

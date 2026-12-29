@@ -256,7 +256,9 @@ export class ArchitectApi implements IArchitectApi {
   }
 
   async getDropDownValues(request: IDropDownRequest): Promise<IDropDownOptions> {
-    return (await this.http.post('/DropDown/GetValues', request)).data;
+    const options = (await this.http.post<IDropDownOptions>('/DropDown/GetValues', request)).data;
+    if (options.error) throw new Error(options.error);
+    return options;
   }
 
   async getCollectionMembers(

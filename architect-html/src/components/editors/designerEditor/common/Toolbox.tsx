@@ -25,7 +25,7 @@ import { ToolboxState } from '@editors/designerEditor/common/ToolboxState';
 import { FilterableSelect } from '@editors/propertyEditor/FilterableSelect';
 import { runInFlowWithHandler } from '@errors/runInFlowWithHandler';
 import { observer } from 'mobx-react-lite';
-import { useContext, useMemo, useRef } from 'react';
+import { useContext, useRef } from 'react';
 
 const MIN_DESIGN_SURFACE_WIDTH = 200;
 
@@ -77,15 +77,6 @@ const Toolbox = observer(
       document.body.style.userSelect = '';
     };
 
-    const dataSourceOptions = useMemo(
-      () =>
-        toolboxState.dataSources.map(dataSource => ({
-          value: dataSource.schemaItemId,
-          name: dataSource.name,
-        })),
-      [toolboxState.dataSources],
-    );
-
     const packageName =
       rootStore.packagesState.packages.find(
         modelPackage => modelPackage.id === toolboxState.schemaExtensionId,
@@ -105,8 +96,7 @@ const Toolbox = observer(
             <div>{T('Data Source', 'tool_box_data_source')}</div>
             <FilterableSelect
               className={S.dataSourceSelect}
-              options={dataSourceOptions}
-              error={toolboxState.dataSourceError}
+              options={toolboxState.dataSources}
               disabled={toolboxState.isLoadingDropDown()}
               onOpen={() => flow(() => toolboxState.loadDataSources())()}
               selectedValue={toolboxState.selectedDataSourceId ?? ''}

@@ -19,20 +19,20 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 import {
   IArchitectApi,
+  IDropDownValue,
   IParameterData,
   IParametersResult,
   ITransformResult,
   IUpdatePropertiesResult,
   IValidationResult,
   OrigamDataType,
-  ShemaItemInfo,
 } from '@api/IArchitectApi.ts';
 import { GridEditorState } from '@editors/gridEditor/GridEditorState.ts';
 import { action, observable } from 'mobx';
 import { ITabViewState } from '@components/tabView/ITabViewState.ts';
 import { IEditorNode } from '@components/editorTabView/EditorTabViewState.ts';
 import { ModelTreeState } from '@components/modelTree/ModelTreeState.ts';
-import { EditorProperty } from '@editors/gridEditor/EditorProperty.ts';
+import { EditorProperty, preserveSelectedOptions } from '@editors/gridEditor/EditorProperty.ts';
 import { ITabState } from '@/components/editorTabView/ITabState';
 import { IPropertyManager } from '@editors/propertyEditor/IPropertyManager.tsx';
 
@@ -44,10 +44,8 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
   @observable public accessor inputXml = '<ROOT>\n</ROOT>';
   @observable public accessor parameterValues = new Map<string, string>();
   @observable public accessor parameterTypes = new Map<string, OrigamDataType>();
-  @observable.shallow public accessor datastructures: (ShemaItemInfo | undefined)[] = [];
-  @observable.shallow public accessor ruleSets: (ShemaItemInfo | undefined)[] = [];
-  @observable accessor dataStructuresError: string | null = null;
-  @observable accessor ruleSetsError: string | null = null;
+  @observable.shallow public accessor datastructures: IDropDownValue[] = [];
+  @observable.shallow public accessor ruleSets: IDropDownValue[] = [];
   @observable public accessor sourceDataStructureId: string | undefined;
   @observable public accessor ruleSetId: string | undefined;
   private readonly gridEditorState: GridEditorState;
@@ -230,9 +228,11 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
       source: 'DataStructures',
     }));
     if (!options) return;
-    this.dataStructuresError = options.error;
-    this.datastructures = options.values.map(option =>
-      option.value ? { name: option.name, schemaItemId: String(option.value) } : undefined,
+    this.datastructures = preserveSelectedOptions(
+      options.values,
+      this.datastructures,
+      this.sourceDataStructureId,
+      this.targetDataStructureId,
     );
   }
 
@@ -240,16 +240,12 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
     const options = yield* this.gridEditorState.loadDropDownOptions(() => {
       if (!this.targetDataStructureId) {
         this.ruleSets = [];
-        this.ruleSetsError = null;
         return;
       }
       return { source: 'RuleSets', schemaItemId: this.targetDataStructureId };
     });
     if (!options) return;
-    this.ruleSetsError = options.error;
-    this.ruleSets = options.values.map(option =>
-      option.value ? { name: option.name, schemaItemId: String(option.value) } : undefined,
-    );
+    this.ruleSets = preserveSelectedOptions(options.values, this.ruleSets, this.ruleSetId);
   }
 
   onTransformChange(value: string | undefined) {

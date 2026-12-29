@@ -17,13 +17,13 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { IDataSource, IDropDownOptions } from '@api/IArchitectApi';
+import { IDataSource, IDropDownOptions, IDropDownValue } from '@api/IArchitectApi';
 import { TabViewState } from '@components/tabView/TabViewState';
+import { preserveSelectedOptions } from '@editors/gridEditor/EditorProperty';
 import { flow, observable } from 'mobx';
 
 export class ToolboxState {
-  @observable.shallow accessor dataSources: IDataSource[];
-  @observable accessor dataSourceError: string | null = null;
+  @observable.shallow accessor dataSources: IDropDownValue[];
   isLoadingDropDown: () => boolean = () => false;
   loadDataSourceOptions?: () => Generator<Promise<any>, IDropDownOptions | undefined, any>;
   pendingUpdates = new Set<Promise<string[]>>();
@@ -41,7 +41,10 @@ export class ToolboxState {
     public id: string,
     private updateTopProperties: () => () => Generator<Promise<any>, string[], any>,
   ) {
-    this.dataSources = dataSources;
+    this.dataSources = dataSources.map(source => ({
+      name: source.name,
+      value: source.schemaItemId,
+    }));
     this.name = name;
     this.selectedDataSourceId = selectedDataSourceId;
   }
@@ -50,11 +53,11 @@ export class ToolboxState {
     if (!this.loadDataSourceOptions) return;
     const options = yield* this.loadDataSourceOptions();
     if (!options) return;
-    this.dataSources = options.values.map(option => ({
-      name: option.name,
-      schemaItemId: String(option.value ?? ''),
-    }));
-    this.dataSourceError = options.error;
+    this.dataSources = preserveSelectedOptions(
+      options.values,
+      this.dataSources,
+      this.selectedDataSourceId,
+    );
   }
 
   selectedDataSourceIdChanged(value: string) {
