@@ -59,6 +59,17 @@ import { getFormScreenLifecycle } from "model/selectors/FormScreen/getFormScreen
 import { hasSelectedRowId, resetInvalidSelection, setSelectedStateRowId, updateSelectionHeader } from "model/actions-tree/selectionCheckboxes";
 import { isLazyLoading } from "model/selectors/isLazyLoading";
 
+// Groups keep displaying rows which the data table has already evicted. Such rows can
+// only be selected by ID, because writing the SelectionMember value requires the row
+// to be in the data table.
+function findSelectableRow(tablePanelView: TablePanelView, rowId: string): any[] | undefined {
+  const row = getDataTable(tablePanelView).getRowById(rowId);
+  if (row || getSelectionMember(tablePanelView) || !tablePanelView.groupingConfiguration.isGrouping) {
+    return row;
+  }
+  return getGrouper(tablePanelView).getRowById(rowId);
+}
+
 export class TablePanelView implements ITablePanelView {
   $type_ITablePanelView: 1 = 1;
 
@@ -330,7 +341,7 @@ export class TablePanelView implements ITablePanelView {
         if (!(yield*resetInvalidSelection(self))) {
           return;
         }
-        const currentRow = getDataTable(self).getRowById(rowId);
+        const currentRow = findSelectableRow(self, rowId);
         if (!currentRow) {
           dataView.checkboxSelection.invalidate();
           return;

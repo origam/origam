@@ -30,6 +30,7 @@ import { ScrollRowContainer } from "model/entities/ScrollRowContainer";
 import { ListRowContainer } from "model/entities/ListRowContainer";
 import { TablePanelView } from "model/entities/TablePanelView/TablePanelView";
 import { CheckboxSelection } from "model/entities/CheckboxSelection";
+import { MAX_CHUNKS_TO_HOLD } from "gui/Workbench/ScreenArea/TableView/InfiniteScrollLoader";
 
 jest.mock("gui/Components/Dialog/DialogUtils", () => ({ askYesNoQuestion: jest.fn() }));
 jest.mock("model/selectors/getOpenedScreen", () => ({ getOpenedScreen: () => ({ tabTitle: "Screen" }) }));
@@ -646,5 +647,32 @@ test("discard confirmation cannot clear edits from a replaced table", async () =
   expect(table.additionalRowData.get("A")).toBe(missingEdits);
   expect(missingEdits.dirtyValues.get("Other")).toBe("pending edit");
   expect([...ctx.checkboxSelection.recoveryRowIds]).toEqual(["A", "B"]);
+  expect(ctx.checkboxSelection.isValid).toBe(false);
+});
+
+test("a displayed grouped row can be selected after the data table evicted it", async () => {
+  const { ctx } = createContext();
+  enableIndividualSelection(ctx);
+  const table = createRealTable(ctx, "scroll");
+  // Every expanded group appends its rows to the data table as a separate chunk.
+  for (let i = 0; i <= MAX_CHUNKS_TO_HOLD; i++) {
+    table.appendRecords([[`group ${i} row`]]);
+  }
+  const evictedRow = ["group 0 row"];
+  expect(table.getRowById("group 0 row")).toBeUndefined();
+  ctx.groupingConfiguration = { isGrouping: true };
+  ctx.isLazyLoading = true;
+  ctx.serverSideGrouper = { getRowById: (id: string) => id === evictedRow[0] ? evictedRow : undefined };
+  await flow(() => TablePanelView.prototype.onSelectionCellClick.call(ctx, {}, evictedRow, evictedRow[0]))();
+  expect([...ctx.checkboxSelection.selectedIds]).toEqual(["group 0 row"]);
+  expect(ctx.checkboxSelection.isValid).toBe(true);
+});
+
+test("a row that disappeared before its checkbox click was processed is not selected", async () => {
+  const { ctx } = createContext();
+  enableIndividualSelection(ctx);
+  ctx.groupingConfiguration = { isGrouping: false };
+  await flow(() => TablePanelView.prototype.onSelectionCellClick.call(ctx, {}, ["C"], "C"))();
+  expect([...ctx.checkboxSelection.selectedIds]).toEqual([]);
   expect(ctx.checkboxSelection.isValid).toBe(false);
 });
