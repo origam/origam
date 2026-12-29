@@ -160,28 +160,34 @@ public class ResponseCompactionFilter(NewItemTypeCatalogService catalogService)
         var compactedMembers = new List<Dictionary<string, object?>>();
         foreach (JsonElement member in members.EnumerateArray())
         {
+            string? readOnlyReason = member.GetStringOrNull(propertyName: "readOnlyReason");
             if (
                 !member.TryGetProperty(propertyName: "properties", out JsonElement properties)
                 || !TryReadProperties(
                     properties,
                     hints: null,
                     out string values,
-                    out List<string> errors
+                    out List<string> errors,
+                    includeReadOnly: readOnlyReason is not null
                 )
             )
             {
                 return null;
             }
 
-            compactedMembers.Add(
-                new Dictionary<string, object?>(StringComparer.Ordinal)
-                {
-                    ["id"] = member.GetStringOrNull(propertyName: "id"),
-                    ["name"] = member.GetStringOrNull(propertyName: "name"),
-                    ["props"] = values,
-                    ["errors"] = errors,
-                }
-            );
+            var compactedMember = new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["id"] = member.GetStringOrNull(propertyName: "id"),
+                ["name"] = member.GetStringOrNull(propertyName: "name"),
+                ["props"] = values,
+                ["errors"] = errors,
+            };
+            if (readOnlyReason is not null)
+            {
+                compactedMember["readOnlyReason"] = readOnlyReason;
+            }
+
+            compactedMembers.Add(compactedMember);
         }
 
         var summary = new Dictionary<string, object?>(StringComparer.Ordinal)
@@ -471,7 +477,8 @@ public class ResponseCompactionFilter(NewItemTypeCatalogService catalogService)
         IReadOnlyDictionary<string, string>? hints,
         out string values,
         out List<string> errors,
-        bool skipEmpty = false
+        bool skipEmpty = false,
+        bool includeReadOnly = false
     )
     {
         values = string.Empty;
@@ -505,7 +512,11 @@ public class ResponseCompactionFilter(NewItemTypeCatalogService catalogService)
                 property.GetStringOrNull(propertyName: "type") == CollectionPropertyType;
             if (
                 truncated
-                || (property.GetBooleanOrNull(propertyName: "readOnly") == true && !isCollection)
+                || (
+                    property.GetBooleanOrNull(propertyName: "readOnly") == true
+                    && !isCollection
+                    && !includeReadOnly
+                )
             )
             {
                 continue;

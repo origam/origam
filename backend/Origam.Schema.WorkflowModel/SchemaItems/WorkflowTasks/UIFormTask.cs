@@ -218,6 +218,12 @@ public class UIFormTask : WorkflowTask
     [Description("If true, the client will refresh its menu after saving data.")]
     [XmlAttribute("refreshPortalAfterSave")]
     public TrueFalseEnum RefreshPortalAfterSave { get; set; } = TrueFalseEnum.False;
+
+    [ChildItemCollection(
+        typeof(ContextReference),
+        typeof(DataConstantReference),
+        typeof(SystemFunctionCall)
+    )]
     public List<ISchemaItem> RefreshParameters
     {
         get

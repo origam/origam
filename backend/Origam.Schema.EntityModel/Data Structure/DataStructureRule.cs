@@ -45,6 +45,7 @@ public class DataStructureRule : AbstractSchemaItem
         : base(primaryKey) { }
 
     #region Properties
+    [ChildItemCollection(typeof(DataStructureRuleDependency))]
     public List<DataStructureRuleDependency> RuleDependencies =>
         ChildItemsByType<DataStructureRuleDependency>(DataStructureRuleDependency.CategoryConst);
     private int _priority = 100;

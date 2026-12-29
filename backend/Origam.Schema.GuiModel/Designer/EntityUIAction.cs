@@ -75,6 +75,8 @@ public abstract class EntityUIAction : AbstractSchemaItem
     #region Overriden AbstractDataEntityColumn Members
 
     public override string ItemType => CategoryConst;
+
+    [ChildItemCollection(typeof(EntityUIActionParameterMapping))]
     public List<EntityUIActionParameterMapping> ParameterMappings =>
         ChildItemsByType<EntityUIActionParameterMapping>(
             EntityUIActionParameterMapping.CategoryConst

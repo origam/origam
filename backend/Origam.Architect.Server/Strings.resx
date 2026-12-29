@@ -378,4 +378,10 @@
     <data name="Property_CollectionMemberNotFound" xml:space="preserve">
         <value>Item {0} was not found in {1}.</value>
     </data>
+    <data name="Property_CollectionMemberNotOwned" xml:space="preserve">
+        <value>"{0}" is not owned by "{1}". Its properties cannot be changed here.</value>
+    </data>
+    <data name="Property_CollectionMemberOutsideActivePackage" xml:space="preserve">
+        <value>"{0}" belongs to package "{1}", which is not active. Its properties cannot be changed here.</value>
+    </data>
 </root>

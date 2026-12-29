@@ -39,6 +39,7 @@ export const CollectionEditorDialog = observer(
     const run = runInFlowWithHandler(errorDialogController);
     const selectedMember = editorState.selectedMember;
     const removableId = selectedMember?.id;
+    const readOnlyReason = (selectedMember ?? editorState.unspecifiedAncestor)?.readOnlyReason;
 
     const runWithChosenAncestor = (action: () => void) => {
       if (!editorState.hasUnspecifiedAncestor) {
@@ -58,10 +59,13 @@ export const CollectionEditorDialog = observer(
       });
     };
 
-    const close = async () => {
-      await editorState.waitForRequests();
-      runWithChosenAncestor(props.onClose);
-    };
+    const close = () =>
+      run({
+        action: async () => {
+          await editorState.waitForChanges();
+          runWithChosenAncestor(props.onClose);
+        },
+      });
 
     return (
       <ModalWindow
@@ -125,6 +129,11 @@ export const CollectionEditorDialog = observer(
           </div>
           <div className={cn(S.column, S.propertiesColumn)}>
             <div className={S.label}>{T('Properties:', 'collection_editor_properties')}</div>
+            {readOnlyReason && (
+              <div className={S.readOnlyReason} data-test-id="collection-editor-read-only">
+                {readOnlyReason}
+              </div>
+            )}
             <div className={S.properties}>
               {selectedMember && (
                 <PropertyEditor

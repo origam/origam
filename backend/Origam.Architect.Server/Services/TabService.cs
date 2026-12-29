@@ -302,7 +302,6 @@ public class TabService(
 
     public void ApplyChanges(TabData tab, IPersistent item, List<PropertyChange> changes)
     {
-        tab.RememberSavedState(item);
         PropertyInfo[] properties = item.GetType().GetProperties();
         foreach (var change in changes)
         {
@@ -318,10 +317,17 @@ public class TabService(
             }
 
             object newValue = propertyParser.Parse(propertyToChange, change.Value, item);
+            object oldValue = propertyToChange.GetValue(item);
             // A setter may have side effects, e.g. a formatting rule renames itself.
-            if (!Equals(propertyToChange.GetValue(item), newValue))
+            if (Equals(oldValue, newValue))
             {
-                PropertyUtils.SetValue(propertyToChange, item, newValue);
+                continue;
+            }
+            PropertyUtils.SetValue(propertyToChange, item, newValue);
+            // Read back, the setter may store the parsed value converted, e.g. text as a number.
+            if (!Equals(oldValue, propertyToChange.GetValue(item)))
+            {
+                tab.IsDirty = true;
             }
         }
     }
@@ -363,36 +369,12 @@ public class TabService(
 
 public class TabData(ISchemaItem item, TabId id)
 {
-    private readonly ConcurrentDictionary<IPersistent, List<object>> savedStates = new();
-    private bool isMarkedDirty;
-
     public TabId Id { get; } = id;
     public ISchemaItem Item { get; } = item;
     public DocumentationComplete DocumentationData { get; set; }
     public DateTime OpenedAt { get; } = DateTime.Now;
 
-    public bool IsDirty
-    {
-        get =>
-            isMarkedDirty
-            || !Item.IsPersisted
-            || savedStates.Any(savedState =>
-                !PersistedStateReader.Read(savedState.Key).SequenceEqual(savedState.Value)
-            );
-        set
-        {
-            isMarkedDirty = value;
-            savedStates.Clear();
-        }
-    }
+    public bool IsDirty { get; set; }
 
     public bool IsStale { get; set; }
-
-    public void RememberSavedState(IPersistent part)
-    {
-        if (part.IsPersisted)
-        {
-            savedStates.GetOrAdd(part, PersistedStateReader.Read);
-        }
-    }
 }

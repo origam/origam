@@ -28,17 +28,21 @@ import { EditorProperty, toChanges } from '@editors/gridEditor/EditorProperty';
 import { IPropertyManager } from '@editors/propertyEditor/IPropertyManager';
 import { action, computed, observable } from 'mobx';
 
+const EmptyId = '00000000-0000-0000-0000-000000000000';
+
 interface ICollectionEditorMember {
   id: string | null;
   name: string;
+  readOnlyReason: string | null;
   properties: EditorProperty[];
 }
 
-type CollectionRequest = Generator<Promise<ICollectionData>, void, ICollectionData>;
+type CollectionRequest = Generator<Promise<unknown>, void, ICollectionData>;
 
 function toEditorMember(member: ICollectionMember): ICollectionEditorMember {
   return {
     ...member,
+    id: member.id === EmptyId ? null : member.id,
     properties: member.properties.map(property => new EditorProperty(property)),
   };
 }
@@ -48,11 +52,12 @@ export class CollectionEditorState implements IPropertyManager {
   @observable.ref accessor unspecifiedAncestor: ICollectionEditorMember | null = null;
   @observable private accessor isUnspecifiedAncestorShown = false;
   @observable.ref accessor newMembers: IDropDownValue[] = [];
-  @observable accessor selectedIndex = 0;
+  @observable private accessor requestedIndex = 0;
   @observable accessor selectedNewMember = '';
   @observable accessor isChangingMembers = false;
+  @observable.ref private accessor lastChange: Promise<void> | undefined;
   readonly isInDialog = true;
-  private lastRequest: Promise<unknown> = Promise.resolve();
+  private confirmedData!: ICollectionData;
 
   constructor(
     private schemaItemId: string,
@@ -74,13 +79,23 @@ export class CollectionEditorState implements IPropertyManager {
   }
 
   @computed
+  get hasPendingChanges(): boolean {
+    return this.lastChange !== undefined;
+  }
+
+  @computed
+  get selectedIndex(): number {
+    return Math.min(this.requestedIndex, this.members.length - 1);
+  }
+
+  @computed
   get selectedMember(): ICollectionEditorMember | undefined {
     return this.members[this.selectedIndex];
   }
 
   @action
   selectMember(index: number) {
-    this.selectedIndex = index;
+    this.requestedIndex = index;
   }
 
   @action
@@ -89,7 +104,8 @@ export class CollectionEditorState implements IPropertyManager {
   }
 
   *load(): CollectionRequest {
-    yield* this.send(() => this.architectApi.getCollection(this.schemaItemId, this.propertyName));
+    this.confirmedData = yield this.readCollection();
+    this.showConfirmedData();
   }
 
   *addMember(): CollectionRequest {
@@ -98,7 +114,7 @@ export class CollectionEditorState implements IPropertyManager {
     } else {
       yield* this.sendNewMember(this.selectedNewMember);
     }
-    this.selectedIndex = this.members.length - 1;
+    this.requestedIndex = this.members.length - 1;
   }
 
   *removeMember(memberId: string): CollectionRequest {
@@ -109,7 +125,6 @@ export class CollectionEditorState implements IPropertyManager {
         this.architectApi.removeCollectionMember(this.schemaItemId, this.propertyName, memberId),
       );
     }
-    this.selectedIndex = Math.max(0, Math.min(this.selectedIndex, this.members.length - 1));
   }
 
   *onPropertyUpdated(property: EditorProperty, value: PropertyValue): CollectionRequest {
@@ -131,8 +146,10 @@ export class CollectionEditorState implements IPropertyManager {
     );
   }
 
-  async waitForRequests(): Promise<void> {
-    await Promise.allSettled([this.lastRequest]);
+  async waitForChanges(): Promise<void> {
+    while (this.lastChange) {
+      await this.lastChange;
+    }
   }
 
   private *sendNewMember(newMember: string): CollectionRequest {
@@ -151,13 +168,34 @@ export class CollectionEditorState implements IPropertyManager {
   }
 
   private *send(request: () => Promise<ICollectionData>): CollectionRequest {
-    const currentRequest = this.lastRequest.then(request, request);
-    this.lastRequest = currentRequest;
-    const data = yield currentRequest;
-    this.onDataReceived(data);
-    if (currentRequest !== this.lastRequest) {
-      return;
+    const change = (this.lastChange ?? Promise.resolve()).then(() => this.confirm(request));
+    this.lastChange = change;
+    try {
+      yield change;
+    } finally {
+      if (change === this.lastChange) {
+        this.lastChange = undefined;
+        this.showConfirmedData();
+      }
     }
+  }
+
+  private async confirm(request: () => Promise<ICollectionData>): Promise<void> {
+    try {
+      this.confirmedData = await request();
+    } catch (error) {
+      this.confirmedData = await this.readCollection().catch(() => this.confirmedData);
+      throw error;
+    }
+  }
+
+  private readCollection(): Promise<ICollectionData> {
+    return this.architectApi.getCollection(this.schemaItemId, this.propertyName);
+  }
+
+  private showConfirmedData() {
+    const data = this.confirmedData;
+    this.onDataReceived(data);
     this.addedMembers = data.members.map(toEditorMember);
     this.unspecifiedAncestor = data.unspecifiedAncestor && toEditorMember(data.unspecifiedAncestor);
     this.newMembers = data.newMembers;

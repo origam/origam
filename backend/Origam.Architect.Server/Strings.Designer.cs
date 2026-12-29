@@ -433,6 +433,24 @@ namespace Origam.Architect.Server {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to &quot;{0}&quot; is not owned by &quot;{1}&quot;. Its properties cannot be changed here..
+        /// </summary>
+        internal static string Property_CollectionMemberNotOwned {
+            get {
+                return ResourceManager.GetString("Property_CollectionMemberNotOwned", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to &quot;{0}&quot; belongs to package &quot;{1}&quot;, which is not active. Its properties cannot be changed here..
+        /// </summary>
+        internal static string Property_CollectionMemberOutsideActivePackage {
+            get {
+                return ResourceManager.GetString("Property_CollectionMemberOutsideActivePackage", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to {0} is not a collection property..
         /// </summary>
         internal static string Property_NotCollection {

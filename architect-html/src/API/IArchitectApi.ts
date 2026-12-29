@@ -735,8 +735,9 @@ export type PropertyType =
 export type PropertyValue = boolean | number | string | string[] | null;
 
 export interface ICollectionMember {
-  id: string | null;
+  id: string;
   name: string;
+  readOnlyReason: string | null;
   properties: IApiEditorProperty[];
 }
 
