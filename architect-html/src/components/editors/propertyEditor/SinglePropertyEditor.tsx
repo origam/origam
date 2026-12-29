@@ -238,12 +238,14 @@ const SinglePropertyEditor = observer(
     };
 
     return (
-      <fieldset
-        className={S.root}
-        disabled={props.propertyManager.isLoadingDropDown && !isLoadingDropDown}
-      >
-        {renderControl(props.property)}
-      </fieldset>
+      <div className={S.root}>
+        <fieldset
+          className={S.root}
+          disabled={props.propertyManager.isLoadingDropDown && !isLoadingDropDown}
+        >
+          {renderControl(props.property)}
+        </fieldset>
+      </div>
     );
   },
 );

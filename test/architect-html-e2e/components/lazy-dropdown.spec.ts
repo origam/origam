@@ -43,6 +43,28 @@ async function setup(page: import("@playwright/test").Page, scenario = "grid") {
   await expect(page.getByTestId("property-select-Choice")).toBeVisible();
 }
 
+test("property inputs retain the sibling div used by designer editing and width checks", async ({
+  page,
+}) => {
+  await setup(page);
+  const value = page
+    .getByTestId("property-label-Name")
+    .locator("xpath=following-sibling::div[1]");
+  const input = page
+    .locator("span")
+    .filter({ hasText: /^Name$/ })
+    .locator("xpath=../following-sibling::div[1]//input");
+  await expect(value.locator("input")).toHaveValue("Original");
+  await expect(input).toBeEditable();
+  const outer = await value.boundingBox();
+  const inner = await value.locator("fieldset").boundingBox();
+  expect(outer).not.toBeNull();
+  expect(inner!.width).toBeCloseTo(outer!.width, 0);
+  await input.fill("Changed");
+  await page.evaluate(() => (window as any).dropdownTest.releaseUpdate());
+  await expect(input).toHaveValue("Changed");
+});
+
 for (const scenario of ["grid", "designer"]) {
   test(`${scenario}: waits for pending properties and uses the owning context`, async ({
     page,
