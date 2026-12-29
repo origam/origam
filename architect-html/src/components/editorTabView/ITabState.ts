@@ -29,6 +29,7 @@ export interface ITabState {
   label: string;
   isActive: boolean;
   isDirty: boolean;
+  isLoadingDropDown?: boolean;
   origamId?: string;
   validationErrors?: IValidationError[];
   warnings?: string[];
@@ -38,5 +39,10 @@ export interface ITabState {
 }
 
 export function canSave(tabState: ITabState): boolean {
-  return tabState.isDirty && !tabState.validationErrors?.length && !tabState.warnings?.length;
+  return (
+    !tabState.isLoadingDropDown &&
+    tabState.isDirty &&
+    !tabState.validationErrors?.length &&
+    !tabState.warnings?.length
+  );
 }

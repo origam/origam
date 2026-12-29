@@ -18,7 +18,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { RootStoreContext, T } from '@/main.tsx';
-import { IDropDownOptions, ICollectionMember, PropertyValue } from '@api/IArchitectApi';
+import { ICollectionMember, PropertyValue } from '@api/IArchitectApi';
 import { EditorProperty } from '@editors/gridEditor/EditorProperty.ts';
 import { CollectionEditorDialog } from '@editors/propertyEditor/CollectionEditorDialog.tsx';
 import { ColorPropertyInput } from '@editors/propertyEditor/ColorPropertyInput.tsx';
@@ -32,8 +32,9 @@ import {
 import S from '@editors/propertyEditor/SinglePropertyEditor.module.scss';
 import { UntypedPropertyInput } from '@editors/propertyEditor/UntypedPropertyInput.tsx';
 import { runInFlowWithHandler } from '@errors/runInFlowWithHandler.ts';
+import { flow } from 'mobx';
 import { observer } from 'mobx-react-lite';
-import { ReactNode, useContext, useRef, useState } from 'react';
+import { ReactNode, useContext, useState } from 'react';
 import { VscCopy, VscEllipsis } from 'react-icons/vsc';
 
 const NO_WHITESPACE_PROPERTIES = new Set(['Name', 'MappedObjectName']);
@@ -43,7 +44,7 @@ const SinglePropertyEditor = observer(
   (props: { property: EditorProperty; propertyManager: IPropertyManager; compact?: boolean }) => {
     const rootStore = useContext(RootStoreContext);
     const [isOpeningCollection, setIsOpeningCollection] = useState(false);
-    const dropDownRequest = useRef(0);
+    const [isLoadingDropDown, setIsLoadingDropDown] = useState(false);
 
     const handleCopyToClipboard = async () => {
       if (props.property.value != null) {
@@ -67,6 +68,7 @@ const SinglePropertyEditor = observer(
     );
 
     const onValueChange = (property: EditorProperty, value: PropertyValue) => {
+      if (property.readOnly || props.propertyManager.isLoadingDropDown) return;
       runInFlowWithHandler(rootStore.errorDialogController)({
         generator: function* () {
           const parsedValue =
@@ -139,23 +141,16 @@ const SinglePropertyEditor = observer(
         const select = (
           <FilterableSelect
             onOpen={() =>
-              runInFlowWithHandler(rootStore.errorDialogController)({
-                generator: function* () {
-                  const requestId = ++dropDownRequest.current;
-                  const editor = rootStore.editorTabViewState.activeEditorState;
-                  if (!editor?.origamId) return;
-                  const componentId = editor.componentProvider?.selectedComponent?.id;
-                  const options: IDropDownOptions = yield rootStore.architectApi.getDropDownValues({
-                    source: 'Property',
-                    schemaItemId: editor.origamId,
-                    propertyName: property.name,
-                    controlSetItemId: componentId,
-                  });
-                  if (requestId !== dropDownRequest.current) return;
-                  property.dropDownValues = options.values;
-                  property.dropDownError = options.error;
-                },
-              })
+              flow(function* () {
+                setIsLoadingDropDown(true);
+                try {
+                  if (props.propertyManager.loadDropDownValues) {
+                    yield* props.propertyManager.loadDropDownValues(property);
+                  }
+                } finally {
+                  setIsLoadingDropDown(false);
+                }
+              })()
             }
             options={property.dropDownValues}
             error={property.dropDownError}
@@ -242,7 +237,14 @@ const SinglePropertyEditor = observer(
       );
     };
 
-    return <div className={S.root}>{renderControl(props.property)}</div>;
+    return (
+      <fieldset
+        className={S.root}
+        disabled={props.propertyManager.isLoadingDropDown && !isLoadingDropDown}
+      >
+        {renderControl(props.property)}
+      </fieldset>
+    );
   },
 );
 

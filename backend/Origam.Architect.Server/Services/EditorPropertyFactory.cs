@@ -37,7 +37,10 @@ using Origam.Workbench.Services;
 
 namespace Origam.Architect.Server.Services;
 
-public class EditorPropertyFactory(IPersistenceService persistenceService)
+public class EditorPropertyFactory(
+    IPersistenceService persistenceService,
+    IDataLookupService lookupService
+)
 {
     // Spelling kept as is, the frontend expects this exact name.
     private const string LookupTypeName = "looukup";
@@ -89,11 +92,7 @@ public class EditorPropertyFactory(IPersistenceService persistenceService)
 
         object serializedValue = value switch
         {
-            _ when editedAsText => converter.ConvertToString(
-                context,
-                CultureInfo.InvariantCulture,
-                value
-            ),
+            _ when editedAsText => GetEditedTextValue(converter, context, instance, value),
             AbstractMenuItem menuItem when converter is MenuItemConverter => menuItem.Path,
             _ => ToSerializableValue(value, property, instance),
         };
@@ -108,6 +107,35 @@ public class EditorPropertyFactory(IPersistenceService persistenceService)
             description: description,
             readOnly: property.GetSetMethod() == null
         );
+    }
+
+    private string GetEditedTextValue(
+        TypeConverter converter,
+        Context context,
+        object instance,
+        object value
+    )
+    {
+        if (
+            instance is DataConstant constant
+            && constant.DataType != OrigamDataType.Boolean
+            && constant.DataLookupId != Guid.Empty
+            && value != null
+        )
+        {
+            // Avoid the converter's full-list query when only the selected label is needed.
+            return lookupService
+                .GetDisplayText(
+                    constant.DataLookupId,
+                    value,
+                    useCache: false,
+                    returnMessageIfNull: false,
+                    transactionId: null
+                )
+                ?.ToString()
+                ?? value.ToString();
+        }
+        return converter.ConvertToString(context, CultureInfo.InvariantCulture, value);
     }
 
     private DropDownValue[] SelectedValue(

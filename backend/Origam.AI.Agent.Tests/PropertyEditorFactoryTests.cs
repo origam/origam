@@ -28,14 +28,16 @@ using Origam.Architect.Server.Services;
 using Origam.DA.ObjectPersistence;
 using Origam.Schema;
 using Origam.Schema.EntityModel;
+using Origam.Schema.LookupModel;
 using Origam.Schema.RuleModel;
+using Origam.Workbench.Services;
 
 namespace Origam.AI.Agent.Tests;
 
 [TestFixture]
 public class PropertyEditorFactoryTests
 {
-    private readonly EditorPropertyFactory factory = new(null!);
+    private readonly EditorPropertyFactory factory = new(null!, null!);
 
     [TestCase(nameof(Sample.Choice))]
     [TestCase(nameof(Sample.ConvertedChoice))]
@@ -162,6 +164,60 @@ public class PropertyEditorFactoryTests
         });
     }
 
+    [TestCase(OrigamDataType.String, "stored-key")]
+    [TestCase(OrigamDataType.UniqueIdentifier, "3574ca3b-fdb2-4c31-a9cd-61e9c2a15c73")]
+    public void LookupConstantResolvesOnlyItsSelectedLabel(OrigamDataType dataType, string value)
+    {
+        var lookup = new DataServiceDataLookup();
+        var persistence = DispatchProxy.Create<IPersistenceProvider, EmptyPersistenceProvider>();
+        ((EmptyPersistenceProvider)persistence).Item = lookup;
+        var lookupService = DispatchProxy.Create<IDataLookupService, SingleValueLookupService>();
+        var probe = (SingleValueLookupService)lookupService;
+        var constant = new DataConstant
+        {
+            DataType = dataType,
+            XmlValue = value,
+            DataLookupId = lookup.Id,
+            PersistenceProvider = persistence,
+        };
+        var property = new EditorPropertyFactory(null!, lookupService).Create(
+            typeof(DataConstant).GetProperty(nameof(DataConstant.Value))!,
+            constant
+        );
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(property.Errors, Is.Null);
+            Assert.That(property.Type, Is.EqualTo("looukup"));
+            Assert.That(property.Value, Is.EqualTo("Selected label"));
+            Assert.That(property.DropDownValues, Has.Length.EqualTo(1));
+            Assert.That(property.DropDownValues[0].Name, Is.EqualTo("Selected label"));
+            Assert.That(property.DropDownValues[0].Value, Is.EqualTo("Selected label"));
+            Assert.That(probe.Calls, Is.EqualTo(1));
+            Assert.That(
+                probe.Arguments,
+                Is.EqualTo(new object?[] { lookup.Id, constant.Value, false, false, null })
+            );
+        });
+    }
+
+    public class SingleValueLookupService : DispatchProxy
+    {
+        public int Calls { get; private set; }
+        public object?[]? Arguments { get; private set; }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod?.Name != nameof(IDataLookupService.GetDisplayText))
+            {
+                throw new NotSupportedException("Only the selected value may be loaded.");
+            }
+            Calls++;
+            Arguments = args;
+            return "Selected label";
+        }
+    }
+
     [Test]
     public void SortFieldWithoutEntityKeepsItsTextEditor()
     {
@@ -188,11 +244,13 @@ public class PropertyEditorFactoryTests
 
     public class EmptyPersistenceProvider : DispatchProxy
     {
+        public ISchemaItem? Item { get; set; }
+
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
         {
             if (targetMethod?.Name == nameof(IPersistenceProvider.RetrieveInstance))
             {
-                return null;
+                return Item;
             }
             throw new NotSupportedException(targetMethod?.Name);
         }

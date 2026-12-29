@@ -71,7 +71,10 @@ const DeploymentScriptsEditor = observer(({ editorState }: { editorState: GridEd
                     const value = editorState.properties.find(x => x.name === 'CommandText')?.value;
                     return typeof value === 'string' ? value : '';
                   })()}
-                  readOnly={editorState.properties.find(x => x.name === 'CommandText')?.readOnly}
+                  readOnly={
+                    editorState.isLoadingDropDown ||
+                    editorState.properties.find(x => x.name === 'CommandText')?.readOnly
+                  }
                   onChange={text => handleInputChange(text)}
                 />
               </div>

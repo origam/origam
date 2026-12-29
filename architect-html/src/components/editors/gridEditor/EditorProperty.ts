@@ -21,6 +21,7 @@ import { computed, observable } from 'mobx';
 import {
   IApiEditorProperty,
   IDropDownValue,
+  IDropDownOptions,
   IPropertyChange,
   IPropertyUpdate,
   PropertyType,
@@ -67,6 +68,20 @@ export class EditorProperty implements IApiEditorProperty {
     this.description = apiProperty.description;
     this.readOnly = apiProperty.readOnly;
     this.errors = apiProperty.errors ?? [];
+  }
+
+  setDropDownOptions(options: IDropDownOptions) {
+    const selected = this.dropDownValues.find(
+      option =>
+        String(option.value) === String(this.value) ||
+        (this.type === 'enum' && option.name === this.value),
+    );
+    const values = options.values;
+    this.dropDownValues =
+      selected && !values.some(option => String(option.value) === String(selected.value))
+        ? [selected, ...values]
+        : values;
+    this.dropDownError = options.error;
   }
 
   update(propertyUpdate: IPropertyUpdate | undefined) {

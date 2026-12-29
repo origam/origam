@@ -19,7 +19,6 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 import {
   IArchitectApi,
-  IDropDownOptions,
   IParameterData,
   IParametersResult,
   ITransformResult,
@@ -49,8 +48,6 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
   @observable.shallow public accessor ruleSets: (ShemaItemInfo | undefined)[] = [];
   @observable accessor dataStructuresError: string | null = null;
   @observable accessor ruleSetsError: string | null = null;
-  private dataStructuresRequest = 0;
-  private ruleSetsRequest = 0;
   @observable public accessor sourceDataStructureId: string | undefined;
   @observable public accessor ruleSetId: string | undefined;
   private readonly gridEditorState: GridEditorState;
@@ -83,7 +80,7 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
   }
 
   get isXslReadOnly(): boolean {
-    return this.transformProperty?.readOnly ?? false;
+    return this.isLoadingDropDown || (this.transformProperty?.readOnly ?? false);
   }
 
   constructor(
@@ -132,6 +129,14 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
       this.ruleSetId = undefined;
       this.ruleSets = [];
     }
+  }
+
+  get isLoadingDropDown() {
+    return this.gridEditorState.isLoadingDropDown;
+  }
+
+  *loadDropDownValues(property: EditorProperty): Generator<Promise<any>, void, any> {
+    yield* this.gridEditorState.loadDropDownValues(property);
   }
 
   *save(): Generator<Promise<any>, void, any> {
@@ -220,29 +225,27 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
     this.parameterValues.set(name, value);
   }
 
-  *loadSettings(): Generator<Promise<IDropDownOptions>, void, IDropDownOptions> {
-    const requestId = ++this.dataStructuresRequest;
-    const options = yield this.architectApi.getDropDownValues({ source: 'DataStructures' });
-    if (requestId !== this.dataStructuresRequest) return;
+  *loadSettings(): Generator<Promise<any>, void, any> {
+    const options = yield* this.gridEditorState.loadDropDownOptions(() => ({
+      source: 'DataStructures',
+    }));
+    if (!options) return;
     this.dataStructuresError = options.error;
     this.datastructures = options.values.map(option =>
       option.value ? { name: option.name, schemaItemId: String(option.value) } : undefined,
     );
   }
 
-  *updateRuleSets(): Generator<Promise<IDropDownOptions>, void, IDropDownOptions> {
-    const requestId = ++this.ruleSetsRequest;
-    const targetId = this.targetDataStructureId;
-    if (!targetId) {
-      this.ruleSets = [];
-      this.ruleSetsError = null;
-      return;
-    }
-    const options = yield this.architectApi.getDropDownValues({
-      source: 'RuleSets',
-      schemaItemId: targetId,
+  *updateRuleSets(): Generator<Promise<any>, void, any> {
+    const options = yield* this.gridEditorState.loadDropDownOptions(() => {
+      if (!this.targetDataStructureId) {
+        this.ruleSets = [];
+        this.ruleSetsError = null;
+        return;
+      }
+      return { source: 'RuleSets', schemaItemId: this.targetDataStructureId };
     });
-    if (requestId !== this.ruleSetsRequest || targetId !== this.targetDataStructureId) return;
+    if (!options) return;
     this.ruleSetsError = options.error;
     this.ruleSets = options.values.map(option =>
       option.value ? { name: option.name, schemaItemId: String(option.value) } : undefined,

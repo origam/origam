@@ -112,7 +112,7 @@ export class ScreenSectionEditorState extends DesignerEditorState {
   }
 
   *save(): Generator<Promise<any>, void, any> {
-    yield when(() => !this.isUpdating);
+    yield when(() => !this.isUpdating && !this.isLoadingDropDown);
     if (this.isUpdateRequested) {
       yield* this.update();
     }

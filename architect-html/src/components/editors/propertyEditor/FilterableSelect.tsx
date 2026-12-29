@@ -44,7 +44,7 @@ const DEFAULT_ITEM_HEIGHT = 26;
 export const FilterableSelect = observer((props: FilterableSelectProps) => {
   const {
     options,
-    error,
+    error: suppliedError,
     selectedValue,
     disabled,
     className,
@@ -54,6 +54,9 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
     onChange,
     onOpen,
   } = props;
+
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const error = loadError ?? suppliedError;
 
   const selectedOption = useMemo(
     () => options.find(option => String(option.value) === String(selectedValue)),
@@ -141,20 +144,24 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
     if (!pendingSelection || isLoading) return;
     setPendingSelection(null);
     if (error) return;
+    if (allowCustomValue) {
+      commit(pendingSelection.filter, { keepFocus: true });
+      return;
+    }
     const matches = options.filter(option =>
       option.name.toLowerCase().includes(pendingSelection.filter.toLowerCase()),
     );
     const option = matches[pendingSelection.highlight];
     if (option) commit(option.value, { keepFocus: true });
-  }, [pendingSelection, isLoading, options, error, commit]);
+  }, [pendingSelection, isLoading, options, error, commit, allowCustomValue]);
 
   const finishEditing = useCallback(() => {
     if (!committedRef.current && filter != null) {
-      if (allowCustomValue) {
-        commit(filter, { keepFocus: true });
-      } else if (isLoading) {
+      if (isLoading) {
         committedRef.current = true;
         setPendingSelection({ filter, highlight });
+      } else if (allowCustomValue) {
+        commit(filter, { keepFocus: true });
       } else if (filteredOptions[highlight]) {
         commit(filteredOptions[highlight].value, { keepFocus: true });
       }
@@ -287,15 +294,23 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
   const visibleOptions = filteredOptions.slice(startIndex, endIndex);
 
   const openDropdown = () => {
-    if (disabled) return;
+    if (disabled && !isLoading) return;
+    if (isLoading) {
+      setOpen(true);
+      return;
+    }
     setPendingSelection(null);
     if (!open) {
       const sequence = ++loadSequence.current;
-      const request = onOpen?.();
-      setIsLoading(!!request);
-      request
-        ?.catch(() => {
-          if (sequence === loadSequence.current) setPendingSelection(null);
+      setLoadError(null);
+      setIsLoading(!!onOpen);
+      const loadOptions = async () => onOpen?.();
+      loadOptions()
+        .catch((cause: unknown) => {
+          if (sequence !== loadSequence.current) return;
+          committedRef.current = true;
+          setPendingSelection(null);
+          setLoadError(cause instanceof Error ? cause.message : String(cause));
         })
         .finally(() => {
           if (sequence === loadSequence.current) setIsLoading(false);
@@ -328,12 +343,12 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
       setHighlight(current => Math.max(0, current - 1));
       navigatedRef.current = true;
     } else if (event.key === 'Enter') {
-      if (allowCustomValue && (!navigatedRef.current || !filteredOptions[highlight])) {
+      if (open && isLoading) {
+        event.preventDefault();
+        if (filter != null) finishEditing();
+      } else if (allowCustomValue && (!navigatedRef.current || !filteredOptions[highlight])) {
         event.preventDefault();
         commit(filter ?? selectedValue, { keepFocus: true });
-      } else if (open && isLoading && filter != null) {
-        event.preventDefault();
-        finishEditing();
       } else if (open && filteredOptions[highlight]) {
         event.preventDefault();
         commit(filteredOptions[highlight].value, { keepFocus: true });
@@ -360,7 +375,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
       <input
         ref={inputRef}
         type="text"
-        disabled={disabled}
+        disabled={disabled && !isLoading}
         className={S.filterableInput}
         value={filter ?? selectedLabel}
         title={filter ?? selectedLabel}
@@ -391,7 +406,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
         type="button"
         className={S.selectButton}
         tabIndex={-1}
-        disabled={disabled}
+        disabled={disabled && !isLoading}
         aria-label={T('Show options', 'dropdown_show_options')}
         aria-expanded={open}
         data-test-id={dataTestId ? `${dataTestId}-toggle` : undefined}

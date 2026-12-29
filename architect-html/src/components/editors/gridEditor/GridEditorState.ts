@@ -18,7 +18,13 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { T } from '@/main';
-import { IArchitectApi, ICollectionMember, IUpdatePropertiesResult } from '@api/IArchitectApi';
+import {
+  IArchitectApi,
+  ICollectionMember,
+  IDropDownOptions,
+  IDropDownRequest,
+  IUpdatePropertiesResult,
+} from '@api/IArchitectApi';
 import { IEditorNode } from '@components/editorTabView/EditorTabViewState';
 import { ITabState, IValidationError } from '@/components/editorTabView/ITabState';
 import { ModelTreeState } from '@components/modelTree/ModelTreeState';
@@ -31,6 +37,8 @@ export const UnsentValueDelayMs = 300;
 export class GridEditorState implements ITabState, IPropertyManager {
   @observable accessor properties: EditorProperty[];
   @observable accessor isSaving = false;
+  @observable accessor isLoadingDropDown = false;
+  private propertyUpdates = new Set<Promise<IUpdatePropertiesResult>>();
   @observable accessor isActive = false;
   @observable accessor _isDirty: boolean;
   @observable.ref private accessor unsentProperty: EditorProperty | undefined;
@@ -85,6 +93,7 @@ export class GridEditorState implements ITabState, IPropertyManager {
   *save(): Generator<Promise<any>, void, any> {
     try {
       this.isSaving = true;
+      yield when(() => !this.isLoadingDropDown);
       yield* this.sendUnsentValue();
       if (this.validationErrors.length > 0) {
         throw new Error(T('Fix the errors to save', 'save_blocked_by_errors'));
@@ -152,10 +161,14 @@ export class GridEditorState implements ITabState, IPropertyManager {
     }
     property.value = value;
     const changes = toChanges(changedProperties);
-    const updateResult = (yield this.architectApi.updateProperties(
-      this.editorNode.origamId,
-      changes,
-    )) as IUpdatePropertiesResult;
+    const update = this.architectApi.updateProperties(this.editorNode.origamId, changes);
+    this.propertyUpdates.add(update);
+    let updateResult: IUpdatePropertiesResult;
+    try {
+      updateResult = yield update;
+    } finally {
+      this.propertyUpdates.delete(update);
+    }
     for (const property of this.properties) {
       // The server would echo the older value and overwrite what was typed meanwhile.
       if (property === this.unsentProperty) {
@@ -167,6 +180,29 @@ export class GridEditorState implements ITabState, IPropertyManager {
       property.update(propertyUpdate);
     }
     this._isDirty = updateResult.isDirty;
+  }
+
+  *loadDropDownOptions(
+    getRequest: () => IDropDownRequest | undefined,
+  ): Generator<Promise<any>, IDropDownOptions | undefined, any> {
+    if (this.isLoadingDropDown) return;
+    this.isLoadingDropDown = true;
+    try {
+      yield* this.sendUnsentValue();
+      yield Promise.all(this.propertyUpdates);
+      const request = getRequest();
+      if (request) return yield this.architectApi.getDropDownValues(request);
+    } finally {
+      this.isLoadingDropDown = false;
+    }
+  }
+
+  *loadDropDownValues(property: EditorProperty): Generator<Promise<any>, void, any> {
+    const options = yield* this.loadDropDownOptions(() => {
+      if (property.readOnly || !['enum', 'looukup', 'fieldBinding'].includes(property.type)) return;
+      return { source: 'Property', schemaItemId: this.origamId, propertyName: property.name };
+    });
+    if (options) property.setDropDownOptions(options);
   }
 
   *loadCollectionMembers(

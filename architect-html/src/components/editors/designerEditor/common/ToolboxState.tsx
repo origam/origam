@@ -17,13 +17,16 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { IDataSource } from '@api/IArchitectApi';
+import { IDataSource, IDropDownOptions } from '@api/IArchitectApi';
 import { TabViewState } from '@components/tabView/TabViewState';
-import { observable } from 'mobx';
+import { flow, observable } from 'mobx';
 
 export class ToolboxState {
   @observable.shallow accessor dataSources: IDataSource[];
   @observable accessor dataSourceError: string | null = null;
+  isLoadingDropDown: () => boolean = () => false;
+  loadDataSourceOptions?: () => Generator<Promise<any>, IDropDownOptions | undefined, any>;
+  pendingUpdates = new Set<Promise<string[]>>();
   @observable accessor name: string;
   @observable accessor selectedDataSourceId: string;
   @observable accessor isDirty: boolean = false;
@@ -43,20 +46,43 @@ export class ToolboxState {
     this.selectedDataSourceId = selectedDataSourceId;
   }
 
+  *loadDataSources(): Generator<Promise<any>, void, any> {
+    if (!this.loadDataSourceOptions) return;
+    const options = yield* this.loadDataSourceOptions();
+    if (!options) return;
+    this.dataSources = options.values.map(option => ({
+      name: option.name,
+      schemaItemId: String(option.value ?? ''),
+    }));
+    this.dataSourceError = options.error;
+  }
+
   selectedDataSourceIdChanged(value: string) {
     return function* (this: ToolboxState) {
+      if (this.isLoadingDropDown()) return;
       this.selectedDataSourceId = value;
-      const warnings = yield* this.updateTopProperties()();
+      const warnings = yield* this.sendTopProperties();
       if (this.onNameTopPropertiesChanged) {
         this.onNameTopPropertiesChanged(warnings);
       }
     }.bind(this);
   }
 
+  private *sendTopProperties(): Generator<Promise<string[]>, string[], string[]> {
+    const update = flow(this.updateTopProperties())();
+    this.pendingUpdates.add(update);
+    try {
+      return yield update;
+    } finally {
+      this.pendingUpdates.delete(update);
+    }
+  }
+
   nameChanged(value: string) {
     return function* (this: ToolboxState) {
+      if (this.isLoadingDropDown()) return;
       this.name = value;
-      const warnings = yield* this.updateTopProperties()();
+      const warnings = yield* this.sendTopProperties();
       if (this.onNameTopPropertiesChanged) {
         this.onNameTopPropertiesChanged(warnings);
       }

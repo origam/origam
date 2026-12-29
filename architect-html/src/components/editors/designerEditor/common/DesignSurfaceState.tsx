@@ -20,6 +20,8 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 import {
   IApiControl,
   IDesignerEditorData,
+  IDropDownOptions,
+  IDropDownRequest,
   IUpdatePropertiesResult,
   PropertyValue,
 } from '@api/IArchitectApi';
@@ -37,7 +39,7 @@ import {
 } from '@editors/designerEditor/common/Snapping';
 import { EditorProperty } from '@editors/gridEditor/EditorProperty';
 import { FlowHandlerInput } from '@errors/runInFlowWithHandler';
-import { action, observable } from 'mobx';
+import { action, flow, observable } from 'mobx';
 import { CancellablePromise } from 'mobx/dist/api/flow';
 import { ReactElement } from 'react';
 import {
@@ -53,6 +55,8 @@ export class DesignSurfaceState implements IComponentProvider {
   @observable accessor resizeState: ResizeState = idleResizeState();
   @observable.ref accessor snapLines: SnapLine[] = [];
   @observable accessor isTabOrderMode = false;
+  @observable accessor isLoadingDropDown = false;
+  private propertyUpdates = new Set<Promise<void>>();
   @observable private accessor tabOrderedIds: string[] = [];
   private snapTargetsCache: { container: Component | null; targets: SnapTargets } | null = null;
   panel: Component = null as any; // will be assigned in loadComponents
@@ -83,6 +87,11 @@ export class DesignSurfaceState implements IComponentProvider {
       componentId: string,
       properties: EditorProperty[],
     ) => Promise<ReactElement>,
+    private dropDownContext?: {
+      schemaItemId: string;
+      getValues: (request: IDropDownRequest) => Promise<IDropDownOptions>;
+      pendingUpdates: () => Iterable<Promise<unknown>>;
+    },
   ) {
     if (editorData.rootControl) {
       this.panelId = editorData.rootControl.id;
@@ -172,8 +181,61 @@ export class DesignSurfaceState implements IComponentProvider {
     property: EditorProperty,
     value: PropertyValue,
   ): Generator<Promise<IUpdatePropertiesResult>, void, IUpdatePropertiesResult> {
+    if (this.isLoadingDropDown) return;
     property.value = value;
-    yield* this.updateEditor() as any;
+    const update = flow(this.updateEditor)();
+    this.propertyUpdates.add(update);
+    try {
+      yield update as any;
+    } finally {
+      this.propertyUpdates.delete(update);
+    }
+  }
+
+  *loadDropDownOptions(
+    getRequest: () => IDropDownRequest | undefined,
+  ): Generator<Promise<any>, IDropDownOptions | undefined, any> {
+    if (this.isLoadingDropDown || !this.dropDownContext) return;
+    this.isLoadingDropDown = true;
+    try {
+      yield Promise.all([...this.propertyUpdates, ...this.dropDownContext.pendingUpdates()]);
+      const request = getRequest();
+      if (request) return yield this.dropDownContext.getValues(request);
+    } finally {
+      this.isLoadingDropDown = false;
+    }
+  }
+
+  *loadDropDownValues(property: EditorProperty): Generator<Promise<any>, void, any> {
+    const context = this.dropDownContext;
+    if (!context) return;
+    // Capture the owner before the update lifecycle replaces component instances.
+    const componentId = this.components.find(component =>
+      component.properties.includes(property),
+    )?.id;
+    if (!componentId) return;
+    const propertyName = property.name;
+    const findProperty = () =>
+      this.components
+        .find(component => component.id === componentId)
+        ?.properties.find(candidate => candidate.name === propertyName);
+    const options = yield* this.loadDropDownOptions(() => {
+      const currentProperty = findProperty();
+      if (
+        !currentProperty ||
+        currentProperty.readOnly ||
+        !['enum', 'looukup', 'fieldBinding'].includes(currentProperty.type)
+      )
+        return;
+      return {
+        source: 'Property',
+        schemaItemId: context.schemaItemId,
+        controlSetItemId: componentId,
+        propertyName,
+      };
+    });
+    const target = findProperty();
+    if (options && target) target.setDropDownOptions(options);
   }
 
   @action

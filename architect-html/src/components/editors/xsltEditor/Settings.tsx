@@ -20,10 +20,9 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 import { observer } from 'mobx-react-lite';
 import { XsltEditorState } from '@editors/gridEditor/XsltEditorState.ts';
 import S from '@editors/xsltEditor/Settings.module.scss';
-import { RootStoreContext, T } from '@/main';
-import { runInAction } from 'mobx';
-import { runInFlowWithHandler } from '@errors/runInFlowWithHandler.ts';
-import { ReactNode, useContext } from 'react';
+import { T } from '@/main';
+import { flow, runInAction } from 'mobx';
+import { ReactNode } from 'react';
 import SinglePropertyEditor from '@editors/propertyEditor/SinglePropertyEditor.tsx';
 import { EditorProperty } from '@editors/gridEditor/EditorProperty.ts';
 import { FilterableSelect } from '@editors/propertyEditor/FilterableSelect';
@@ -33,9 +32,6 @@ import {
 } from '@editors/propertyEditor/OpenReferenceButton.tsx';
 
 export const Settings = observer(({ editorState }: { editorState: XsltEditorState }) => {
-  const rootStore = useContext(RootStoreContext);
-
-  const run = runInFlowWithHandler(rootStore.errorDialogController);
   const dataStructureOptions = editorState.datastructures.map(structure => ({
     name: structure?.name ?? '',
     value: structure?.schemaItemId ?? '',
@@ -90,11 +86,12 @@ export const Settings = observer(({ editorState }: { editorState: XsltEditorStat
           <div>{T('Source Structure', 'source_structure_label')}</div>
           {renderSelectWithOpenButton(
             <FilterableSelect
+              disabled={editorState.isLoadingDropDown}
               className={S.structureSelect}
               options={dataStructureOptions}
               error={editorState.dataStructuresError}
               selectedValue={editorState.sourceDataStructureId ?? ''}
-              onOpen={() => run({ generator: () => editorState.loadSettings() })}
+              onOpen={() => flow(() => editorState.loadSettings())()}
               onChange={value =>
                 runInAction(() => {
                   editorState.sourceDataStructureId = value || undefined;
@@ -117,11 +114,12 @@ export const Settings = observer(({ editorState }: { editorState: XsltEditorStat
             <div>{T('Target Structure', 'target_structure_label')}</div>
             {renderSelectWithOpenButton(
               <FilterableSelect
+                disabled={editorState.isLoadingDropDown}
                 className={S.structureSelect}
                 options={dataStructureOptions}
                 error={editorState.dataStructuresError}
                 selectedValue={editorState.targetDataStructureId ?? ''}
-                onOpen={() => run({ generator: () => editorState.loadSettings() })}
+                onOpen={() => flow(() => editorState.loadSettings())()}
                 onChange={value =>
                   runInAction(() => {
                     editorState.targetDataStructureId = value || undefined;
@@ -141,11 +139,12 @@ export const Settings = observer(({ editorState }: { editorState: XsltEditorStat
           <div>{T('Rule Set', 'rule_set_label')}</div>
           {renderSelectWithOpenButton(
             <FilterableSelect
+              disabled={editorState.isLoadingDropDown}
               className={S.structureSelect}
               options={ruleSetOptions}
               error={editorState.ruleSetsError}
               selectedValue={editorState.ruleSetId ?? ''}
-              onOpen={() => run({ generator: () => editorState.updateRuleSets() })}
+              onOpen={() => flow(() => editorState.updateRuleSets())()}
               onChange={value =>
                 runInAction(() => {
                   editorState.ruleSetId = value || undefined;

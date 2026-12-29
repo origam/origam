@@ -33,6 +33,7 @@ import { SectionItem } from '@editors/designerEditor/common/SectionItem';
 import { ScreenToolboxState } from '@editors/designerEditor/screenEditor/ScreenToolboxState';
 import { EditorProperty, toChanges } from '@editors/gridEditor/EditorProperty';
 import { FlowHandlerInput } from '@errors/runInFlowWithHandler';
+import { when } from 'mobx';
 import { CancellablePromise } from 'mobx/dist/api/flow';
 import { ReactElement } from 'react';
 
@@ -177,6 +178,7 @@ export class ScreenEditorState extends DesignerEditorState {
   }
 
   *save(): Generator<Promise<any>, void, any> {
+    yield when(() => !this.isLoadingDropDown);
     yield this.architectApi.persistChanges(this.editorNode.origamId);
     yield* super.save();
   }
