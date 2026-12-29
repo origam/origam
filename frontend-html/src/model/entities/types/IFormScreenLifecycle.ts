@@ -81,6 +81,8 @@ export interface IFormScreenLifecycle02 extends IFormScreenLifecycleData {
 
   updateRadioButtonValue(dataView: IDataView, row: any, fieldName: string, newValue: string): Generator;
 
+  updateFieldInRows(dataView: IDataView, rowIds: string[], fieldName: string, newValue: any): Generator;
+
   onSaveSession(): Generator;
 
   onRequestScreenReload(): Generator;

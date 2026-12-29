@@ -97,6 +97,11 @@ function createContext() {
           dirty.clear();
         }
       },
+      *updateFieldInRows(_dataView: any, rowIds: string[], _fieldName: string, newValue: any) {
+        for (const id of rowIds) {
+          ctx.dataTable.getRowById(id)[ctx.selectionField.index] = newValue;
+        }
+      },
     },
     dataTable: {
       rows: [["A"], ["B"]],
@@ -146,6 +151,16 @@ function enableFieldSelection(ctx: any) {
   ctx.selectionMember = "Selected";
   ctx.selectionField = { name: "Selected", index: 1 };
   ctx.dataTable.rows = [["A", false], ["B", false]];
+}
+
+function recordResets(ctx: any) {
+  const resets: { rowIds: string[], fieldName: string, newValue: any }[] = [];
+  const updateFieldInRows = ctx.lifecycle.updateFieldInRows;
+  ctx.lifecycle.updateFieldInRows = function*(dataView: any, rowIds: string[], fieldName: string, newValue: any) {
+    resets.push({ rowIds, fieldName, newValue });
+    yield*updateFieldInRows(dataView, rowIds, fieldName, newValue);
+  };
+  return resets;
 }
 
 function createRealTable(ctx: any, kind: string) {
@@ -363,7 +378,7 @@ test("individual recovery clears partial checkbox changes before applying the ne
   expect([...ctx.checkboxSelection.selectedIds]).toEqual(["B"]);
 });
 
-test("field-backed recovery flushes a reset before restoring validity", async () => {
+test("field-backed recovery saves a reset before restoring validity", async () => {
   const { ctx } = createContext();
   enableIndividualSelection(ctx);
   enableFieldSelection(ctx);
@@ -376,6 +391,11 @@ test("field-backed recovery flushes a reset before restoring validity", async ()
   await expect(setAllSelectionStates(ctx, true)).rejects.toThrow("partial flush");
   expect(ctx.dataTable.rows[0][1]).toBe(true);
   const statesDuringRecovery: boolean[] = [];
+  const updateFieldInRows = ctx.lifecycle.updateFieldInRows;
+  ctx.lifecycle.updateFieldInRows = function*(...args: any[]) {
+    statesDuringRecovery.push(ctx.checkboxSelection.isValid);
+    yield*updateFieldInRows(...args);
+  };
   ctx.lifecycle.onFlushData = function*() {
     statesDuringRecovery.push(ctx.checkboxSelection.isValid);
     yield*flush();
@@ -394,7 +414,7 @@ test("a failed reset keeps actions blocked and does not apply the new choice", a
   ctx.checkboxSelection.invalidate();
   ctx.checkboxSelection.trackUpdatedRow("A");
   ctx.dataTable.rows[0][1] = true;
-  ctx.lifecycle.onFlushData = function*() { throw new Error("reset failed"); };
+  ctx.lifecycle.updateFieldInRows = function*() { throw new Error("reset failed"); };
   await expect(clickCheckbox(ctx, "B")).rejects.toThrow("reset failed");
   await actions.onActionClick(ctx)({}, action);
   expect(ctx.checkboxSelection.isValid).toBe(false);
@@ -407,9 +427,7 @@ test("a reset denied by a rule cannot restore selection validity", async () => {
   enableFieldSelection(ctx);
   ctx.checkboxSelection.invalidate();
   ctx.checkboxSelection.trackUpdatedRow("A");
-  const flush = ctx.lifecycle.onFlushData;
-  ctx.lifecycle.onFlushData = function*() {
-    yield*flush();
+  ctx.lifecycle.updateFieldInRows = function*() {
     ctx.dataTable.rows[0][1] = true;
   };
   await clickCheckbox(ctx, "B");
@@ -459,7 +477,7 @@ test("recovery preserves selections unrelated to the failed operation", async ()
   expect(ctx.checkboxSelection.recoveryRowIds.size).toBe(0);
 });
 
-test("field recovery flushes affected hidden rows and leaves unrelated rows alone", async () => {
+test("field recovery resets affected hidden rows and leaves unrelated edits alone", async () => {
   const { ctx } = createContext();
   enableFieldSelection(ctx);
   enableIndividualSelection(ctx);
@@ -478,13 +496,17 @@ test("field recovery flushes affected hidden rows and leaves unrelated rows alon
   // A is now filtered out; C and D were never part of the failed operation.
   container.sortedIds = ["B", "C"];
   table.setDirtyValue(table.getRowById("D")!, "Other", "unrelated edit");
-  const batches: string[][] = [];
+  table.setDirtyValue(table.getRowById("A")!, "Other", "edit of an affected row");
+  const resets = recordResets(ctx);
+  const flushes: string[][] = [];
   ctx.lifecycle.onFlushData = function*() {
-    batches.push(table.getDirtyValueRows().map(row => table.getRowId(row)));
+    flushes.push(table.getDirtyValueRows().map(row => table.getRowId(row)));
     yield*flush();
   };
   await clickCheckbox(ctx, "B");
-  expect(batches).toEqual([["B", "A"], ["B"]]);
+  expect(resets).toEqual([{ rowIds: ["A", "B"], fieldName: "Selected", newValue: false }]);
+  expect(flushes).toEqual([["B"]]);
+  expect([...table.getDirtyValues(table.getRowById("A")!)]).toEqual([["Other", "edit of an affected row"]]);
   expect(table.allRows).toEqual([["A", false], ["B", true], ["C", true], ["D", true]]);
   expect(table.getDirtyValues(table.getRowById("D")!).get("Other")).toBe("unrelated edit");
   expect([...ctx.checkboxSelection.selectedIds]).toEqual(["C", "D", "B"]);
@@ -621,15 +643,10 @@ test("a row reloaded while the discard question is open is recovered normally", 
   expect(askYesNoQuestion).toHaveBeenCalledTimes(1);
   await table.rowsContainer.set([["A", true], ["B", false], ["C", false], ["D", true]], 0, undefined);
   (table.rowsContainer as ListRowContainer).sortedIds = ["C"];
-  const batches: string[][] = [];
-  const flush = ctx.lifecycle.onFlushData;
-  ctx.lifecycle.onFlushData = function*() {
-    batches.push(table.getDirtyValueRows().map(row => table.getRowId(row)));
-    yield*flush();
-  };
+  const resets = recordResets(ctx);
   answer(true);
   await recovery;
-  expect(batches[0]).toEqual(["A", "B"]);
+  expect(resets).toEqual([{ rowIds: ["A", "B"], fieldName: "Selected", newValue: false }]);
   expect(table.additionalRowData.get("A")).toBe(missingEdits);
   expect(table.getRowById("A")![1]).toBe(false);
   expect(ctx.checkboxSelection.isValid).toBe(true);
@@ -698,4 +715,16 @@ test("Select All does not reselect records hidden by a filter during the flush",
   expect([...ctx.checkboxSelection.selectedIds]).toEqual(["B"]);
   expect(ctx.checkboxSelection.isValid).toBe(true);
   expect(ctx.checkboxSelection.isSelectAllChecked).toBe(true);
+});
+
+test("an ordinary flush after a failed Select All does not submit hidden records", async () => {
+  const { ctx } = createContext();
+  enableFieldSelection(ctx);
+  const table = createRealTable(ctx, "list");
+  await table.setRecords([["A", false], ["B", false]]);
+  table.setDirtyValue(table.getRowById("A")!, "Other", "unrelated edit");
+  ctx.lifecycle.onFlushData = function*() { throw new Error("update failed"); };
+  await expect(setAllSelectionStates(ctx, true)).rejects.toThrow("update failed");
+  (table.rowsContainer as ListRowContainer).sortedIds = ["B"];
+  expect(table.getDirtyValueRows().map(row => table.getRowId(row))).toEqual(["B"]);
 });

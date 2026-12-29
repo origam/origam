@@ -38,6 +38,7 @@ import {
 import { handleError } from "model/actions/handleError";
 import { refreshWorkQueues } from "model/actions/WorkQueues/refreshWorkQueues";
 import { IAction } from "model/entities/types/IAction";
+import { IUpdateData } from "model/entities/types/IApi";
 import {
   getBindingParametersFromParent
 } from "model/selectors/DataView/getBindingParametersFromParent";
@@ -895,17 +896,22 @@ export class FormScreenLifecycle02 implements IFormScreenLifecycle02 {
     }
   }
 
-  *flushData(ignoreUpdateErrors?: boolean) {
-    while(
-      this.workflowAbortEntered > 0 || 
-      this.workflowNextEntered > 0 || 
+  private *waitForWorkflowNavigationAndRowDeletion() {
+    while (
+      this.workflowAbortEntered > 0 ||
+      this.workflowNextEntered > 0 ||
       this.deleteRowEntered > 0
-    ) 
-      yield when(() => 
-        !this.workflowAbortEntered && 
-        !this.workflowNextEntered && 
+    ) {
+      yield when(() =>
+        !this.workflowAbortEntered &&
+        !this.workflowNextEntered &&
         !this.deleteRowEntered
-      )
+      );
+    }
+  }
+
+  *flushData(ignoreUpdateErrors?: boolean) {
+    yield*this.waitForWorkflowNavigationAndRowDeletion();
     try {
       this.flushDataEntered++;
       this.monitor.inFlow++;
@@ -936,7 +942,49 @@ export class FormScreenLifecycle02 implements IFormScreenLifecycle02 {
     }
   }
 
+  // Updates a single field, also in rows hidden by a filter, without submitting other
+  // pending edits of the rows.
+  *updateFieldInRows(dataView: IDataView, rowIds: string[], fieldName: string, newValue: any): any {
+    yield*this.waitForWorkflowNavigationAndRowDeletion();
+    try {
+      this.flushDataEntered++;
+      this.monitor.inFlow++;
+      const isResultProcessed = yield*this.sendUpdates(
+        dataView,
+        rowIds.map(rowId => ({ RowId: rowId, Values: { [fieldName]: newValue } }))
+      );
+      if (isResultProcessed && getFormScreen(this).requestSaveAfterUpdate) {
+        yield*this.saveSession();
+      }
+    } finally {
+      this.flushDataEntered--;
+      this.monitor.inFlow--;
+    }
+  }
+
   _processedUpdateObjectResults = new WeakSet<any>();
+
+  // Returns true if the server result was processed by this call.
+  private*sendUpdates(dataView: IDataView, updateData: IUpdateData[]): Generator<any, boolean, any> {
+    const updateObjectResult = yield this.updateRequestAggregator.enqueue({
+      SessionFormIdentifier: getSessionId(this),
+      Entity: dataView.entity,
+      UpdateData: updateData,
+    });
+    if (updateObjectResult === null) {
+      return false;
+    }
+    dataView.formFocusManager.stopAutoFocus();
+
+    // This might run more times in parallel, but we want to apply the result just once.
+    // Parallel promises will be resolved all by the same result of merged update request.
+    if (this._processedUpdateObjectResults.has(updateObjectResult)) {
+      return false;
+    }
+    this._processedUpdateObjectResults.add(updateObjectResult);
+    yield*processCRUDResult(dataView, updateObjectResult, false, dataView);
+    return true;
+  }
 
   private*runUpdateObject(dataView: IDataView): Generator<Promise<IUpdateChanges>, null | IUpdateChanges, IUpdateChanges> {
     const dirtyValueRows = dataView.dataTable.getDirtyValueRows();
@@ -949,28 +997,15 @@ export class FormScreenLifecycle02 implements IFormScreenLifecycle02 {
     if (!updateData || updateData.length === 0) {
       return null;
     }
-    const updateObjectResult = (yield this.updateRequestAggregator.enqueue({
-      SessionFormIdentifier: getSessionId(this),
-      Entity: dataView.entity,
-      UpdateData: updateData,
-    })) as any;
-    if (updateObjectResult === null){
+    const isResultProcessed = yield*this.sendUpdates(dataView, updateData);
+    if (!isResultProcessed) {
       return null;
     }
-    dataView.formFocusManager.stopAutoFocus();
-
-    // This might run more times in parallel, but we want to apply the result just once.
-    // Parallel promises will be resolved all by the same result of merged update request.
-    if (!this._processedUpdateObjectResults.has(updateObjectResult)) {
-      this._processedUpdateObjectResults.add(updateObjectResult);
-      yield*processCRUDResult(dataView, updateObjectResult, false, dataView) as any;
-      return {
-        dataViewId: dataView.id,
-        columnsChangedOnClient: updateData.flatMap(x => Object.keys(x.Values)),
-        columnsChangedOnServer: getChangedColumns(dataView, dirtyValueRows)
-      };
-    }
-    return null;
+    return {
+      dataViewId: dataView.id,
+      columnsChangedOnClient: updateData.flatMap(x => Object.keys(x.Values)),
+      columnsChangedOnServer: getChangedColumns(dataView, dirtyValueRows)
+    };
   }
 
   *updateRadioButtonValue(dataView: IDataView, row: any, fieldName: string, newValue: string): any {

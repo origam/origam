@@ -91,9 +91,9 @@ export function* resetInvalidSelection(ctx: any): Generator<any, boolean, any> {
       }
       for (const row of rows) {
         dataTable.deleteAdditionalCellData(row!, selectionMember);
-        dataTable.setDirtyValue(row!, selectionMember, false);
       }
-      yield*getFormScreenLifecycle(ctx).onFlushData();
+      // A flush would skip hidden rows and submit unrelated pending edits of the visible ones.
+      yield*getFormScreenLifecycle(ctx).updateFieldInRows(dataView, rowIds, selectionMember, false);
       if (getDataTable(ctx) !== dataTable) {
         return false;
       }
