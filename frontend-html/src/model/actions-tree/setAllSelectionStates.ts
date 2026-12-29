@@ -64,12 +64,17 @@ export function setAllSelectionStates(ctx: any, selectionState: boolean) {
             dataTable.setDirtyValue(dataTable.getRowById(rowId)!, selectionMember, selectionState);
           }
           yield*getFormScreenLifecycle(ctx).onFlushData();
+          const visibleRowIds = new Set(dataTable.rows.map(row => dataTable.getRowId(row)));
           for (const rowId of rowIds) {
             const row = dataTable.getRowById(rowId);
             if (getDataTable(ctx) !== dataTable || !row
               || dataTable.getDirtyValues(row).has(selectionMember)) {
               dataView.checkboxSelection.invalidate();
               return;
+            }
+            // A filter applied during the flush has already removed this row from the selection.
+            if (!visibleRowIds.has(rowId)) {
+              continue;
             }
             const newSelectionState = dataTable.getCellValueByDataSourceField(row, dataSourceField);
             yield*setSelectedStateRowId(ctx)(rowId, newSelectionState);

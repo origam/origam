@@ -26,6 +26,7 @@ import { onSelectionDialogActionButtonClick } from "model/actions-ui/SelectionDi
 import { IActionMode } from "model/entities/types/IAction";
 import { uiActionCriticalSection } from "model/actions/actionSync";
 import { DataTable } from "model/entities/DataTable";
+import { DataView } from "model/entities/DataView";
 import { ScrollRowContainer } from "model/entities/ScrollRowContainer";
 import { ListRowContainer } from "model/entities/ListRowContainer";
 import { TablePanelView } from "model/entities/TablePanelView/TablePanelView";
@@ -675,4 +676,26 @@ test("a row that disappeared before its checkbox click was processed is not sele
   await flow(() => TablePanelView.prototype.onSelectionCellClick.call(ctx, {}, ["C"], "C"))();
   expect([...ctx.checkboxSelection.selectedIds]).toEqual([]);
   expect(ctx.checkboxSelection.isValid).toBe(false);
+});
+
+test("Select All does not reselect records hidden by a filter during the flush", async () => {
+  const { ctx } = createContext();
+  enableFieldSelection(ctx);
+  const table = createRealTable(ctx, "list");
+  ctx.updateSelectedIds = DataView.prototype.updateSelectedIds;
+  await table.setRecords([["A", false], ["B", false]]);
+  const container = table.rowsContainer as ListRowContainer;
+  ctx.checkboxSelection.selectedIds.add("A");
+  const flush = ctx.lifecycle.onFlushData;
+  ctx.lifecycle.onFlushData = function*() {
+    yield*flush();
+    // The filter finishes while the update request is still running.
+    (container as any).filterConfiguration.filteringFunction = () => (row: any[]) => row[0] !== "A";
+    yield container.updateSortAndFilter();
+  };
+  await setAllSelectionStates(ctx, true);
+  expect(table.rows.map(row => table.getRowId(row))).toEqual(["B"]);
+  expect([...ctx.checkboxSelection.selectedIds]).toEqual(["B"]);
+  expect(ctx.checkboxSelection.isValid).toBe(true);
+  expect(ctx.checkboxSelection.isSelectAllChecked).toBe(true);
 });
