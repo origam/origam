@@ -64,7 +64,6 @@ export const Settings = observer(({ editorState }: { editorState: XsltEditorStat
         <div>{label}</div>
         <div className={S.selectWithOpenButton}>
           <FilterableSelect
-            disabled={editorState.isLoadingDropDown}
             className={S.structureSelect}
             options={isRuleSet ? editorState.ruleSets : editorState.datastructures}
             selectedValue={schemaItemId ?? ''}

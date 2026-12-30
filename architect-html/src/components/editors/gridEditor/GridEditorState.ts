@@ -28,7 +28,11 @@ import {
 import { IEditorNode } from '@components/editorTabView/EditorTabViewState';
 import { ITabState, IValidationError } from '@/components/editorTabView/ITabState';
 import { ModelTreeState } from '@components/modelTree/ModelTreeState';
-import { EditorProperty, toChanges } from '@editors/gridEditor/EditorProperty';
+import {
+  EditorProperty,
+  loadCurrentDropDownOptions,
+  toChanges,
+} from '@editors/gridEditor/EditorProperty';
 import { IPropertyManager } from '@editors/propertyEditor/IPropertyManager';
 import { computed, observable, when } from 'mobx';
 
@@ -37,7 +41,6 @@ export const UnsentValueDelayMs = 300;
 export class GridEditorState implements ITabState, IPropertyManager {
   @observable accessor properties: EditorProperty[];
   @observable accessor isSaving = false;
-  @observable accessor isLoadingDropDown = false;
   private propertyUpdates = new Set<Promise<IUpdatePropertiesResult>>();
   @observable accessor isActive = false;
   @observable accessor _isDirty: boolean;
@@ -93,7 +96,6 @@ export class GridEditorState implements ITabState, IPropertyManager {
   *save(): Generator<Promise<any>, void, any> {
     try {
       this.isSaving = true;
-      yield when(() => !this.isLoadingDropDown);
       yield* this.sendUnsentValue();
       if (this.validationErrors.length > 0) {
         throw new Error(T('Fix the errors to save', 'save_blocked_by_errors'));
@@ -185,16 +187,19 @@ export class GridEditorState implements ITabState, IPropertyManager {
   *loadDropDownOptions(
     getRequest: () => IDropDownRequest | undefined,
   ): Generator<Promise<any>, IDropDownOptions | undefined, any> {
-    if (this.isLoadingDropDown) return;
-    this.isLoadingDropDown = true;
-    try {
+    do {
       yield* this.sendUnsentValue();
       yield Promise.all(this.propertyUpdates);
-      const request = getRequest();
-      if (request) return yield this.architectApi.getDropDownValues(request);
-    } finally {
-      this.isLoadingDropDown = false;
-    }
+    } while (this.unsentProperty || this.isSendingUnsentValue || this.propertyUpdates.size);
+    const request = getRequest();
+    if (!request) return;
+    return yield* loadCurrentDropDownOptions(
+      () => this.architectApi.getDropDownValues(request),
+      () => [
+        getRequest(),
+        this.properties.map(property => [property.value, property.type, property.readOnly]),
+      ],
+    );
   }
 
   *loadDropDownValues(property: EditorProperty): Generator<Promise<any>, void, any> {

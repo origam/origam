@@ -97,7 +97,6 @@ const Toolbox = observer(
             <FilterableSelect
               className={S.dataSourceSelect}
               options={toolboxState.dataSources}
-              disabled={toolboxState.isLoadingDropDown()}
               onOpen={() => flow(() => toolboxState.loadDataSources())()}
               selectedValue={toolboxState.selectedDataSourceId ?? ''}
               onChange={value =>
@@ -110,7 +109,6 @@ const Toolbox = observer(
             <input
               type="text"
               value={toolboxState.name}
-              disabled={toolboxState.isLoadingDropDown()}
               onChange={e =>
                 run({
                   generator: toolboxState.nameChanged(e.target.value.replace(/\s+/gu, '')),

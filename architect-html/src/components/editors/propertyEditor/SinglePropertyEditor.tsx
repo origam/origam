@@ -44,7 +44,6 @@ const SinglePropertyEditor = observer(
   (props: { property: EditorProperty; propertyManager: IPropertyManager; compact?: boolean }) => {
     const rootStore = useContext(RootStoreContext);
     const [isOpeningCollection, setIsOpeningCollection] = useState(false);
-    const [isLoadingDropDown, setIsLoadingDropDown] = useState(false);
 
     const handleCopyToClipboard = async () => {
       if (props.property.value != null) {
@@ -68,7 +67,7 @@ const SinglePropertyEditor = observer(
     );
 
     const onValueChange = (property: EditorProperty, value: PropertyValue) => {
-      if (property.readOnly || props.propertyManager.isLoadingDropDown) return;
+      if (property.readOnly) return;
       runInFlowWithHandler(rootStore.errorDialogController)({
         generator: function* () {
           const parsedValue =
@@ -142,13 +141,8 @@ const SinglePropertyEditor = observer(
           <FilterableSelect
             onOpen={() =>
               flow(function* () {
-                setIsLoadingDropDown(true);
-                try {
-                  if (props.propertyManager.loadDropDownValues) {
-                    yield* props.propertyManager.loadDropDownValues(property);
-                  }
-                } finally {
-                  setIsLoadingDropDown(false);
+                if (props.propertyManager.loadDropDownValues) {
+                  yield* props.propertyManager.loadDropDownValues(property);
                 }
               })()
             }
@@ -237,16 +231,7 @@ const SinglePropertyEditor = observer(
       );
     };
 
-    return (
-      <div className={S.root}>
-        <fieldset
-          className={S.root}
-          disabled={props.propertyManager.isLoadingDropDown && !isLoadingDropDown}
-        >
-          {renderControl(props.property)}
-        </fieldset>
-      </div>
-    );
+    return <div className={S.root}>{renderControl(props.property)}</div>;
   },
 );
 

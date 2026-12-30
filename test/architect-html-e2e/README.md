@@ -36,12 +36,13 @@ yarn test:e2e:integration:ui
 
 This opens the Playwright UI runner so you can watch and debug the tests interactively.
 
-## Dropdown component regressions
+## Dropdown regressions
 
-Run `yarn test:e2e:components` to test lazy dropdown synchronization, request context,
-labels and local error recovery with controlled API promises. This suite starts
-only the frontend; it does not require the backend, a model or a database.
-Set `PW_HTTP=true` to run the frontend over HTTP.
+Dropdown loading, synchronization, invalidation and keyboard navigation are covered
+by the existing data-constant, properties-panel and code-editor integration tests.
+They use controlled HTTP responses against the running application and run in the
+normal integration CI shards. Run them with `yarn test:e2e:integration` and the
+corresponding paths under `integration/`.
 
 ## CI execution
 

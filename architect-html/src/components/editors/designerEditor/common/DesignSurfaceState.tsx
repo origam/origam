@@ -37,7 +37,7 @@ import {
   snapResize,
   SnapTargets,
 } from '@editors/designerEditor/common/Snapping';
-import { EditorProperty } from '@editors/gridEditor/EditorProperty';
+import { EditorProperty, loadCurrentDropDownOptions } from '@editors/gridEditor/EditorProperty';
 import { FlowHandlerInput } from '@errors/runInFlowWithHandler';
 import { action, flow, observable } from 'mobx';
 import { CancellablePromise } from 'mobx/dist/api/flow';
@@ -55,7 +55,6 @@ export class DesignSurfaceState implements IComponentProvider {
   @observable accessor resizeState: ResizeState = idleResizeState();
   @observable.ref accessor snapLines: SnapLine[] = [];
   @observable accessor isTabOrderMode = false;
-  @observable accessor isLoadingDropDown = false;
   private propertyUpdates = new Set<Promise<void>>();
   @observable private accessor tabOrderedIds: string[] = [];
   private snapTargetsCache: { container: Component | null; targets: SnapTargets } | null = null;
@@ -91,6 +90,7 @@ export class DesignSurfaceState implements IComponentProvider {
       schemaItemId: string;
       getValues: (request: IDropDownRequest) => Promise<IDropDownOptions>;
       pendingUpdates: () => Iterable<Promise<unknown>>;
+      dependencies: () => unknown;
     },
   ) {
     if (editorData.rootControl) {
@@ -181,7 +181,6 @@ export class DesignSurfaceState implements IComponentProvider {
     property: EditorProperty,
     value: PropertyValue,
   ): Generator<Promise<IUpdatePropertiesResult>, void, IUpdatePropertiesResult> {
-    if (this.isLoadingDropDown) return;
     property.value = value;
     const update = flow(this.updateEditor)();
     this.propertyUpdates.add(update);
@@ -195,15 +194,26 @@ export class DesignSurfaceState implements IComponentProvider {
   *loadDropDownOptions(
     getRequest: () => IDropDownRequest | undefined,
   ): Generator<Promise<any>, IDropDownOptions | undefined, any> {
-    if (this.isLoadingDropDown || !this.dropDownContext) return;
-    this.isLoadingDropDown = true;
-    try {
-      yield Promise.all([...this.propertyUpdates, ...this.dropDownContext.pendingUpdates()]);
-      const request = getRequest();
-      if (request) return yield this.dropDownContext.getValues(request);
-    } finally {
-      this.isLoadingDropDown = false;
+    const context = this.dropDownContext;
+    if (!context) return;
+    let pending;
+    while ((pending = [...this.propertyUpdates, ...context.pendingUpdates()]).length) {
+      yield Promise.all(pending);
     }
+    const request = getRequest();
+    if (!request) return;
+    return yield* loadCurrentDropDownOptions(
+      () => context.getValues(request),
+      () => [
+        getRequest(),
+        context.dependencies(),
+        request.source === 'Property'
+          ? this.components
+              .find(component => component.id === request.controlSetItemId)
+              ?.properties.map(property => [property.value, property.type, property.readOnly])
+          : undefined,
+      ],
+    );
   }
 
   *loadDropDownValues(property: EditorProperty): Generator<Promise<any>, void, any> {

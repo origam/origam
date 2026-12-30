@@ -46,10 +46,6 @@ export abstract class DesignerEditorState implements IDesignerEditorState {
     return this.toolbox.name;
   }
 
-  get isLoadingDropDown() {
-    return this.surface.isLoadingDropDown;
-  }
-
   get componentProvider() {
     return this.surface;
   }
@@ -77,9 +73,9 @@ export abstract class DesignerEditorState implements IDesignerEditorState {
         schemaItemId: editorNode.origamId,
         getValues: request => architectApi.getDropDownValues(request),
         pendingUpdates: () => toolbox.pendingUpdates,
+        dependencies: () => [toolbox.name, toolbox.selectedDataSourceId],
       },
     );
-    toolbox.isLoadingDropDown = () => this.surface.isLoadingDropDown;
     toolbox.loadDataSourceOptions = () =>
       this.surface.loadDropDownOptions(() => ({
         source: 'DataSources',

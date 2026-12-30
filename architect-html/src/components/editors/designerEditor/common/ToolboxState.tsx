@@ -24,7 +24,6 @@ import { flow, observable } from 'mobx';
 
 export class ToolboxState {
   @observable.shallow accessor dataSources: IDropDownValue[];
-  isLoadingDropDown: () => boolean = () => false;
   loadDataSourceOptions?: () => Generator<Promise<any>, IDropDownOptions | undefined, any>;
   pendingUpdates = new Set<Promise<string[]>>();
   @observable accessor name: string;
@@ -62,7 +61,6 @@ export class ToolboxState {
 
   selectedDataSourceIdChanged(value: string) {
     return function* (this: ToolboxState) {
-      if (this.isLoadingDropDown()) return;
       this.selectedDataSourceId = value;
       const warnings = yield* this.sendTopProperties();
       if (this.onNameTopPropertiesChanged) {
@@ -83,7 +81,6 @@ export class ToolboxState {
 
   nameChanged(value: string) {
     return function* (this: ToolboxState) {
-      if (this.isLoadingDropDown()) return;
       this.name = value;
       const warnings = yield* this.sendTopProperties();
       if (this.onNameTopPropertiesChanged) {

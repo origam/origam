@@ -285,7 +285,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
   const visibleOptions = filteredOptions.slice(startIndex, endIndex);
 
   const openDropdown = () => {
-    if (disabled && !isLoading) return;
+    if (disabled) return;
     if (isLoading) {
       setOpen(true);
       return;
@@ -301,7 +301,12 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
           if (sequence !== loadSequence.current) return;
           committedRef.current = true;
           setPendingSelection(null);
-          setLoadError(cause instanceof Error ? cause.message : String(cause));
+          if (cause instanceof DOMException && cause.name === 'AbortError') {
+            setOpen(false);
+            setFilter(null);
+          } else {
+            setLoadError(cause instanceof Error ? cause.message : String(cause));
+          }
         })
         .finally(() => {
           if (sequence === loadSequence.current) setIsLoading(false);
@@ -366,7 +371,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
       <input
         ref={inputRef}
         type="text"
-        disabled={disabled && !isLoading}
+        disabled={disabled}
         className={S.filterableInput}
         value={filter ?? selectedLabel}
         title={filter ?? selectedLabel}
@@ -397,7 +402,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
         type="button"
         className={S.selectButton}
         tabIndex={-1}
-        disabled={disabled && !isLoading}
+        disabled={disabled}
         aria-label={T('Show options', 'dropdown_show_options')}
         aria-expanded={open}
         data-test-id={dataTestId ? `${dataTestId}-toggle` : undefined}

@@ -97,7 +97,9 @@ for (const {
         await page.getByTestId(`tree-toggle-${folder}`).click();
       }
       await page.getByTestId(`tree-node-${node}`).dblclick();
-      await expect(editorCodeArea(page)).toContainText(loadedText, { timeout: 30_000 });
+      await expect(editorCodeArea(page)).toContainText(loadedText, {
+        timeout: 30_000,
+      });
 
       await editorCodeArea(page).click();
       await page.keyboard.press('Control+Home');
@@ -106,6 +108,67 @@ for (const {
       }
       await page.keyboard.press('End');
     });
+
+    if (editor === 'transformation') {
+      test('dropdowns flush pending XSL edits and never lock the text editor', async ({ page }) => {
+        let releaseUpdate!: () => void;
+        let releaseOptions!: () => void;
+        const pendingUpdate = new Promise<void>(resolve => {
+          releaseUpdate = resolve;
+        });
+        const pendingOptions = new Promise<void>(resolve => {
+          releaseOptions = resolve;
+        });
+        const events: string[] = [];
+        await page.route('**/PropertyEditor/Update', async route => {
+          events.push('update');
+          const response = await route.fetch();
+          await pendingUpdate;
+          await route.fulfill({ response });
+        });
+        await page.route('**/DropDown/GetValues', async route => {
+          events.push('options');
+          await pendingOptions;
+          await route.fulfill({
+            json: {
+              values: [
+                {
+                  name: 'Stale structure',
+                  value: '59a9845b-bff1-4f48-960a-89df8caa011c',
+                },
+              ],
+              error: null,
+            },
+          });
+        });
+        try {
+          await page.keyboard.insertText('<!--pending-dropdown-->');
+          await page
+            .getByText('Settings', { exact: true })
+            .and(page.locator(':not([data-test-id="topbar-settings"] *)'))
+            .click();
+          await page.getByTestId('xslt-source-structure-toggle').click();
+          await expect(page.locator('body > ul > li')).toHaveText(['Loading...']);
+          await expect.poll(() => events).toEqual(['update']);
+          releaseUpdate();
+          await expect.poll(() => events).toEqual(['update', 'options']);
+          await page.getByText('XSL', { exact: true }).click();
+          await editorCodeArea(page).click();
+          await page.keyboard.press('Control+End');
+          await page.keyboard.insertText('<!--still-editable-->');
+          await expect(editorCodeArea(page)).toContainText('<!--still-editable-->');
+          const loaded = page.waitForResponse(response =>
+            response.url().includes('/DropDown/GetValues'),
+          );
+          releaseOptions();
+          await loaded;
+          await page.waitForLoadState('networkidle');
+        } finally {
+          releaseUpdate();
+          releaseOptions();
+        }
+      });
+    }
 
     test('caret stays in place while property updates are slow', async ({ page }) => {
       await page.route(

@@ -78,7 +78,7 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
   }
 
   get isXslReadOnly(): boolean {
-    return this.isLoadingDropDown || (this.transformProperty?.readOnly ?? false);
+    return this.transformProperty?.readOnly ?? false;
   }
 
   constructor(
@@ -127,10 +127,6 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
       this.ruleSetId = undefined;
       this.ruleSets = [];
     }
-  }
-
-  get isLoadingDropDown() {
-    return this.gridEditorState.isLoadingDropDown;
   }
 
   *loadDropDownValues(property: EditorProperty): Generator<Promise<any>, void, any> {
@@ -237,13 +233,11 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
   }
 
   *updateRuleSets(): Generator<Promise<any>, void, any> {
-    const options = yield* this.gridEditorState.loadDropDownOptions(() => {
-      if (!this.targetDataStructureId) {
-        this.ruleSets = [];
-        return;
-      }
-      return { source: 'RuleSets', schemaItemId: this.targetDataStructureId };
-    });
+    const options = yield* this.gridEditorState.loadDropDownOptions(() =>
+      this.targetDataStructureId
+        ? { source: 'RuleSets', schemaItemId: this.targetDataStructureId }
+        : undefined,
+    );
     if (!options) return;
     this.ruleSets = preserveSelectedOptions(options.values, this.ruleSets, this.ruleSetId);
   }

@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { computed, observable } from 'mobx';
+import { computed, observable, reaction } from 'mobx';
 import {
   IApiEditorProperty,
   IDropDownValue,
@@ -94,6 +94,24 @@ export class EditorProperty implements IApiEditorProperty {
     this.dropDownValues = propertyUpdate.dropDownValues;
     this.dropDownError = propertyUpdate.dropDownError;
     this.value = propertyUpdate.value;
+  }
+}
+
+// A property update can finish while options are being fetched. Never offer that stale list.
+export function* loadCurrentDropDownOptions(
+  getValues: () => Promise<IDropDownOptions>,
+  dependencies: () => unknown,
+): Generator<Promise<IDropDownOptions>, IDropDownOptions, IDropDownOptions> {
+  let invalidated = false;
+  const dispose = reaction(dependencies, () => {
+    invalidated = true;
+  });
+  try {
+    const options = yield getValues();
+    if (invalidated) throw new DOMException('', 'AbortError');
+    return options;
+  } finally {
+    dispose();
   }
 }
 

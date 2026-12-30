@@ -108,6 +108,48 @@ test.describe('Properties panel follows the active section tab (real backend)', 
     await tabs.open(request, [ARRAY_TEST_SECTION, DETAIL_SECTION]);
   });
 
+  test('a pending dropdown retains its owning component when another tab becomes active', async ({
+    page,
+  }) => {
+    await tabs.activate(ARRAY_TEST_SECTION);
+    await tabs.selectWidget(ARRAY_TEST_SECTION);
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    let updating = false;
+    await page.route('**/SectionEditor/Update', async route => {
+      const response = await route.fetch();
+      updating = true;
+      await pending;
+      await route.fulfill({ response });
+    });
+    await page.route('**/DropDown/GetValues', route =>
+      route.fulfill({ json: { values: [], error: null } }),
+    );
+    try {
+      await page.getByTestId('property-input-Caption').fill('Pending caption');
+      await expect.poll(() => updating).toBe(true);
+      await page.getByTestId('property-select-StyleId-toggle').click();
+      await expect(page.locator('body > ul > li')).toHaveText(['Loading...']);
+      await tabs.activate(DETAIL_SECTION);
+      await tabs.selectWidget(DETAIL_SECTION);
+      const loaded = page.waitForResponse(response =>
+        response.url().includes('/DropDown/GetValues'),
+      );
+      release();
+      expect((await loaded).request().postDataJSON()).toMatchObject({
+        schemaItemId: ARRAY_TEST_SECTION.schemaItemId,
+        controlSetItemId: ARRAY_TEST_SECTION.widgetId,
+        propertyName: 'StyleId',
+      });
+      await expect(page.getByTestId('property-input-Caption')).not.toHaveValue('Pending caption');
+      await expect(tabs.componentSelect).toHaveValue(DETAIL_SECTION.widgetId);
+    } finally {
+      release();
+    }
+  });
+
   test('switching tabs shows the selection of the active section', async () => {
     await tabs.activate(ARRAY_TEST_SECTION);
     await tabs.selectWidget(ARRAY_TEST_SECTION);
@@ -187,3 +229,122 @@ test.describe('Properties panel follows the active screen tab (real backend)', (
     }
   });
 });
+
+for (const { tab, updatePath } of [
+  { tab: ARRAY_TEST_SECTION, updatePath: '/SectionEditor/Update' },
+  { tab: WIDGET_SECTION_TEST_SCREEN, updatePath: '/ScreenEditor/Update' },
+]) {
+  test.describe(`Dropdowns in ${updatePath} (real backend)`, () => {
+    let tabs: DesignerTabs;
+    test.beforeEach(async ({ page, request }) => {
+      await resetBackend(request);
+      await activatePackage(request, 'Widgets');
+      tabs = new DesignerTabs(page);
+      await tabs.open(request, [tab]);
+      await tabs.selectWidget(tab);
+    });
+
+    test('options wait for the existing designer update lifecycle without locking other fields', async ({
+      page,
+    }) => {
+      let release!: () => void;
+      const pending = new Promise<void>(resolve => {
+        release = resolve;
+      });
+      const events: string[] = [];
+      let updates = 0;
+      await page.route(`**${updatePath}`, async route => {
+        const response = await route.fetch();
+        updates++;
+        await pending;
+        events.push('updated');
+        await route.fulfill({ response });
+      });
+      await page.route('**/DropDown/GetValues', route => {
+        expect(route.request().postDataJSON()).toMatchObject({
+          source: 'Property',
+          schemaItemId: tab.schemaItemId,
+          controlSetItemId: tab.widgetId,
+          propertyName: 'StyleId',
+        });
+        events.push('options');
+        return route.fulfill({
+          json: { values: [{ name: 'Loaded style', value: '' }], error: null },
+        });
+      });
+      try {
+        await tabs.propertyInput('Top').fill('123');
+        await tabs.propertyInput('Top').press('Tab');
+        await expect.poll(() => updates).toBe(1);
+        await page.getByTestId('property-select-StyleId-toggle').click();
+        await expect(page.locator('body > ul > li')).toHaveText(['Loading...']);
+        await expect(tabs.propertyInput('Left')).toBeEditable();
+        await tabs.propertyInput('Left').fill('42');
+        await tabs.propertyInput('Left').press('Tab');
+        expect(events).toEqual([]);
+        await page.getByTestId('property-select-StyleId').locator('input').press('ArrowDown');
+        release();
+        await expect.poll(() => events).toEqual(['updated', 'updated', 'options']);
+        await expect(
+          page.locator('body > ul > li').filter({ hasText: /^Loaded style$/ }),
+        ).toBeVisible();
+      } finally {
+        release();
+      }
+    });
+
+    test('a component property change invalidates a delayed lookup response', async ({ page }) => {
+      let release!: () => void;
+      const pending = new Promise<void>(resolve => {
+        release = resolve;
+      });
+      let requests = 0;
+      await page.route('**/DropDown/GetValues', async route => {
+        const first = ++requests === 1;
+        if (first) await pending;
+        await route.fulfill({
+          json: {
+            values: [
+              {
+                name: first ? 'Stale style' : 'Fresh style',
+                value: '59a9845b-bff1-4f48-960a-89df8caa011c',
+              },
+            ],
+            error: null,
+          },
+        });
+      });
+      const input = page.getByTestId('property-select-StyleId').locator('input');
+      const label = await input.inputValue();
+      try {
+        await input.fill('Stale');
+        await expect.poll(() => requests).toBe(1);
+        await input.press('Tab');
+        const updated = page.waitForResponse(response => response.url().includes(updatePath));
+        await page.getByTestId('property-input-SchemaItemName').fill('DropdownEdited');
+        await updated;
+        const loaded = page.waitForResponse(response =>
+          response.url().includes('/DropDown/GetValues'),
+        );
+        release();
+        await loaded;
+        await page.waitForLoadState('networkidle');
+        await expect(input).toHaveValue(label);
+        await expect(page.getByTestId('property-select-StyleId-toggle')).toHaveAttribute(
+          'aria-expanded',
+          'false',
+        );
+        expect(requests).toBe(1);
+        await input.press('ArrowDown');
+        await expect(
+          page.locator('body > ul > li').filter({ hasText: /^Fresh style$/ }),
+        ).toBeVisible();
+        await expect(
+          page.locator('body > ul > li').filter({ hasText: /^Stale style$/ }),
+        ).toHaveCount(0);
+      } finally {
+        release();
+      }
+    });
+  });
+}
