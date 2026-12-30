@@ -59,7 +59,8 @@ import { getFormScreenLifecycle } from "model/selectors/FormScreen/getFormScreen
 import { hasSelectedRowId, resetInvalidSelection, setSelectedStateRowId, updateSelectionHeader } from "model/actions-tree/selectionCheckboxes";
 import { isLazyLoading } from "model/selectors/isLazyLoading";
 
-// Groups keep displaying rows which the data table has already evicted. Such rows can
+// Server-side groups render their own copy of the rows. The data table holds a limited
+// number of chunks and may have dropped rows that a group still displays. Such rows can
 // only be selected by ID, because writing the SelectionMember value requires the row
 // to be in the data table.
 function findSelectableRow(tablePanelView: TablePanelView, rowId: string): any[] | undefined {
