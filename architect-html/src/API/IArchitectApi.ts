@@ -781,13 +781,13 @@ export interface IApiEditorProperty {
 }
 
 export type IDropDownRequest =
-  | { source: 'Property'; schemaItemId: string; propertyName: string; controlSetItemId?: string }
   | {
       source: 'Property';
       schemaItemId: string;
       propertyName: string;
-      collectionName: string;
-      memberId: string;
+      controlSetItemId?: string;
+      collectionName?: string;
+      memberId?: string;
     }
   | { source: 'DataStructures' }
   | { source: 'DataSources'; schemaItemId: string }
