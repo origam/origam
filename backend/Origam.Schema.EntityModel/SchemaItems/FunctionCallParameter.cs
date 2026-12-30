@@ -85,6 +85,20 @@ public class FunctionCallParameter : AbstractSchemaItem
             typeof(EntityFilterReference),
             typeof(EntityFilterLookupReference),
         };
+
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(EntityFilterReference))
+        {
+            itemName = "NewEntityFilterReference";
+        }
+        else if (typeof(T) == typeof(EntityFilterLookupReference))
+        {
+            itemName = "NewEntityFilterLookupReference";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
     #endregion
     #region IComparable Members
     public override int CompareTo(object obj)

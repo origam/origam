@@ -97,7 +97,7 @@ public class ParameterReference : AbstractSchemaItem
         set
         {
             this.ParameterId = (Guid)value.PrimaryKey["Id"];
-            if (this.Name == null || this.Name == "NewParameterReference")
+            if (this.Name == null)
             {
                 this.Name = this.Parameter.Name;
             }

@@ -51,4 +51,20 @@ public class PieChart : AbstractChart
     {
         this.ChildItemTypes.Add(typeof(PieSeries));
     }
+
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(ChartFormMapping))
+        {
+            itemName = "NewChartFormMapping";
+        }
+        else if (typeof(T) == typeof(PieSeries))
+        {
+            itemName = "NewPieSeries";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }

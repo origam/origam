@@ -180,4 +180,43 @@ public class DataStructure : AbstractDataStructure, ISchemaItemFactory
         }
     }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(DataStructureEntity))
+        {
+            itemName = "NewDataStructureEntity";
+        }
+        else if (typeof(T) == typeof(DataStructureFilterSet))
+        {
+            itemName = "NewDataStructureFilterSet";
+        }
+        else if (typeof(T) == typeof(DataStructureDefaultSet))
+        {
+            itemName = "NewDataStructureDefaultSet";
+        }
+        else if (typeof(T) == typeof(DataStructureTemplateSet))
+        {
+            itemName = "NewDataStructureTemplateSet";
+        }
+        else if (typeof(T) == typeof(DataStructureRuleSet))
+        {
+            itemName = "NewDataStructureRuleSet";
+        }
+        else if (typeof(T) == typeof(DataStructureSortSet))
+        {
+            itemName = "NewDataStructureSortSet";
+        }
+        else if (typeof(T) == typeof(SchemaItemParameter))
+        {
+            itemName = "NewParameter";
+        }
+        else
+        {
+            itemName = "New" + typeof(T).Name;
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }

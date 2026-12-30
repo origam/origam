@@ -116,4 +116,23 @@ public class WorkflowPage : AbstractPage
         set { }
     }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(PageParameterMapping))
+        {
+            itemName = "NewPageParameterMapping";
+        }
+        else if (typeof(T) == typeof(PageParameterFileMapping))
+        {
+            itemName = "NewPageParameterFileMapping";
+        }
+        else if (typeof(T) == typeof(RedirectWorkflowPageAction))
+        {
+            itemName = "NewRedirectWorkflowPageAction";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }

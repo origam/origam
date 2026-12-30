@@ -181,4 +181,14 @@ public abstract class AbstractPage : AbstractSchemaItem, IAuthorizationContextCo
         get { return this.Roles; }
     }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        return base.NewItem<T>(
+            schemaExtensionId,
+            group,
+            typeof(T) == typeof(PageParameterMapping) ? "NewPageParameterMapping" : null
+        );
+    }
+    #endregion
 }

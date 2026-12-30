@@ -194,4 +194,20 @@ public class StateMachineEvent : AbstractSchemaItem
         }
         return (this.Type.CompareTo(compared.Type));
     }
+
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(StateMachineEventParameterMapping))
+        {
+            itemName = "NewStateMachineEventParameterMapping";
+        }
+        else if (typeof(T) == typeof(StateMachineEventFieldDependency))
+        {
+            itemName = "NewStateMachineEventFieldDependency";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }

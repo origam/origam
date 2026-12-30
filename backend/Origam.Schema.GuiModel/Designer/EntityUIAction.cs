@@ -287,6 +287,25 @@ public abstract class EntityUIAction : AbstractSchemaItem
         return base.CompareTo(obj);
     }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(EntityUIActionParameterMapping))
+        {
+            itemName = "NewEntityUIActionParameterMapping";
+        }
+        else if (typeof(T) == typeof(ScreenCondition))
+        {
+            itemName = "NewScreenCondition";
+        }
+        else if (typeof(T) == typeof(ScreenSectionCondition))
+        {
+            itemName = "NewScreenSectionCondition";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }
 
 public class EntityUIActionOrderComparer : IComparer<ISchemaItem>

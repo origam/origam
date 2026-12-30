@@ -467,4 +467,23 @@ public abstract class AbstractDataEntityColumn : AbstractSchemaItem, IDataEntity
         }
     }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(EntityFieldSecurityRule))
+        {
+            itemName = "NewRowLevelSecurityRule";
+        }
+        else if (typeof(T) == typeof(EntityFieldDependency))
+        {
+            itemName = "NewEntityFieldDependency";
+        }
+        else if (typeof(T) == typeof(EntityFieldDynamicLabel))
+        {
+            itemName = "NewDynamicLabel";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }

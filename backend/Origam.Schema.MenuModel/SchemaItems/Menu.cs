@@ -84,4 +84,39 @@ public class Menu : AbstractSchemaItem, ISchemaItemFactory
     [XmlAttribute("displayName")]
     public string DisplayName { get; set; }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(Submenu))
+        {
+            itemName = "<Submenu_name>";
+        }
+        else if (typeof(T) == typeof(FormReferenceMenuItem))
+        {
+            itemName = "<ScreenReference_name>";
+        }
+        else if (typeof(T) == typeof(DataConstantReferenceMenuItem))
+        {
+            itemName = "<DataConstantReference_name>";
+        }
+        else if (typeof(T) == typeof(WorkflowReferenceMenuItem))
+        {
+            itemName = "<SequentialWorkflowReference_name>";
+        }
+        else if (typeof(T) == typeof(ReportReferenceMenuItem))
+        {
+            itemName = "<ReportReference_name>";
+        }
+        else if (typeof(T) == typeof(DashboardMenuItem))
+        {
+            itemName = "<Dashboard_name>";
+        }
+        else if (typeof(T) == typeof(DynamicMenu))
+        {
+            itemName = "<DynamicMenu_name>";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }

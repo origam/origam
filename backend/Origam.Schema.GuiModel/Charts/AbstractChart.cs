@@ -73,4 +73,14 @@ public abstract class AbstractChart : AbstractSchemaItem
         get { return CategoryConst; }
     }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        return base.NewItem<T>(
+            schemaExtensionId,
+            group,
+            typeof(T) == typeof(ChartFormMapping) ? "NewChartFormMapping" : null
+        );
+    }
+    #endregion
 }

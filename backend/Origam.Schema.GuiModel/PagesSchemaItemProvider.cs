@@ -19,6 +19,8 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
+using System;
+
 namespace Origam.Schema.GuiModel;
 
 /// <summary>
@@ -64,6 +66,29 @@ public class PagesSchemaItemProvider : AbstractSchemaItemProvider, ISchemaItemFa
             // TODO:  Add EntityModelSchemaItemProvider.NodeToolTipText getter implementation
             return "List of Pages";
         }
+    }
+    #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(XsltDataPage))
+        {
+            itemName = "NewXsltDataPage";
+        }
+        else if (typeof(T) == typeof(FileDownloadPage))
+        {
+            itemName = "NewFileDownloadPage";
+        }
+        else if (typeof(T) == typeof(ReportPage))
+        {
+            itemName = "NewReportPage";
+        }
+        else
+        {
+            itemName = "New" + typeof(T).Name;
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
     }
     #endregion
 }

@@ -54,4 +54,32 @@ public class CartesianChart : AbstractChart
         this.ChildItemTypes.Add(typeof(ColumnSeries));
         this.ChildItemTypes.Add(typeof(LineSeries));
     }
+
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(ChartFormMapping))
+        {
+            itemName = "NewChartFormMapping";
+        }
+        else if (typeof(T) == typeof(CartesianChartVerticalAxis))
+        {
+            itemName = "NewCartesianChartVerticalAxis";
+        }
+        else if (typeof(T) == typeof(CartesianChartHorizontalAxis))
+        {
+            itemName = "NewCartesianChartHorizontalAxis";
+        }
+        else if (typeof(T) == typeof(ColumnSeries))
+        {
+            itemName = "NewColumnSeries";
+        }
+        else if (typeof(T) == typeof(LineSeries))
+        {
+            itemName = "NewLineSeries";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }

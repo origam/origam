@@ -199,4 +199,59 @@ public class Workflow : AbstractSchemaItem, IWorkflow
         set { throw new InvalidOperationException("Cannot set Features to Workflow"); }
     }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(ServiceMethodCallTask))
+        {
+            itemName = "NewServiceMethodCallTask";
+        }
+        else if (typeof(T) == typeof(UIFormTask))
+        {
+            itemName = "NewUIFormTask";
+        }
+        else if (typeof(T) == typeof(WorkflowCallTask))
+        {
+            itemName = "NewWorkflowCallTask";
+        }
+        else if (typeof(T) == typeof(SetWorkflowPropertyTask))
+        {
+            itemName = "NewSetWorkflowPropertyTask";
+        }
+        else if (typeof(T) == typeof(UpdateContextTask))
+        {
+            itemName = "NewUpdateContextTask";
+        }
+        else if (typeof(T) == typeof(AcceptContextStoreChangesTask))
+        {
+            itemName = "NewAcceptContextStoreChangesTask";
+        }
+        else if (typeof(T) == typeof(TransactionWorkflowBlock))
+        {
+            itemName = "NewTransactionWorkflowBlock";
+        }
+        else if (typeof(T) == typeof(ForeachWorkflowBlock))
+        {
+            itemName = "NewForeachWorkflowBlock";
+        }
+        else if (typeof(T) == typeof(LoopWorkflowBlock))
+        {
+            itemName = "NewLoopWorkflowBlock";
+        }
+        else if (typeof(T) == typeof(ContextStore))
+        {
+            itemName = "NewContextStore";
+        }
+        else if (typeof(T) == typeof(CheckRuleStep))
+        {
+            itemName = "NewCheckRuleStep";
+        }
+        else if (typeof(T) == typeof(WaitTask))
+        {
+            itemName = "NewWaitTask";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }

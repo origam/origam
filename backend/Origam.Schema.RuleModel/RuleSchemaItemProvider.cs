@@ -19,6 +19,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
+using System;
 using System.Collections.Generic;
 using Origam.Schema.EntityModel;
 using Origam.Schema.EntityModel.Interfaces;
@@ -138,6 +139,37 @@ public class RuleSchemaItemProvider
             // TODO:  Add EntityModelSchemaItemProvider.NodeToolTipText getter implementation
             return null;
         }
+    }
+    #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(StartRule))
+        {
+            itemName = "NewStartRule";
+        }
+        else if (typeof(T) == typeof(EndRule))
+        {
+            itemName = "NewEndRule";
+        }
+        else if (typeof(T) == typeof(EndRuleLookupXPath))
+        {
+            itemName = "NewEndRuleLookupXPath";
+        }
+        else if (typeof(T) == typeof(EntityRule))
+        {
+            itemName = "NewEntityRule";
+        }
+        else if (typeof(T) == typeof(ComplexDataRule))
+        {
+            itemName = "NewComplexDataRule";
+        }
+        else if (typeof(T) == typeof(SimpleDataRule))
+        {
+            itemName = "NewSimpleDataRule";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
     }
     #endregion
 }

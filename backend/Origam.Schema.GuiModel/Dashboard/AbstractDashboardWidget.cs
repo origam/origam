@@ -106,4 +106,14 @@ public abstract class AbstractDashboardWidget : AbstractSchemaItem
         get { return CategoryConst; }
     }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        return base.NewItem<T>(
+            schemaExtensionId,
+            group,
+            typeof(T) == typeof(DashboardWidgetParameter) ? "NewDashboardWidgetParameter" : null
+        );
+    }
+    #endregion
 }

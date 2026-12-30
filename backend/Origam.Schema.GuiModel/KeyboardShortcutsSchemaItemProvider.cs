@@ -19,6 +19,8 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
+using System;
+
 namespace Origam.Schema.GuiModel;
 
 /// <summary>
@@ -58,6 +60,16 @@ public class KeyboardShortcutsSchemaItemProvider : AbstractSchemaItemProvider, I
     public override string NodeToolTipText
     {
         get { return "List of Keyboard Shortcuts"; }
+    }
+    #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        return base.NewItem<T>(
+            schemaExtensionId,
+            group,
+            typeof(T) == typeof(KeyboardShortcut) ? "NewKeyboardShortcut" : null
+        );
     }
     #endregion
 }

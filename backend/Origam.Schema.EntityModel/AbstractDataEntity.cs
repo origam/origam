@@ -312,4 +312,59 @@ public abstract class AbstractDataEntity : AbstractSchemaItem, IDataEntity, ISch
         get { return CategoryConst; }
     }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(FieldMappingItem))
+        {
+            itemName = "NewFieldMappingItem";
+        }
+        else if (typeof(T) == typeof(DetachedField))
+        {
+            itemName = "NewDetachedField";
+        }
+        else if (typeof(T) == typeof(AggregatedColumn))
+        {
+            itemName = "NewAggregatedColumn";
+        }
+        else if (typeof(T) == typeof(LookupField))
+        {
+            itemName = "NewLookupField";
+        }
+        else if (typeof(T) == typeof(EntityRelationItem))
+        {
+            itemName = "NewEntityRelationItem";
+        }
+        else if (typeof(T) == typeof(DatabaseParameter))
+        {
+            itemName = "NewDatabaseParameter";
+        }
+        else if (typeof(T) == typeof(EntityFilter))
+        {
+            itemName = "NewEntityFilter";
+        }
+        else if (typeof(T) == typeof(DataEntityIndex))
+        {
+            itemName = "NewDataEntityIndex";
+        }
+        else if (typeof(T) == typeof(EntitySecurityFilterReference))
+        {
+            itemName = "NewEntitySecurityFilterReference";
+        }
+        else if (typeof(T) == typeof(EntitySecurityRule))
+        {
+            itemName = "NewEntitySecurityRule";
+        }
+        else if (typeof(T) == typeof(EntityConditionalFormatting))
+        {
+            itemName = "NewFormatting";
+        }
+        else if (typeof(T) != typeof(FunctionCall))
+        {
+            itemName = "New" + typeof(T).Name;
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }

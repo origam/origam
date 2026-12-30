@@ -19,6 +19,8 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
+using System;
+
 namespace Origam.Schema.GuiModel;
 
 /// <summary>
@@ -69,6 +71,45 @@ public class ReportSchemaItemProvider : AbstractSchemaItemProvider
             // TODO:  Add EntityModelSchemaItemProvider.NodeToolTipText getter implementation
             return "List of Report Definitions";
         }
+    }
+    #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(CrystalReport))
+        {
+            itemName = "NewCrystalReport";
+        }
+        else if (typeof(T) == typeof(WebReport))
+        {
+            itemName = "NewWebReport";
+        }
+        else if (typeof(T) == typeof(PrintItReport))
+        {
+            itemName = "NewPrintItReport";
+        }
+        else if (typeof(T) == typeof(ExcelReport))
+        {
+            itemName = "NewExcelReport";
+        }
+        else if (typeof(T) == typeof(SSRSReport))
+        {
+            itemName = "NewSSRSReport";
+        }
+        else if (typeof(T) == typeof(FileSystemReport))
+        {
+            itemName = "NewFileSystemReport";
+        }
+        else if (typeof(T) == typeof(FastReport))
+        {
+            itemName = "NewFastReport";
+        }
+        else if (typeof(T) == typeof(XslFOReport))
+        {
+            itemName = "NewXslFOReport";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
     }
     #endregion
 }

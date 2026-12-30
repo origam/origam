@@ -96,4 +96,55 @@ public class DashboardWidgetFolder : AbstractDashboardWidget
         set { }
     }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(DashboardWidgetParameter))
+        {
+            itemName = "NewDashboardWidgetParameter";
+        }
+        else if (typeof(T) == typeof(PanelDashboardWidget))
+        {
+            itemName = "NewPanelDashboardWidget";
+        }
+        else if (typeof(T) == typeof(ChartDashboardWidget))
+        {
+            itemName = "NewChartDashboardWidget";
+        }
+        else if (typeof(T) == typeof(DashboardWidgetFolder))
+        {
+            itemName = "NewDashboardWidgetFolder";
+        }
+        else if (typeof(T) == typeof(TextDashboardWidget))
+        {
+            itemName = "NewTextDashboardWidget";
+        }
+        else if (typeof(T) == typeof(DateDashboardWidget))
+        {
+            itemName = "NewDateDashboardWidget";
+        }
+        else if (typeof(T) == typeof(CurrencyDashboardWidget))
+        {
+            itemName = "NewCurrencyDashboardWidget";
+        }
+        else if (typeof(T) == typeof(LookupDashboardWidget))
+        {
+            itemName = "NewLookupDashboardWidget";
+        }
+        else if (typeof(T) == typeof(CheckBoxDashboardWidget))
+        {
+            itemName = "NewCheckBoxDashboardWidget";
+        }
+        else if (typeof(T) == typeof(HorizontalContainerDashboardWidget))
+        {
+            itemName = "NewHorizontalContainerDashboardWidget";
+        }
+        else if (typeof(T) == typeof(VerticalContainerDashboardWidget))
+        {
+            itemName = "NewVerticalContainerDashboardWidget";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }

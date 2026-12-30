@@ -19,6 +19,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
+using System;
 using System.Linq;
 
 namespace Origam.Schema.MenuModel;
@@ -70,6 +71,21 @@ public class MenuSchemaItemProvider : AbstractSchemaItemProvider, ISchemaItemFac
             // TODO:  Add EntityModelSchemaItemProvider.NodeToolTipText getter implementation
             return null;
         }
+    }
+    #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(Menu))
+        {
+            itemName = "NewMenu";
+        }
+        else if (typeof(T) == typeof(ContextMenu))
+        {
+            itemName = "NewContextMenu";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
     }
     #endregion
 }

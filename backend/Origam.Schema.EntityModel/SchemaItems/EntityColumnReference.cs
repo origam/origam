@@ -127,7 +127,7 @@ public class EntityColumnReference : AbstractSchemaItem
         set
         {
             this.FieldId = (Guid)value.PrimaryKey["Id"];
-            if (this.Name == null || this.Name == "NewEntityColumnReference")
+            if (this.Name == null)
             {
                 this.Name = this.Field.Name;
             }

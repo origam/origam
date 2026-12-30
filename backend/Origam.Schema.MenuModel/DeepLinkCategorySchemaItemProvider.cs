@@ -19,6 +19,8 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
+using System;
+
 namespace Origam.Schema.MenuModel;
 
 public class DeepLinkCategorySchemaItemProvider : AbstractSchemaItemProvider, ISchemaItemFactory
@@ -51,6 +53,16 @@ public class DeepLinkCategorySchemaItemProvider : AbstractSchemaItemProvider, IS
     public override string NodeToolTipText
     {
         get { return "List of Deep Links"; }
+    }
+    #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        return base.NewItem<T>(
+            schemaExtensionId,
+            group,
+            typeof(T) == typeof(DeepLinkCategory) ? "NewDeepLinkCategory" : null
+        );
     }
     #endregion
 }

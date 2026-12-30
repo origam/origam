@@ -527,6 +527,29 @@ public class WorkQueueClass : AbstractSchemaItem
     [XmlAttribute("defaultPanelConfiguration")]
     public string DefaultPanelConfiguration { get; set; } = "";
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(WorkQueueClassEntityMapping))
+        {
+            itemName = "NewWorkQueueClassEntityMapping";
+        }
+        else if (typeof(T) == typeof(WorkQueueWorkflowCommand))
+        {
+            itemName = "NewWorkQueueWorkflowCommand";
+        }
+        else if (typeof(T) == typeof(WorkqueueLoader))
+        {
+            itemName = "NewWorkqueueLoader";
+        }
+        else if (typeof(T) == typeof(WorkQueueCustomScreen))
+        {
+            itemName = "NewWorkQueueCustomScreen";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }
 
 [AttributeUsage(AttributeTargets.Property)]

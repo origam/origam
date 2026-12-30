@@ -65,11 +65,7 @@ public abstract class AbstractReport : AbstractSchemaItem
 
     public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
     {
-        return base.NewItem<T>(
-            schemaExtensionId,
-            group,
-            typeof(T) == typeof(FunctionCallParameter) ? "NewParameter" : null
-        );
+        return base.NewItem<T>(schemaExtensionId, group, "NewParameter");
     }
     #endregion
 }

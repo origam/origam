@@ -19,6 +19,8 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
+using System;
+
 namespace Origam.Schema.GuiModel;
 
 /// <summary>
@@ -62,6 +64,16 @@ public class TreeStructureSchemaItemProvider : AbstractSchemaItemProvider, ISche
             // TODO:  Add EntityModelSchemaItemProvider.NodeToolTipText getter implementation
             return null;
         }
+    }
+    #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        return base.NewItem<T>(
+            schemaExtensionId,
+            group,
+            typeof(T) == typeof(TreeStructure) ? "NewTreeStructure" : null
+        );
     }
     #endregion
 }

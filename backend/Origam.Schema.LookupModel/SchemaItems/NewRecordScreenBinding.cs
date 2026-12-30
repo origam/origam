@@ -146,6 +146,17 @@ public class NewRecordScreenBinding : AbstractSchemaItem, IAuthorizationContextC
     #region ISchemaItemFactory Members
 
     public override Type[] NewItemTypes => new[] { typeof(NewRecordScreenBindingParameterMapping) };
+
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        return base.NewItem<T>(
+            schemaExtensionId,
+            group,
+            typeof(T) == typeof(NewRecordScreenBindingParameterMapping)
+                ? "NewParameterMapping"
+                : null
+        );
+    }
     #endregion
 
     public NewRecordScreenBindingParameterMapping[] GetParameterMappings()

@@ -143,4 +143,16 @@ public class AbstractWorkflowPageAction : AbstractSchemaItem
         return this.SortOrder.CompareTo(compareItem.SortOrder);
     }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        return base.NewItem<T>(
+            schemaExtensionId,
+            group,
+            typeof(T) == typeof(WorkflowPageActionParameter)
+                ? "NewWorkflowPageActionParameter"
+                : null
+        );
+    }
+    #endregion
 }

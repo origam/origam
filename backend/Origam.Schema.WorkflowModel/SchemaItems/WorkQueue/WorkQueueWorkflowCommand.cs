@@ -109,4 +109,23 @@ public class WorkQueueWorkflowCommand : EntityUIAction
         return base.CompareTo(obj);
     }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(ScreenCondition))
+        {
+            itemName = "NewScreenCondition";
+        }
+        else if (typeof(T) == typeof(ScreenSectionCondition))
+        {
+            itemName = "NewScreenSectionCondition";
+        }
+        else if (typeof(T) == typeof(WorkQueueWorkflowCommandParameterMapping))
+        {
+            itemName = "NewWorkQueueWorkflowCommandParameterMapping";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }

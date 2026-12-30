@@ -19,6 +19,8 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
+using System;
+
 namespace Origam.Schema.EntityModel;
 
 public interface IXsltFunctionSchemaItemProvider : ISchemaItemProvider { }
@@ -48,6 +50,13 @@ public class XsltFunctionSchemaItemProvider
     public override string NodeToolTipText => null;
     #endregion
     #region ISchemaItemFactory Members
-
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        return base.NewItem<T>(
+            schemaExtensionId,
+            group,
+            typeof(T) == typeof(XsltFunctionCollection) ? "NewXsltFunctionCollection" : null
+        );
+    }
     #endregion
 }

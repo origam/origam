@@ -406,5 +406,19 @@ public class DataStructureEntity : AbstractSchemaItem
     [Browsable(false)]
     public override Type[] NewItemTypes =>
         new[] { typeof(DataStructureEntity), typeof(DataStructureColumn) };
+
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(DataStructureEntity))
+        {
+            itemName = "NewDataStructureEntity";
+        }
+        else if (typeof(T) == typeof(DataStructureColumn))
+        {
+            itemName = "NewDataStructureColumn";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
     #endregion
 }

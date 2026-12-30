@@ -19,6 +19,8 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
+using System;
+
 namespace Origam.Schema.MenuModel;
 
 /// <summary>
@@ -54,6 +56,16 @@ public class SearchSchemaItemProvider : AbstractSchemaItemProvider, ISchemaItemF
     public override string NodeToolTipText
     {
         get { return "List of search data sources"; }
+    }
+    #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        return base.NewItem<T>(
+            schemaExtensionId,
+            group,
+            typeof(T) == typeof(SearchDataSource) ? "NewSearchDataSource" : null
+        );
     }
     #endregion
 }

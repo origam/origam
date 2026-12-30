@@ -96,20 +96,7 @@ public class TabService(
         }
 
         ISchemaItem item = (ISchemaItem)result;
-        if (string.IsNullOrEmpty(item!.Name))
-        {
-            item.Name = GetDefaultName(newItemType);
-        }
-
-        return tabSchemaItems.GetOrAdd(TabId.Default(item.Id), id => new TabData(item, id));
-    }
-
-    private static string GetDefaultName(Type itemType)
-    {
-        const string prefix = "New";
-        return itemType.Name.StartsWith(prefix, StringComparison.Ordinal)
-            ? itemType.Name
-            : prefix + itemType.Name;
+        return tabSchemaItems.GetOrAdd(TabId.Default(item!.Id), id => new TabData(item, id));
     }
 
     private static Type ResolveNewItemType(ISchemaItemFactory factory, string typeNameOrCaption)

@@ -186,4 +186,27 @@ public class EntityWorkflowAction : EntityUIAction
         set { this.WorkflowId = (value == null ? Guid.Empty : (Guid)value.PrimaryKey["Id"]); }
     }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(EntityUIActionParameterMapping))
+        {
+            itemName = "NewEntityUIActionParameterMapping";
+        }
+        else if (typeof(T) == typeof(ScreenCondition))
+        {
+            itemName = "NewScreenCondition";
+        }
+        else if (typeof(T) == typeof(ScreenSectionCondition))
+        {
+            itemName = "NewScreenSectionCondition";
+        }
+        else if (typeof(T) == typeof(EntityWorkflowActionScriptCall))
+        {
+            itemName = "NewEntityWorkflowActionScriptCall";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }

@@ -172,4 +172,19 @@ public class ControlItem : AbstractSchemaItem, ISchemaItemFactory
         base.GetExtraDependencies(dependencies);
     }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(ControlPropertyItem))
+        {
+            itemName = "NewControlPropertyItem";
+        }
+        else if (typeof(T) == typeof(ControlStyleProperty))
+        {
+            itemName = "NewControlStyleProperty";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }

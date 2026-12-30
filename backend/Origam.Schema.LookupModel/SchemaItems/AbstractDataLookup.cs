@@ -372,6 +372,10 @@ public abstract class AbstractDataLookup : AbstractSchemaItem, IDataLookup
         {
             itemName = "NewTooltip";
         }
+        else if (typeof(T) == typeof(NewRecordScreenBinding))
+        {
+            itemName = "NewRecordScreenBinding";
+        }
         return base.NewItem<T>(schemaExtensionId, group, itemName);
     }
     #endregion

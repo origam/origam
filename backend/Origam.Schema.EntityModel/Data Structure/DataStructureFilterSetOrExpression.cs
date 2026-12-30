@@ -54,8 +54,8 @@ public class DataStructureFilterSetOrExpression : AbstractSchemaItem
         return base.NewItem<T>(
             schemaExtensionId,
             group,
-            typeof(T) == typeof(DataStructureDefaultSetDefault)
-                ? "NewDataStructureDefaultSetDefault"
+            typeof(T) == typeof(DataStructureFilterSetFilter)
+                ? "NewDataStructureFilterSetFilter"
                 : null
         );
     }

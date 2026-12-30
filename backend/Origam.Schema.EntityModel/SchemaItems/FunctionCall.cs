@@ -110,7 +110,7 @@ public class FunctionCall : AbstractDataEntityColumn
             else
             {
                 FunctionId = (Guid)value.PrimaryKey["Id"];
-                if (Name == null || Name == "NewFunctionCall")
+                if (Name == null)
                 {
                     Name = Function.Name;
                 }
@@ -153,11 +153,24 @@ public class FunctionCall : AbstractDataEntityColumn
 
     public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
     {
-        return base.NewItem<T>(
-            schemaExtensionId,
-            group,
-            typeof(T) == typeof(FunctionCallParameter) ? "NewFunctionCallParameter" : null
-        );
+        string itemName = null;
+        if (typeof(T) == typeof(FunctionCallParameter))
+        {
+            itemName = "NewFunctionCallParameter";
+        }
+        else if (typeof(T) == typeof(EntityFieldSecurityRule))
+        {
+            itemName = "NewRowLevelSecurityRule";
+        }
+        else if (typeof(T) == typeof(EntityFieldDependency))
+        {
+            itemName = "NewEntityFieldDependency";
+        }
+        else if (typeof(T) == typeof(EntityFieldDynamicLabel))
+        {
+            itemName = "NewDynamicLabel";
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
     }
     #endregion
     #region Convert

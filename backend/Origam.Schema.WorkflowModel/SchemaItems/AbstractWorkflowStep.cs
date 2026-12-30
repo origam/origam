@@ -290,4 +290,14 @@ public abstract class AbstractWorkflowStep : AbstractSchemaItem, IWorkflowStep
     [XmlAttribute("features")]
     public string Features { get; set; }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        return base.NewItem<T>(
+            schemaExtensionId,
+            group,
+            typeof(T) == typeof(WorkflowTaskDependency) ? "NewWorkflowTaskDependency" : null
+        );
+    }
+    #endregion
 }

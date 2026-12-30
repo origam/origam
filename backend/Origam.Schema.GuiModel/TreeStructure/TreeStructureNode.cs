@@ -193,4 +193,14 @@ public class TreeStructureNode : AbstractSchemaItem, ISchemaItemFactory, IDataSt
         }
     }
     #endregion
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        return base.NewItem<T>(
+            schemaExtensionId,
+            group,
+            typeof(T) == typeof(TreeStructureNode) ? "NewTreeStructureNode" : null
+        );
+    }
+    #endregion
 }

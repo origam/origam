@@ -62,4 +62,24 @@ public class EntityDropdownAction : EntityUIAction
         get { return PanelActionType.Dropdown; }
         set { throw new InvalidOperationException(); }
     }
+
+    #region ISchemaItemFactory Members
+    public override T NewItem<T>(Guid schemaExtensionId, SchemaItemGroup group)
+    {
+        string itemName = null;
+        if (typeof(T) == typeof(ScreenCondition))
+        {
+            itemName = "NewScreenCondition";
+        }
+        else if (typeof(T) == typeof(ScreenSectionCondition))
+        {
+            itemName = "NewScreenSectionCondition";
+        }
+        else
+        {
+            itemName = "New" + typeof(T).Name;
+        }
+        return base.NewItem<T>(schemaExtensionId, group, itemName);
+    }
+    #endregion
 }
