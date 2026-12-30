@@ -59,20 +59,24 @@ export const CollectionEditorDialog = observer(
       });
     };
 
-    const close = (afterClose?: () => void) => {
-      if (editorState.optionRequestCount > 0) {
-        return;
+    const runUnlessLoadingOptions = (action: () => void) => {
+      if (editorState.optionRequestCount === 0) {
+        action();
       }
-      run({
-        action: async () => {
-          await editorState.waitForChanges();
-          runWithChosenAncestor(() => {
-            props.onClose();
-            afterClose?.();
-          });
-        },
-      });
     };
+
+    const close = (afterClose?: () => void) =>
+      runUnlessLoadingOptions(() =>
+        run({
+          action: async () => {
+            await editorState.waitForChanges();
+            runWithChosenAncestor(() => {
+              props.onClose();
+              afterClose?.();
+            });
+          },
+        }),
+      );
 
     return (
       <ModalWindow
@@ -94,7 +98,7 @@ export const CollectionEditorDialog = observer(
                   role="option"
                   aria-selected={index === editorState.selectedIndex}
                   className={cn(S.member, { [S.selected]: index === editorState.selectedIndex })}
-                  onClick={() => editorState.selectMember(index)}
+                  onClick={() => runUnlessLoadingOptions(() => editorState.selectMember(index))}
                   data-test-id={`collection-member-${member.name}`}
                 >
                   {member.name}
@@ -117,7 +121,9 @@ export const CollectionEditorDialog = observer(
                   title={T('Add', 'collection_editor_add')}
                   isDisabled={editorState.isChangingMembers}
                   onClick={() =>
-                    runWithChosenAncestor(() => run({ generator: editorState.addMember() }))
+                    runUnlessLoadingOptions(() =>
+                      runWithChosenAncestor(() => run({ generator: editorState.addMember() })),
+                    )
                   }
                   dataTestId="collection-editor-add"
                 />
@@ -129,7 +135,11 @@ export const CollectionEditorDialog = observer(
                 isCompact
                 title={T('Remove', 'collection_editor_remove')}
                 isDisabled={editorState.isChangingMembers || !!readOnlyReason}
-                onClick={() => run({ generator: editorState.removeMember(removableId) })}
+                onClick={() =>
+                  runUnlessLoadingOptions(() =>
+                    run({ generator: editorState.removeMember(removableId) }),
+                  )
+                }
                 dataTestId="collection-editor-remove"
               />
             )}

@@ -140,7 +140,7 @@ export class CollectionEditorState implements IPropertyManager {
       const member = this.selectedMember!;
       const shownProperty = member.properties.find(shown => shown.name === property.name)!;
       if (member === this.unspecifiedMember) {
-        shownProperty.setDropDownOptions({ values: this.newMembers, error: null });
+        shownProperty.dropDownValues = this.newMembers;
         return;
       }
       const options = yield* loadCurrentDropDownOptions(

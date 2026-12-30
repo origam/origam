@@ -200,17 +200,21 @@ test.describe('Collection properties (real backend)', () => {
     await expect(member(dialog, 'IOrigamEntity2')).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('stays open until a typed ancestor is applied', async ({ page, request }) => {
+  test('applies a typed ancestor before its row can be left', async ({ page, request }) => {
     await openEditor(page, request, ENTITY_WITH_ANCESTORS);
     const dialog = await openCollection(page, 'Ancestors');
     await member(dialog, ATTACHMENTS_INTERFACE.name).click();
 
     const sendOptions = await holdRequests(page, '**/DropDown/GetValues', 1);
     await ancestorField(dialog).fill(ACTIVE_INTERFACE.name);
+    await member(dialog, 'IOrigamEntity2').click();
+    await dialog.getByTestId('collection-editor-add').click();
+    await dialog.getByTestId('collection-editor-remove').click();
     await page.getByTestId('collection-editor-close').click();
     sendOptions();
 
-    await expect(member(dialog, ACTIVE_INTERFACE.name)).toBeVisible();
+    await expect(member(dialog, ACTIVE_INTERFACE.name)).toHaveAttribute('aria-selected', 'true');
+    await expect(members(dialog)).toHaveCount(2);
     await closeCollection(page);
     await expect(page.getByTestId(`tab-dirty-${ENTITY_WITH_ANCESTORS.name}`)).toBeVisible();
   });
@@ -625,6 +629,14 @@ test.describe('Collection properties (real backend)', () => {
     await expect(member(dialog, UNSPECIFIED)).toHaveAttribute('aria-selected', 'true');
     await expect(ancestorField(dialog)).toHaveValue('');
     await expect(dialog.getByTestId('property-label-Ancestor')).toHaveAttribute('title', /empty/u);
+
+    const [firstOfferedName] = await getOfferedNames(
+      request,
+      ENTITY_WITH_ANCESTORS.id,
+      'Ancestors',
+    );
+    await dialog.getByTestId('property-select-Ancestor-toggle').click();
+    await expect(page.locator('body > ul > li').first()).toHaveText(firstOfferedName);
 
     await chooseAncestor(dialog, ACTIVE_INTERFACE.name);
     await expect(member(dialog, UNSPECIFIED)).toHaveCount(0);
