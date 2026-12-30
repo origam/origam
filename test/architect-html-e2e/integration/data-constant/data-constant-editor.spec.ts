@@ -129,6 +129,15 @@ test.describe('Data Constant editor (real backend)', () => {
       await expect(page.getByTestId('property-input-Name')).toBeEditable();
       await page.getByTestId('property-input-Name').fill('DropdownSync2');
       await expect.poll(() => updates).toBe(2);
+      await expect(page.getByTestId('property-input-Name')).toBeFocused();
+      await expect(page.getByTestId('property-select-DataType-toggle')).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
+      // Editing another property closes the menu. Reopen the pending dropdown
+      // before releasing the updates so the returned options can be inspected.
+      await page.getByTestId('property-select-DataType').locator('input').press('ArrowDown');
+      await expect(dropDownOptions(page)).toHaveText(['Loading...']);
       expect(events).toEqual([]);
       release();
       await expect.poll(() => events).toEqual(['updated', 'updated', 'options']);
