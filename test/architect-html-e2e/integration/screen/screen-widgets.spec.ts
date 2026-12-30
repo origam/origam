@@ -148,12 +148,12 @@ class ScreenEditor {
   }
 
   async chooseProperty(name: string, option: string): Promise<void> {
-    await this.propertyInput(name).click();
+    await this.page.getByTestId(`property-select-${name}-toggle`).click();
     await this.awaitUpdate(() => this.pickOption(option));
   }
 
   async clearProperty(name: string): Promise<void> {
-    await this.propertyInput(name).click();
+    await this.page.getByTestId(`property-select-${name}-toggle`).click();
     const noValueOption = this.page.getByRole('listitem').first();
     await expect(noValueOption).toHaveText(NO_VALUE_OPTION);
     await this.awaitUpdate(() => noValueOption.click());
@@ -221,6 +221,21 @@ class ScreenEditor {
     await this.page.getByTestId('save-button').click();
     const response = await saved;
     expect(response.ok(), await response.text()).toBeTruthy();
+  }
+
+  async propertyOptions(control: ApiControl, propertyName: string) {
+    const response = await this.request.post('/DropDown/GetValues', {
+      data: {
+        source: 'Property',
+        schemaItemId: this.screenId,
+        controlSetItemId: control.id,
+        propertyName,
+      },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    const result = await response.json();
+    expect(result.error).toBeNull();
+    return result.values as { name: string; value: unknown }[];
   }
 
   async readScreen(): Promise<ApiControl> {
@@ -406,7 +421,7 @@ test.describe('Screen editor widgets (real backend)', () => {
     expect(property(lower, 'SchemaItemName')?.value).toBe('AsPanel1');
     expect(property(upper, 'SchemaItemName')?.value).toBe('AsPanel2');
     expect(
-      property(upper, 'DataMember')?.dropDownValues.map(dropDownValue => dropDownValue.value),
+      (await editor.propertyOptions(upper, 'DataMember')).map(option => option.value),
     ).toContain(DETAIL_DATA_MEMBER);
 
     const screen = await editor.readScreen();
@@ -689,7 +704,7 @@ test.describe('Screen editor widgets (real backend)', () => {
       x: 60,
       y: 60,
     });
-    const offeredStyles = property(section, 'StyleId')?.dropDownValues ?? [];
+    const offeredStyles = await editor.propertyOptions(section, 'StyleId');
     expect(offeredStyles.map(offered => offered.name)).toContain(STYLE);
 
     await editor.select(section);

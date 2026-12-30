@@ -737,8 +737,7 @@ public class DataStructureColumnStringConverter : System.ComponentModel.TypeConv
 {
     public override bool GetStandardValuesSupported(ITypeDescriptorContext context)
     {
-        //true means show a combobox
-        return true;
+        return context?.Instance is DataStructureSortSetItem sortField && sortField.Entity != null;
     }
 
     public override bool GetStandardValuesExclusive(ITypeDescriptorContext context)
@@ -2183,8 +2182,8 @@ public class DataConstantLookupReaderConverter : System.ComponentModel.TypeConve
 
     public override bool GetStandardValuesSupported(ITypeDescriptorContext context)
     {
-        //true means show a combobox
-        return true;
+        return context?.Instance is DataConstant constant
+            && (constant.DataType == OrigamDataType.Boolean || constant.DataLookup != null);
     }
 
     public override bool GetStandardValuesExclusive(ITypeDescriptorContext context)

@@ -21,6 +21,8 @@ import { ICollectionMember, IUpdatePropertiesResult, PropertyValue } from '@api/
 import { EditorProperty } from '@editors/gridEditor/EditorProperty';
 
 export interface IPropertyManager {
+  loadDropDownValues?(property: EditorProperty): Generator<Promise<any>, void, any>;
+
   onPropertyUpdated(
     property: EditorProperty,
     value: PropertyValue,

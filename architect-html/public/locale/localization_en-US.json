@@ -1,4 +1,5 @@
 {
+  "dropdown_show_options": "Show options",
   "topbar_menu_label": "Menu",
   "localization_rebuild_label": "Rebuild Localization Files",
   "localization_rebuild_success": "Localization files rebuilt",

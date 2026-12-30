@@ -64,13 +64,20 @@ public sealed class SectionDataSourceProbe(HttpClient architect)
 
     public async Task<string?> FindEntityIdAsync(string sectionId, string entityName)
     {
-        using var document = await UpdateAsync(sectionId, entityId: null);
+        using var response = await architect.PostAsJsonAsync(
+            requestUri: "/DropDown/GetValues",
+            new { source = "DataSources", schemaItemId = sectionId },
+            CancellationToken.None
+        );
+        response.EnsureSuccessStatusCode();
+        using var document = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync(CancellationToken.None)
+        );
         return document
-            .RootElement.GetProperty("data")
-            .GetProperty("dataSources")
+            .RootElement.GetProperty("values")
             .EnumerateArray()
-            .Where(dataSource => dataSource.GetProperty("name").GetString() == entityName)
-            .Select(dataSource => dataSource.GetProperty("schemaItemId").GetString())
+            .Where(option => option.GetProperty("name").GetString() == entityName)
+            .Select(option => option.GetProperty("value").GetString())
             .FirstOrDefault();
     }
 

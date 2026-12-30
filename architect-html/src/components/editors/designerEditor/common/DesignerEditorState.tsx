@@ -69,7 +69,18 @@ export abstract class DesignerEditorState implements IDesignerEditorState {
       this.update.bind(this),
       runGeneratorHandled,
       loadComponent,
+      {
+        schemaItemId: editorNode.origamId,
+        getValues: request => architectApi.getDropDownValues(request),
+        pendingUpdates: () => toolbox.pendingUpdates,
+        dependencies: () => [toolbox.name, toolbox.selectedDataSourceId],
+      },
     );
+    toolbox.loadDataSourceOptions = () =>
+      this.surface.loadDropDownOptions(() => ({
+        source: 'DataSources',
+        schemaItemId: this.origamId,
+      }));
     toolbox.onNameTopPropertiesChanged = warnings => {
       this.isDirty = true;
       this.warnings = warnings;

@@ -64,6 +64,21 @@ const App = observer(() => {
     };
   }, []);
 
+  useEffect(() => {
+    const selectInputOnFocus = (event: FocusEvent) => {
+      const input = event.target;
+      if (
+        input instanceof HTMLInputElement &&
+        ['text', 'search', 'number', 'email', 'password', 'tel', 'url'].includes(input.type)
+      ) {
+        input.select();
+        input.scrollLeft = 0;
+      }
+    };
+    document.addEventListener('focusin', selectInputOnFocus);
+    return () => document.removeEventListener('focusin', selectInputOnFocus);
+  }, []);
+
   useKeyboardShortcuts([
     {
       predicate: isSaveShortcut,

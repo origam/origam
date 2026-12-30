@@ -17,10 +17,11 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { computed, observable } from 'mobx';
+import { computed, observable, reaction } from 'mobx';
 import {
   IApiEditorProperty,
   IDropDownValue,
+  IDropDownOptions,
   IPropertyChange,
   IPropertyUpdate,
   PropertyType,
@@ -69,6 +70,19 @@ export class EditorProperty implements IApiEditorProperty {
     this.errors = apiProperty.errors ?? [];
   }
 
+  setDropDownOptions(options: IDropDownOptions) {
+    const selectedValue =
+      this.type === 'enum'
+        ? (this.dropDownValues.find(option => option.name === this.value)?.value ?? this.value)
+        : this.value;
+    this.dropDownValues = preserveSelectedOptions(
+      options.values,
+      this.dropDownValues,
+      selectedValue,
+    );
+    this.dropDownError = options.error;
+  }
+
   update(propertyUpdate: IPropertyUpdate | undefined) {
     if (!propertyUpdate) {
       this.errors = [];
@@ -80,14 +94,39 @@ export class EditorProperty implements IApiEditorProperty {
     this.dropDownValues = propertyUpdate.dropDownValues;
     this.dropDownError = propertyUpdate.dropDownError;
     this.value = propertyUpdate.value;
-    if (
-      this.type === 'looukup' &&
-      this._value != null &&
-      !this.dropDownValues.map(x => x.value).includes(this._value)
-    ) {
-      this._value = null;
-    }
   }
+}
+
+// A property update can finish while options are being fetched. Never offer that stale list.
+export function* loadCurrentDropDownOptions(
+  getValues: () => Promise<IDropDownOptions>,
+  dependencies: () => unknown,
+): Generator<Promise<IDropDownOptions>, IDropDownOptions, IDropDownOptions> {
+  let invalidated = false;
+  const dispose = reaction(dependencies, () => {
+    invalidated = true;
+  });
+  try {
+    const options = yield getValues();
+    if (invalidated) throw new DOMException('', 'AbortError');
+    return options;
+  } finally {
+    dispose();
+  }
+}
+
+export function preserveSelectedOptions(
+  values: IDropDownValue[],
+  previous: IDropDownValue[],
+  ...selectedValues: unknown[]
+): IDropDownValue[] {
+  const selected = new Set(selectedValues.map(String));
+  const retained = previous.filter(
+    option =>
+      selected.has(String(option.value)) &&
+      !values.some(value => String(value.value) === String(option.value)),
+  );
+  return [...retained, ...values];
 }
 
 export function toChanges(properties: IApiEditorProperty[]): IPropertyChange[] {

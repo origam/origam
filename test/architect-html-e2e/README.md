@@ -36,6 +36,14 @@ yarn test:e2e:integration:ui
 
 This opens the Playwright UI runner so you can watch and debug the tests interactively.
 
+## Dropdown regressions
+
+Dropdown loading, synchronization, invalidation and keyboard navigation are covered
+by the existing data-constant, properties-panel and code-editor integration tests.
+They use controlled HTTP responses against the running application and run in the
+normal integration CI shards. Run them with `yarn test:e2e:integration` and the
+corresponding paths under `integration/`.
+
 ## CI execution
 
 The GitHub Actions integration workflow splits the full suite across six parallel

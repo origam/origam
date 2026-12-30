@@ -79,6 +79,7 @@ public class Program
         builder.Services.AddSingleton<NodeIconService>();
         builder.Services.AddSingleton<ModelTransactionRunner>();
         builder.Services.AddSingleton<TreeNodeFactory>();
+        builder.Services.AddSingleton<IDataLookupService, DataLookupService>();
         builder.Services.AddSingleton<EditorPropertyFactory>();
         builder.Services.AddSingleton<PropertyParser>();
         builder.Services.AddSingleton<TabService>();
@@ -95,6 +96,7 @@ public class Program
         builder.Services.AddSingleton<MoveToPackage>();
         builder.Services.AddSingleton<MoveNodeFacade>();
         builder.Services.AddSingleton<PropertyEditorService>();
+        builder.Services.AddSingleton<DropDownService>();
         builder.Services.AddSingleton<ItemTypeCatalogService>();
         builder.Services.AddSingleton<ApiControlFactory>();
         builder.Services.AddSingleton<SectionWidgetFactory>();

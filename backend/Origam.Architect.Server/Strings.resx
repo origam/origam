@@ -375,4 +375,7 @@
     <data name="Property_NotCollection" xml:space="preserve">
         <value>{0} is not a collection property.</value>
     </data>
+    <data name="DropDown_RequiredInput" xml:space="preserve">
+        <value>{0} is required for this dropdown source.</value>
+    </data>
 </root>

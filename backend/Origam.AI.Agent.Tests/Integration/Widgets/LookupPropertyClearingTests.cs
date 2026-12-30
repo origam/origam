@@ -128,11 +128,22 @@ public sealed class LookupPropertyClearingTests : AgentIntegrationTestBase
 
     private async Task<string?> FindOfferedValueAsync()
     {
-        var property = await FindLookupAsync();
-        if (!property.TryGetProperty(propertyName: "dropDownValues", out var offered))
-        {
-            return null;
-        }
+        using var response = await AgentClient.Architect.PostAsJsonAsync(
+            requestUri: "/DropDown/GetValues",
+            new
+            {
+                schemaItemId = screenId,
+                controlSetItemId = widgetId,
+                propertyName = LookupProperty,
+                source = "Property",
+            },
+            CancellationToken.None
+        );
+        response.EnsureSuccessStatusCode();
+        using var document = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync(CancellationToken.None)
+        );
+        var offered = document.RootElement.GetProperty("values");
 
         return offered
             .EnumerateArray()

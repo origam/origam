@@ -20,33 +20,17 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 import { observer } from 'mobx-react-lite';
 import { XsltEditorState } from '@editors/gridEditor/XsltEditorState.ts';
 import S from '@editors/xsltEditor/Settings.module.scss';
-import { RootStoreContext, T } from '@/main';
-import { action } from 'mobx';
-import { runInFlowWithHandler } from '@errors/runInFlowWithHandler.ts';
-import { ReactNode, useContext } from 'react';
+import { T } from '@/main';
+import { flow, runInAction } from 'mobx';
 import SinglePropertyEditor from '@editors/propertyEditor/SinglePropertyEditor.tsx';
 import { EditorProperty } from '@editors/gridEditor/EditorProperty.ts';
+import { FilterableSelect } from '@editors/propertyEditor/FilterableSelect';
 import {
   isSchemaItemId,
   OpenReferenceButton,
 } from '@editors/propertyEditor/OpenReferenceButton.tsx';
 
 export const Settings = observer(({ editorState }: { editorState: XsltEditorState }) => {
-  const rootStore = useContext(RootStoreContext);
-
-  function onSourceStructureChange(e: any) {
-    action((editorState.sourceDataStructureId = e.target.value));
-  }
-
-  function onTargetStructureChange(e: any) {
-    runInFlowWithHandler(rootStore.errorDialogController)({
-      generator: function* () {
-        editorState.targetDataStructureId = e.target.value;
-        yield* editorState.updateRuleSets();
-      },
-    });
-  }
-
   function renderPropertyEditor(
     nameProperty: EditorProperty | undefined,
     label: string | undefined,
@@ -69,16 +53,41 @@ export const Settings = observer(({ editorState }: { editorState: XsltEditorStat
   }
 
   function renderSelectWithOpenButton(
-    select: ReactNode,
-    schemaItemId: string | undefined,
+    label: string,
+    propertyName: 'sourceDataStructureId' | 'targetDataStructureId' | 'ruleSetId',
     dataTestId: string,
   ) {
+    const schemaItemId = editorState[propertyName];
+    const isRuleSet = propertyName === 'ruleSetId';
     return (
-      <div className={S.selectWithOpenButton}>
-        {select}
-        {isSchemaItemId(schemaItemId) && (
-          <OpenReferenceButton schemaItemId={schemaItemId} dataTestId={dataTestId} />
-        )}
+      <div className={S.inputRow}>
+        <div>{label}</div>
+        <div className={S.selectWithOpenButton}>
+          <FilterableSelect
+            className={S.structureSelect}
+            options={isRuleSet ? editorState.ruleSets : editorState.datastructures}
+            selectedValue={schemaItemId ?? ''}
+            onOpen={() =>
+              flow(() => (isRuleSet ? editorState.updateRuleSets() : editorState.loadSettings()))()
+            }
+            onChange={value =>
+              runInAction(() => {
+                editorState[propertyName] = value || undefined;
+                if (propertyName === 'targetDataStructureId') {
+                  editorState.ruleSetId = undefined;
+                  editorState.ruleSets = [];
+                }
+              })
+            }
+            dataTestId={`xslt-${dataTestId}`}
+          />
+          {isSchemaItemId(schemaItemId) && (
+            <OpenReferenceButton
+              schemaItemId={schemaItemId}
+              dataTestId={`xslt-settings-open-${dataTestId}`}
+            />
+          )}
+        </div>
       </div>
     );
   }
@@ -88,60 +97,22 @@ export const Settings = observer(({ editorState }: { editorState: XsltEditorStat
       <div className={S.inputs}>
         {renderPropertyEditor(editorState.nameProperty, editorState.nameProperty?.name)}
         {renderPropertyEditor(editorState.idProperty, T('Id', 'xsl_editor_settings_id'))}
-        <div className={S.inputRow}>
-          <div>{T('Source Structure', 'source_structure_label')}</div>
-          {renderSelectWithOpenButton(
-            <select value={editorState.sourceDataStructureId} onChange={onSourceStructureChange}>
-              {editorState.datastructures.map(structure => (
-                <option key={structure?.schemaItemId ?? 'None'} value={structure?.schemaItemId}>
-                  {structure?.name}
-                </option>
-              ))}
-            </select>,
-            editorState.sourceDataStructureId,
-            'xslt-settings-open-source-structure',
-          )}
-        </div>
-
-        {editorState.targetStructureProperty ? (
-          renderPropertyEditor(
-            editorState.targetStructureProperty,
-            T('Target Structure', 'target_structure_label'),
-          )
-        ) : (
-          <div className={S.inputRow}>
-            <div>{T('Target Structure', 'target_structure_label')}</div>
-            {renderSelectWithOpenButton(
-              <select value={editorState.targetDataStructureId} onChange={onTargetStructureChange}>
-                {editorState.datastructures.map(structure => (
-                  <option key={structure?.schemaItemId ?? 'None'} value={structure?.schemaItemId}>
-                    {structure?.name}
-                  </option>
-                ))}
-              </select>,
-              editorState.targetDataStructureId,
-              'xslt-settings-open-target-structure',
-            )}
-          </div>
+        {renderSelectWithOpenButton(
+          T('Source Structure', 'source_structure_label'),
+          'sourceDataStructureId',
+          'source-structure',
         )}
-
-        <div className={S.inputRow}>
-          <div>{T('Rule Set', 'rule_set_label')}</div>
-          {renderSelectWithOpenButton(
-            <select
-              value={editorState.ruleSetId}
-              onChange={e => action((editorState.ruleSetId = e.target.value))}
-            >
-              {editorState.ruleSets.map(structure => (
-                <option key={structure?.schemaItemId ?? 'None'} value={structure?.schemaItemId}>
-                  {structure?.name}
-                </option>
-              ))}
-            </select>,
-            editorState.ruleSetId,
-            'xslt-settings-open-rule-set',
-          )}
-        </div>
+        {editorState.targetStructureProperty
+          ? renderPropertyEditor(
+              editorState.targetStructureProperty,
+              T('Target Structure', 'target_structure_label'),
+            )
+          : renderSelectWithOpenButton(
+              T('Target Structure', 'target_structure_label'),
+              'targetDataStructureId',
+              'target-structure',
+            )}
+        {renderSelectWithOpenButton(T('Rule Set', 'rule_set_label'), 'ruleSetId', 'rule-set')}
       </div>
     </>
   );

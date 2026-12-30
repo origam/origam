@@ -40,11 +40,28 @@ test.describe('Entity Relationship creation (real backend)', () => {
     await page.getByRole('textbox').nth(2).click();
     await page.getByRole('textbox').nth(2).fill('Test');
     await page.getByRole('textbox').nth(2).press('Enter');
-    await page.getByRole('textbox').nth(4).click();
-    await page.getByRole('textbox').nth(4).fill('Att');
-    await page.getByRole('textbox').nth(4).press('Tab');
+    const target = page.getByRole('textbox').nth(4);
+    let releaseOptions!: () => void;
+    const optionsReleased = new Promise<void>(resolve => {
+      releaseOptions = resolve;
+    });
+    await page.route('**/DropDown/GetValues', async route => {
+      await optionsReleased;
+      await route.continue();
+    });
+    try {
+      const optionsRequested = page.waitForRequest('**/DropDown/GetValues');
+      await target.fill('Att');
+      await optionsRequested;
+      // Moving on before the response must still select the matching fresh option.
+      await target.press('Tab');
+      await expect(target).not.toBeFocused();
+    } finally {
+      releaseOptions();
+    }
 
-    await expect(page.getByRole('textbox').nth(4)).toHaveValue('Attachment');
+    await expect(target).toHaveValue('Attachment');
+    await expect(target).not.toBeFocused();
 
     await page.getByTestId('save-button').click();
     await expect(page.getByTestId('save-button-disabled')).toBeVisible();
