@@ -384,4 +384,7 @@
     <data name="Property_CollectionMemberOutsideActivePackage" xml:space="preserve">
         <value>"{0}" belongs to package "{1}", which is not active. Its properties cannot be changed here.</value>
     </data>
+    <data name="DropDown_RequiredInput" xml:space="preserve">
+        <value>{0} is required for this dropdown source.</value>
+    </data>
 </root>

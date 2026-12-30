@@ -34,6 +34,7 @@ interface FilterableSelectProps {
   dataTestId?: string;
   autoFocus?: boolean;
   allowCustomValue?: boolean;
+  onOpen?: () => void | Promise<void>;
   onChange: (value: any) => void;
 }
 
@@ -43,7 +44,7 @@ const DEFAULT_ITEM_HEIGHT = 26;
 export const FilterableSelect = observer((props: FilterableSelectProps) => {
   const {
     options,
-    error,
+    error: suppliedError,
     selectedValue,
     disabled,
     className,
@@ -51,7 +52,11 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
     autoFocus,
     allowCustomValue,
     onChange,
+    onOpen,
   } = props;
+
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const error = loadError ?? suppliedError;
 
   const selectedOption = useMemo(
     () => options.find(option => String(option.value) === String(selectedValue)),
@@ -61,6 +66,12 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
     selectedOption?.name ?? (allowCustomValue ? String(selectedValue ?? '') : '');
 
   const [open, setOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [pendingSelection, setPendingSelection] = useState<{
+    filter: string;
+    highlight: number;
+  } | null>(null);
+  const loadSequence = useRef(0);
   const [filter, setFilter] = useState<string | null>(null);
   const [highlight, setHighlight] = useState(0);
   const [itemHeight, setItemHeight] = useState(DEFAULT_ITEM_HEIGHT);
@@ -81,26 +92,33 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
   const highlightSourceRef = useRef<'keyboard' | 'mouse'>('keyboard');
   const isScrollingRef = useRef(false);
   const scrollEndTimeoutRef = useRef<number | null>(null);
-  const suppressOpenOnNextFocusRef = useRef(false);
   const committedRef = useRef(false);
   const navigatedRef = useRef(false);
 
   useEffect(() => {
     if (autoFocus && inputRef.current && document.activeElement !== inputRef.current) {
-      suppressOpenOnNextFocusRef.current = true;
       inputRef.current.focus();
     }
   }, [autoFocus]);
 
+  useEffect(
+    () => () => {
+      loadSequence.current++;
+    },
+    [],
+  );
+
   const filteredOptions = useMemo(() => {
+    if (isLoading) return [];
     if (filter == null || filter === '') return options;
     const lowerCaseFilter = filter.toLowerCase();
     return options.filter(option => option.name.toLowerCase().includes(lowerCaseFilter));
-  }, [options, filter]);
+  }, [options, filter, isLoading]);
 
   const commit = useCallback(
     (value: any, options?: { keepFocus?: boolean }) => {
       committedRef.current = true;
+      setPendingSelection(null);
       onChange(value);
       setOpen(false);
       setFilter(null);
@@ -110,6 +128,38 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
     },
     [onChange],
   );
+
+  // Tab may move focus before the options arrive. Commit against the fresh response
+  // without moving focus back to this input.
+  useEffect(() => {
+    if (!pendingSelection || isLoading) return;
+    setPendingSelection(null);
+    if (error) return;
+    if (allowCustomValue) {
+      commit(pendingSelection.filter, { keepFocus: true });
+      return;
+    }
+    const matches = options.filter(option =>
+      option.name.toLowerCase().includes(pendingSelection.filter.toLowerCase()),
+    );
+    const option = matches[pendingSelection.highlight];
+    if (option) commit(option.value, { keepFocus: true });
+  }, [pendingSelection, isLoading, options, error, commit, allowCustomValue]);
+
+  const finishEditing = useCallback(() => {
+    if (!committedRef.current && filter != null) {
+      if (isLoading) {
+        committedRef.current = true;
+        setPendingSelection({ filter, highlight });
+      } else if (allowCustomValue) {
+        commit(filter, { keepFocus: true });
+      } else if (filteredOptions[highlight]) {
+        commit(filteredOptions[highlight].value, { keepFocus: true });
+      }
+    }
+    setOpen(false);
+    setFilter(null);
+  }, [allowCustomValue, filter, isLoading, highlight, filteredOptions, commit]);
 
   useEffect(() => {
     if (!open) return;
@@ -121,19 +171,12 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
         listRef.current &&
         !listRef.current.contains(target)
       ) {
-        if (allowCustomValue && filter != null) {
-          commit(filter);
-        } else if (filter != null && filteredOptions[highlight]) {
-          commit(filteredOptions[highlight].value);
-        } else {
-          setOpen(false);
-          setFilter(null);
-        }
+        finishEditing();
       }
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, [open, filter, filteredOptions, highlight, commit, allowCustomValue]);
+  }, [open, finishEditing]);
 
   useLayoutEffect(() => {
     if (!open || !wrapperRef.current) return;
@@ -217,6 +260,19 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
     }
   }, [highlight, open, itemHeight]);
 
+  useEffect(() => {
+    if (!open || isLoading) return;
+    highlightSourceRef.current = 'keyboard';
+    setHighlight(
+      filter == null
+        ? Math.max(
+            0,
+            options.findIndex(option => String(option.value) === String(selectedValue)),
+          )
+        : 0,
+    );
+  }, [open, isLoading, options, selectedValue, filter]);
+
   const totalCount = filteredOptions.length;
   const effectiveViewport = viewportHeight > 0 ? viewportHeight : (menuPos?.maxHeight ?? 240);
   const startIndex = Math.max(0, Math.floor(scrollTop / itemHeight) - VIRTUAL_OVERSCAN);
@@ -230,11 +286,34 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
 
   const openDropdown = () => {
     if (disabled) return;
-    if (suppressOpenOnNextFocusRef.current) {
-      suppressOpenOnNextFocusRef.current = false;
+    if (isLoading) {
+      setOpen(true);
       return;
     }
+    setPendingSelection(null);
+    if (!open) {
+      const sequence = ++loadSequence.current;
+      setLoadError(null);
+      setIsLoading(!!onOpen);
+      const loadOptions = async () => onOpen?.();
+      loadOptions()
+        .catch((cause: unknown) => {
+          if (sequence !== loadSequence.current) return;
+          committedRef.current = true;
+          setPendingSelection(null);
+          if (cause instanceof DOMException && cause.name === 'AbortError') {
+            setOpen(false);
+            setFilter(null);
+          } else {
+            setLoadError(cause instanceof Error ? cause.message : String(cause));
+          }
+        })
+        .finally(() => {
+          if (sequence === loadSequence.current) setIsLoading(false);
+        });
+    }
     setOpen(true);
+    committedRef.current = false;
     navigatedRef.current = false;
     highlightSourceRef.current = 'keyboard';
     setHighlight(
@@ -251,7 +330,7 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
       if (!open) openDropdown();
       else {
         highlightSourceRef.current = 'keyboard';
-        setHighlight(current => Math.min(filteredOptions.length - 1, current + 1));
+        setHighlight(current => Math.max(0, Math.min(filteredOptions.length - 1, current + 1)));
       }
       navigatedRef.current = true;
     } else if (event.key === 'ArrowUp') {
@@ -260,7 +339,10 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
       setHighlight(current => Math.max(0, current - 1));
       navigatedRef.current = true;
     } else if (event.key === 'Enter') {
-      if (allowCustomValue && (!navigatedRef.current || !filteredOptions[highlight])) {
+      if (open && isLoading) {
+        event.preventDefault();
+        if (filter != null) finishEditing();
+      } else if (allowCustomValue && (!navigatedRef.current || !filteredOptions[highlight])) {
         event.preventDefault();
         commit(filter ?? selectedValue, { keepFocus: true });
       } else if (open && filteredOptions[highlight]) {
@@ -272,17 +354,11 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
         event.stopPropagation();
         event.nativeEvent.stopImmediatePropagation();
       }
+      setPendingSelection(null);
       setOpen(false);
       setFilter(null);
     } else if (event.key === 'Tab') {
-      if (allowCustomValue && filter != null) {
-        commit(filter, { keepFocus: true });
-      } else if (open && filter != null && filteredOptions[highlight]) {
-        commit(filteredOptions[highlight].value, { keepFocus: true });
-      } else {
-        setOpen(false);
-        setFilter(null);
-      }
+      finishEditing();
     }
   };
 
@@ -300,6 +376,8 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
         value={filter ?? selectedLabel}
         title={filter ?? selectedLabel}
         onChange={event => {
+          setPendingSelection(null);
+          if (!open) openDropdown();
           committedRef.current = false;
           navigatedRef.current = false;
           setFilter(event.target.value);
@@ -307,9 +385,8 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
           highlightSourceRef.current = 'keyboard';
           setHighlight(0);
         }}
-        onFocus={openDropdown}
-        onClick={openDropdown}
         onKeyDown={onKeyDown}
+        onFocus={() => setPendingSelection(null)}
         onBlur={event => {
           const nextTarget = event.relatedTarget as Node | null;
           if (
@@ -318,14 +395,30 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
           ) {
             return;
           }
-          if (allowCustomValue && filter != null && !committedRef.current) {
-            commit(filter, { keepFocus: true });
-          }
-          setOpen(false);
-          setFilter(null);
+          finishEditing();
         }}
       />
-      <VscChevronDown className={S.selectIcon} />
+      <button
+        type="button"
+        className={S.selectButton}
+        tabIndex={-1}
+        disabled={disabled}
+        aria-label={T('Show options', 'dropdown_show_options')}
+        aria-expanded={open}
+        data-test-id={dataTestId ? `${dataTestId}-toggle` : undefined}
+        onMouseDown={event => event.preventDefault()}
+        onClick={() => {
+          inputRef.current?.focus();
+          if (open) {
+            setOpen(false);
+            setFilter(null);
+          } else {
+            openDropdown();
+          }
+        }}
+      >
+        <VscChevronDown />
+      </button>
       {open &&
         menuPos &&
         createPortal(
@@ -350,8 +443,13 @@ export const FilterableSelect = observer((props: FilterableSelectProps) => {
               maxHeight: menuPos.maxHeight,
             }}
           >
-            {error && <li className={S.dropdownEmpty}>{error}</li>}
-            {totalCount === 0 && !error && <li className={S.dropdownEmpty}>No matches</li>}
+            {isLoading && (
+              <li className={S.dropdownEmpty}>{T('Loading...', 'tree_node_loading')}</li>
+            )}
+            {!isLoading && error && <li className={S.dropdownEmpty}>{error}</li>}
+            {totalCount === 0 && !error && !isLoading && (
+              <li className={S.dropdownEmpty}>No matches</li>
+            )}
             {topSpacerHeight > 0 && (
               <li aria-hidden style={{ height: topSpacerHeight, padding: 0, cursor: 'default' }} />
             )}

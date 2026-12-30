@@ -85,16 +85,4 @@ public class XsltController(XsltService xsltService) : ControllerBase
     {
         return Ok(xsltService.GetParameters(schemaItemId));
     }
-
-    [HttpGet("Settings")]
-    public IActionResult Settings()
-    {
-        return Ok(xsltService.GetSettings());
-    }
-
-    [HttpGet("RuleSets")]
-    public IActionResult RuleSets([FromQuery] Guid dataStructureId)
-    {
-        return Ok(xsltService.GetRuleSets(dataStructureId));
-    }
 }

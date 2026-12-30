@@ -1151,5 +1151,13 @@ namespace Origam.Architect.Server {
                 return ResourceManager.GetString("SectionEditor_EntityMissingInDataStructure", resourceCulture);
             }
         }
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is required for this dropdown source..
+        /// </summary>
+        internal static string DropDown_RequiredInput {
+            get {
+                return ResourceManager.GetString("DropDown_RequiredInput", resourceCulture);
+            }
+        }
     }
 }

@@ -19,20 +19,20 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 import {
   IArchitectApi,
+  IDropDownValue,
   IParameterData,
   IParametersResult,
   ITransformResult,
   IUpdatePropertiesResult,
   IValidationResult,
   OrigamDataType,
-  ShemaItemInfo,
 } from '@api/IArchitectApi.ts';
 import { GridEditorState } from '@editors/gridEditor/GridEditorState.ts';
 import { action, observable } from 'mobx';
 import { ITabViewState } from '@components/tabView/ITabViewState.ts';
 import { IEditorNode } from '@components/editorTabView/EditorTabViewState.ts';
 import { ModelTreeState } from '@components/modelTree/ModelTreeState.ts';
-import { EditorProperty } from '@editors/gridEditor/EditorProperty.ts';
+import { EditorProperty, preserveSelectedOptions } from '@editors/gridEditor/EditorProperty.ts';
 import { ITabState } from '@/components/editorTabView/ITabState';
 import { IPropertyManager } from '@editors/propertyEditor/IPropertyManager.tsx';
 
@@ -44,8 +44,8 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
   @observable public accessor inputXml = '<ROOT>\n</ROOT>';
   @observable public accessor parameterValues = new Map<string, string>();
   @observable public accessor parameterTypes = new Map<string, OrigamDataType>();
-  @observable.shallow public accessor datastructures: (ShemaItemInfo | undefined)[] = [];
-  @observable.shallow public accessor ruleSets: (ShemaItemInfo | undefined)[] = [];
+  @observable.shallow public accessor datastructures: IDropDownValue[] = [];
+  @observable.shallow public accessor ruleSets: IDropDownValue[] = [];
   @observable public accessor sourceDataStructureId: string | undefined;
   @observable public accessor ruleSetId: string | undefined;
   private readonly gridEditorState: GridEditorState;
@@ -118,9 +118,19 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
   ): Generator<Promise<IUpdatePropertiesResult>, void, IUpdatePropertiesResult> {
     yield* this.gridEditorState.onPropertyUpdated(property, value);
 
-    if (this.targetStructureProperty && property.name === this.targetDataStructurePropertyName) {
+    if (
+      this.targetStructureProperty &&
+      property.name === this.targetDataStructurePropertyName &&
+      this.targetDataStructureId !== value
+    ) {
       this.targetDataStructureId = value;
+      this.ruleSetId = undefined;
+      this.ruleSets = [];
     }
+  }
+
+  *loadDropDownValues(property: EditorProperty): Generator<Promise<any>, void, any> {
+    yield* this.gridEditorState.loadDropDownValues(property);
   }
 
   *save(): Generator<Promise<any>, void, any> {
@@ -209,19 +219,27 @@ export class XsltEditorState implements ITabViewState, ITabState, IPropertyManag
     this.parameterValues.set(name, value);
   }
 
-  *loadSettings(): Generator<Promise<ShemaItemInfo[]>, void, ShemaItemInfo[]> {
-    this.datastructures = [undefined, ...(yield this.architectApi.getXsltSettings())];
+  *loadSettings(): Generator<Promise<any>, void, any> {
+    const options = yield* this.gridEditorState.loadDropDownOptions(() => ({
+      source: 'DataStructures',
+    }));
+    if (!options) return;
+    this.datastructures = preserveSelectedOptions(
+      options.values,
+      this.datastructures,
+      this.sourceDataStructureId,
+      this.targetDataStructureId,
+    );
   }
 
-  *updateRuleSets(): Generator<Promise<ShemaItemInfo[]>, void, ShemaItemInfo[]> {
-    if (this.targetDataStructureId) {
-      this.ruleSets = [
-        undefined,
-        ...(yield this.architectApi.getRuleSets(this.targetDataStructureId)),
-      ];
-    } else {
-      this.ruleSets = [];
-    }
+  *updateRuleSets(): Generator<Promise<any>, void, any> {
+    const options = yield* this.gridEditorState.loadDropDownOptions(() =>
+      this.targetDataStructureId
+        ? { source: 'RuleSets', schemaItemId: this.targetDataStructureId }
+        : undefined,
+    );
+    if (!options) return;
+    this.ruleSets = preserveSelectedOptions(options.values, this.ruleSets, this.ruleSetId);
   }
 
   onTransformChange(value: string | undefined) {

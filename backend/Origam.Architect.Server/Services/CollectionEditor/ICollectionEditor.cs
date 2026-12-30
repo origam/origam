@@ -33,6 +33,8 @@ public interface ICollectionEditor
 
     List<EditorProperty> GetMemberProperties(object member);
 
+    DropDownValue[] GetDropDownValues(IPersistent member, string propertyName);
+
     IEnumerable<(DropDownValue Option, Action Add)> GetNewMembers(
         ISchemaItem item,
         PropertyInfo property

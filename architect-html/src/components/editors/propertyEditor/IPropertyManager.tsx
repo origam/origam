@@ -23,6 +23,7 @@ import { CollectionEditorState } from '@editors/propertyEditor/CollectionEditorS
 
 export interface IPropertyManager {
   readonly isInDialog?: boolean;
+  loadDropDownValues?(property: EditorProperty): Generator<Promise<any>, void, any>;
 
   onPropertyUpdated(
     property: EditorProperty,

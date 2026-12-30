@@ -29,7 +29,11 @@ const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 export const isSchemaItemId = (value: PropertyValue | undefined): value is string =>
   typeof value === 'string' && GUID_PATTERN.test(value);
 
-export const OpenReferenceButton = (props: { schemaItemId: string; dataTestId: string }) => {
+export const OpenReferenceButton = (props: {
+  schemaItemId: string;
+  dataTestId: string;
+  tabIndex?: number;
+}) => {
   const rootStore = useContext(RootStoreContext);
 
   const handleClick = () => {
@@ -44,6 +48,7 @@ export const OpenReferenceButton = (props: { schemaItemId: string; dataTestId: s
   return (
     <button
       type="button"
+      tabIndex={props.tabIndex}
       className={S.openButton}
       onClick={handleClick}
       title="Open in editor"

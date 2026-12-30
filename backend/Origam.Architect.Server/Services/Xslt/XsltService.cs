@@ -28,7 +28,6 @@ using Origam.Schema;
 using Origam.Schema.EntityModel;
 using Origam.Schema.RuleModel;
 using Origam.Service.Core;
-using Origam.Services;
 using Origam.Workbench.Services;
 
 namespace Origam.Architect.Server.Services.Xslt;
@@ -67,21 +66,6 @@ public class XsltService(
     {
         string xsl = GetXsl(schemaItemId);
         return GetParameterList(xsl);
-    }
-
-    public IEnumerable<ShemaItemInfo> GetSettings()
-    {
-        ISchemaService schema = ServiceManager.Services.GetService<ISchemaService>();
-        DataStructureSchemaItemProvider structures =
-            schema.GetProvider<DataStructureSchemaItemProvider>();
-
-        return structures
-            .ChildItems.Select(item => new ShemaItemInfo
-            {
-                Name = item.Name,
-                SchemaItemId = item.Id,
-            })
-            .OrderBy(x => x.Name);
     }
 
     private string GetXsl(Guid schemaItemId)
@@ -288,15 +272,5 @@ public class XsltService(
             .Cast<object>()
             .Select(x => x.ToString())
             .ToList();
-    }
-
-    public IEnumerable<ShemaItemInfo> GetRuleSets(Guid dataStructureId)
-    {
-        DataStructure structure =
-            persistenceService.SchemaListProvider.RetrieveInstance<DataStructure>(dataStructureId);
-        return structure
-            .ChildItemsByType<DataStructureRuleSet>(DataStructureRuleSet.CategoryConst)
-            .Select(rule => new ShemaItemInfo { Name = rule.Name, SchemaItemId = rule.Id })
-            .OrderBy(x => x.Name);
     }
 }

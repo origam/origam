@@ -24,7 +24,11 @@ import {
   IDropDownValue,
   PropertyValue,
 } from '@api/IArchitectApi';
-import { EditorProperty, toChanges } from '@editors/gridEditor/EditorProperty';
+import {
+  EditorProperty,
+  loadCurrentDropDownOptions,
+  toChanges,
+} from '@editors/gridEditor/EditorProperty';
 import { IPropertyManager } from '@editors/propertyEditor/IPropertyManager';
 import { action, computed, observable } from 'mobx';
 
@@ -125,6 +129,28 @@ export class CollectionEditorState implements IPropertyManager {
         this.architectApi.removeCollectionMember(this.schemaItemId, this.propertyName, memberId),
       );
     }
+  }
+
+  *loadDropDownValues(property: EditorProperty): Generator<Promise<any>, void, any> {
+    yield this.waitForChanges();
+    const member = this.selectedMember!;
+    const shownProperty = member.properties.find(shown => shown.name === property.name)!;
+    if (member === this.unspecifiedAncestor) {
+      shownProperty.setDropDownOptions({ values: this.newMembers, error: null });
+      return;
+    }
+    const options = yield* loadCurrentDropDownOptions(
+      () =>
+        this.architectApi.getDropDownValues({
+          source: 'Property',
+          schemaItemId: this.schemaItemId,
+          propertyName: property.name,
+          collectionName: this.propertyName,
+          memberId: member.id!,
+        }),
+      () => this.selectedMember,
+    );
+    shownProperty.setDropDownOptions(options);
   }
 
   *onPropertyUpdated(property: EditorProperty, value: PropertyValue): CollectionRequest {

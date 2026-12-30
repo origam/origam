@@ -41,8 +41,14 @@ public class AncestorCollectionEditor(
 
     public List<EditorProperty> GetMemberProperties(object member)
     {
-        var ancestor = (SchemaItemAncestor)member;
-        return propertyFactory.CreateAncestorProperties(ancestor, GetOfferedItems(ancestor));
+        return propertyFactory.CreateAncestorProperties((SchemaItemAncestor)member);
+    }
+
+    public DropDownValue[] GetDropDownValues(IPersistent member, string propertyName)
+    {
+        return GetOfferedItems((SchemaItemAncestor)member)
+            .Select(offeredItem => new DropDownValue(offeredItem.Name, offeredItem.Id))
+            .ToArray();
     }
 
     public IEnumerable<(DropDownValue Option, Action Add)> GetNewMembers(

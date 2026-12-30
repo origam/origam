@@ -32,6 +32,7 @@ import {
 import S from '@editors/propertyEditor/SinglePropertyEditor.module.scss';
 import { UntypedPropertyInput } from '@editors/propertyEditor/UntypedPropertyInput.tsx';
 import { runInFlowWithHandler } from '@errors/runInFlowWithHandler.ts';
+import { flow } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import { ReactNode, useContext, useState } from 'react';
 import { VscCopy, VscEllipsis } from 'react-icons/vsc';
@@ -55,6 +56,7 @@ const SinglePropertyEditor = observer(
         <button
           type="button"
           className={S.copyButton}
+          tabIndex={-1}
           onClick={handleCopyToClipboard}
           title={T('Copy to clipboard', 'property_copy_to_clipboard')}
         >
@@ -65,6 +67,7 @@ const SinglePropertyEditor = observer(
     );
 
     const onValueChange = (property: EditorProperty, value: PropertyValue) => {
+      if (property.readOnly) return;
       runInFlowWithHandler(rootStore.errorDialogController)({
         generator: function* () {
           const parsedValue =
@@ -134,6 +137,13 @@ const SinglePropertyEditor = observer(
             : (property.value ?? '');
         const select = (
           <FilterableSelect
+            onOpen={() =>
+              flow(function* () {
+                if (props.propertyManager.loadDropDownValues) {
+                  yield* props.propertyManager.loadDropDownValues(property);
+                }
+              })()
+            }
             options={property.dropDownValues}
             error={property.dropDownError}
             selectedValue={selectedValue}
@@ -156,6 +166,7 @@ const SinglePropertyEditor = observer(
             <OpenReferenceButton
               schemaItemId={property.value}
               dataTestId={`property-open-${property.name}`}
+              tabIndex={-1}
             />
             {select}
           </div>

@@ -387,8 +387,7 @@ test.describe('Collection properties (real backend)', () => {
     await member(dialog, 'UserName').click();
     await dialog.getByTestId('collection-editor-remove').click();
     await expect(members(dialog)).toHaveText(['BusinessPartnerId']);
-    await newMember(dialog).click();
-    await option(page, 'UserName').click();
+    await chooseNewMember(dialog, 'UserName');
     await dialog.getByTestId('collection-editor-add').click();
 
     await expect(members(dialog)).toHaveText(['BusinessPartnerId', 'UserName']);
@@ -446,8 +445,7 @@ test.describe('Collection properties (real backend)', () => {
     await openEditor(page, request, FORM_TASK);
     const dialog = await openCollection(page, 'RefreshParameters');
 
-    await newMember(dialog).click();
-    await option(page, 'System Function Call').click();
+    await chooseNewMember(dialog, 'System Function Call');
     await dialog.getByTestId('collection-editor-add').click();
 
     await expect(members(dialog)).toHaveText(['NewSystemFunctionCall']);
@@ -692,6 +690,11 @@ function readOnlyReason(dialog: Locator): Locator {
 
 function newMember(dialog: Locator): Locator {
   return dialog.getByTestId('collection-editor-new-member').locator('input');
+}
+
+async function chooseNewMember(dialog: Locator, name: string): Promise<void> {
+  await dialog.getByTestId('collection-editor-new-member-toggle').click();
+  await option(dialog.page(), name).click();
 }
 
 function ancestorField(dialog: Locator): Locator {

@@ -90,9 +90,259 @@ test.describe('Data Constant editor (real backend)', () => {
 
     const input = valueSelect(page).locator('input');
     await input.click();
+    await expect(dropDownOptions(page)).toHaveCount(0);
+    await valueSelect(page).getByRole('button', { name: 'Show options' }).click();
 
     await expect(dropDownOptions(page)).toHaveCount(2);
     await expect(input).toHaveValue(await optionText(page, TRUE_OPTION));
+  });
+
+  test('dropdown loading drains pending updates without locking unrelated properties', async ({
+    page,
+  }) => {
+    await openConstants(page);
+    await openConstantEditor(page, BOOLEAN_CONSTANT);
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    const events: string[] = [];
+    let updates = 0;
+    await page.route('**/PropertyEditor/Update', async route => {
+      const response = await route.fetch();
+      updates++;
+      await pending;
+      events.push('updated');
+      await route.fulfill({ response });
+    });
+    await page.route('**/DropDown/GetValues', route => {
+      events.push('options');
+      return route.fulfill({
+        json: { values: [{ name: 'String', value: 9 }], error: null },
+      });
+    });
+    try {
+      await page.getByTestId('property-input-Name').fill('DropdownSync1');
+      await expect.poll(() => updates).toBe(1);
+      await page.getByTestId('property-select-DataType-toggle').click();
+      await expect(dropDownOptions(page)).toHaveText(['Loading...']);
+      await expect(page.getByTestId('property-input-Name')).toBeEditable();
+      await page.getByTestId('property-input-Name').fill('DropdownSync2');
+      await expect.poll(() => updates).toBe(2);
+      await expect(page.getByTestId('property-input-Name')).toBeFocused();
+      await expect(page.getByTestId('property-select-DataType-toggle')).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
+      // Editing another property closes the menu. Reopen the pending dropdown
+      // before releasing the updates so the returned options can be inspected.
+      await page.getByTestId('property-select-DataType').locator('input').press('ArrowDown');
+      await expect(dropDownOptions(page)).toHaveText(['Loading...']);
+      expect(events).toEqual([]);
+      release();
+      await expect.poll(() => events).toEqual(['updated', 'updated', 'options']);
+      await expect(dropDownOptions(page).filter({ hasText: /^String$/ })).toBeVisible();
+    } finally {
+      release();
+    }
+  });
+
+  test('a model edit invalidates an in-flight list and cancels its pending Tab selection', async ({
+    page,
+  }) => {
+    await openConstants(page);
+    await openConstantEditor(page, BOOLEAN_CONSTANT);
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    let requests = 0;
+    await page.route('**/DropDown/GetValues', async route => {
+      const first = ++requests === 1;
+      if (first) await pending;
+      await route.fulfill({
+        json: {
+          values: [{ name: first ? 'Stale String' : 'String', value: 9 }],
+          error: null,
+        },
+      });
+    });
+    const select = page.getByTestId('property-select-DataType');
+    try {
+      await select.locator('input').fill('String');
+      await expect.poll(() => requests).toBe(1);
+      await select.locator('input').press('Tab');
+      await awaitPropertyUpdate(page, () =>
+        page.getByTestId('property-input-Name').fill('DropdownChanged'),
+      );
+      await expect(page.getByTestId('save-button')).toBeEnabled();
+      const loaded = page.waitForResponse(response =>
+        response.url().includes('/DropDown/GetValues'),
+      );
+      release();
+      await loaded;
+      await page.waitForLoadState('networkidle');
+      await expect(page.getByTestId('property-select-DataType-toggle')).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
+      await expect(select.locator('input')).toHaveValue('Boolean');
+      expect(requests).toBe(1);
+      await page.getByTestId('property-select-DataType-toggle').click();
+      await expect(dropDownOptions(page).filter({ hasText: /^String$/ })).toBeVisible();
+      await expect(dropDownOptions(page).filter({ hasText: /^Stale String$/ })).toHaveCount(0);
+      expect(requests).toBe(2);
+    } finally {
+      release();
+    }
+  });
+
+  for (const status of [200, 500]) {
+    test(`a dropdown handles a ${status} loading error locally and can be reopened`, async ({
+      page,
+    }) => {
+      await openConstants(page);
+      await openConstantEditor(page, BOOLEAN_CONSTANT);
+      let requests = 0;
+      await page.route('**/DropDown/GetValues', route =>
+        route.fulfill({
+          status: ++requests === 1 ? status : 200,
+          json:
+            requests === 1
+              ? {
+                  values: [],
+                  error: 'Options unavailable',
+                  message: 'Options unavailable',
+                }
+              : { values: [{ name: 'String', value: 9 }], error: null },
+        }),
+      );
+      const input = page.getByTestId('property-select-DataType').locator('input');
+      await page.getByTestId('property-select-DataType-toggle').click();
+      await expect(dropDownOptions(page)).toContainText(['Options unavailable']);
+      await expect(input).toHaveValue('Boolean');
+      await expect(page.getByRole('button', { name: 'Ok', exact: true })).toHaveCount(0);
+      await input.press('Escape');
+      await input.press('ArrowDown');
+      await expect(dropDownOptions(page).filter({ hasText: /^String$/ })).toBeVisible();
+      await expect(dropDownOptions(page).filter({ hasText: /Options unavailable/ })).toHaveCount(0);
+      expect(requests).toBe(2);
+    });
+  }
+
+  test('keyboard filtering and Tab use the fresh response without stealing focus', async ({
+    page,
+  }) => {
+    await openConstants(page);
+    await openConstantEditor(page, BOOLEAN_CONSTANT);
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    await page.route('**/DropDown/GetValues', async route => {
+      await pending;
+      await route.fulfill({
+        json: { values: [{ name: 'String', value: 9 }], error: null },
+      });
+    });
+    const input = page.getByTestId('property-select-DataType').locator('input');
+    try {
+      await input.fill('String');
+      await expect(dropDownOptions(page)).toHaveText(['Loading...']);
+      await input.press('Tab');
+      await expect(input).not.toBeFocused();
+      release();
+      await expect(input).toHaveValue('String');
+      await expect(input).not.toBeFocused();
+      await expect(valueInput(page)).toBeVisible();
+    } finally {
+      release();
+    }
+  });
+
+  test('Arrow keys and Enter select fresh options while Escape preserves the current value', async ({
+    page,
+  }) => {
+    await openConstants(page);
+    await openConstantEditor(page, BOOLEAN_CONSTANT);
+    await page.route('**/DropDown/GetValues', route =>
+      route.fulfill({
+        json: {
+          values: [
+            { name: 'Boolean', value: 0 },
+            { name: 'String', value: 9 },
+            { name: 'Integer', value: 8 },
+          ],
+          error: null,
+        },
+      }),
+    );
+    const input = page.getByTestId('property-select-DataType').locator('input');
+    await input.press('ArrowDown');
+    await expect(dropDownOptions(page)).toHaveText(['Boolean', 'String', 'Integer']);
+    await input.press('ArrowDown');
+    await input.press('ArrowDown');
+    await input.press('ArrowUp');
+    await input.press('Enter');
+    await expect(input).toHaveValue('String');
+    await expect(valueInput(page)).toBeVisible();
+    await input.press('ArrowDown');
+    await expect(dropDownOptions(page)).toHaveText(['Boolean', 'String', 'Integer']);
+    await input.press('ArrowUp');
+    await input.press('Escape');
+    await expect(input).toHaveValue('String');
+    await expect(dropDownOptions(page)).toHaveCount(0);
+  });
+
+  test('different dropdowns can load independently and reopening does not duplicate a request', async ({
+    page,
+  }) => {
+    await openConstants(page);
+    await openConstantEditor(page, BOOLEAN_CONSTANT);
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    const requested: string[] = [];
+    await page.route('**/DropDown/GetValues', async route => {
+      const property = route.request().postDataJSON().propertyName;
+      requested.push(property);
+      if (property === 'DataType') {
+        await pending;
+        await route.fulfill({
+          json: { values: [{ name: 'String', value: 9 }], error: null },
+        });
+      } else {
+        await route.fulfill({
+          json: {
+            values: [{ name: 'Other value', value: 'Other value' }],
+            error: null,
+          },
+        });
+      }
+    });
+    const input = page.getByTestId('property-select-DataType').locator('input');
+    try {
+      await input.press('ArrowDown');
+      await expect.poll(() => requested).toEqual(['DataType']);
+      await input.press('Escape');
+      await input.press('ArrowDown');
+      await expect(dropDownOptions(page)).toHaveText(['Loading...']);
+      expect(requested).toEqual(['DataType']);
+      await input.press('Escape');
+      await valueSelect(page).locator('input').press('ArrowDown');
+      await expect(dropDownOptions(page).filter({ hasText: /^Other value$/ })).toBeVisible();
+      expect(requested).toEqual(['DataType', 'Value']);
+      const loaded = page.waitForResponse(
+        response =>
+          response.url().includes('/DropDown/GetValues') &&
+          response.request().postDataJSON().propertyName === 'DataType',
+      );
+      release();
+      await loaded;
+    } finally {
+      release();
+    }
   });
 
   // The drop down works with texts, the model file has to get the typed value.
@@ -368,12 +618,12 @@ async function optionText(page: Page, index: number): Promise<string> {
 }
 
 async function pickOption(page: Page, select: Locator, index: number): Promise<void> {
-  await select.locator('input').click();
+  await select.getByRole('button', { name: 'Show options' }).click();
   await awaitPropertyUpdate(page, () => dropDownOptions(page).nth(index).click());
 }
 
 async function pickNamedOption(page: Page, select: Locator, text: string): Promise<void> {
-  await select.locator('input').click();
+  await select.getByRole('button', { name: 'Show options' }).click();
   await awaitPropertyUpdate(page, () =>
     dropDownOptions(page)
       .filter({ hasText: new RegExp(`^\\s*${text}\\s*$`) })

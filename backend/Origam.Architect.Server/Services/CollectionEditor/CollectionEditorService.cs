@@ -43,6 +43,14 @@ public class CollectionEditorService(
         return ToCollectionData(tab, GetCollectionProperty(tab.Item, input.PropertyName));
     }
 
+    public DropDownValue[] GetDropDownValues(DropDownModel input)
+    {
+        ISchemaItem item = tabService.OpenDefaultTab(input.SchemaItemId.Value).Item;
+        PropertyInfo property = GetCollectionProperty(item, input.CollectionName);
+        IPersistent member = GetMember(item, property, input.MemberId);
+        return GetEditor(property).GetDropDownValues(member, input.PropertyName);
+    }
+
     public CollectionData AddMember(NewCollectionMemberModel input)
     {
         TabData tab = tabService.OpenDefaultTab(input.SchemaItemId);

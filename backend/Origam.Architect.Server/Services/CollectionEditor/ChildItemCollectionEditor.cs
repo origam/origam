@@ -22,6 +22,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 using System.Reflection;
 using Origam.Architect.Server.Models;
 using Origam.Architect.Server.ReturnModels;
+using Origam.Architect.Server.Utils;
 using Origam.DA.ObjectPersistence;
 using Origam.Schema;
 
@@ -46,6 +47,16 @@ public class ChildItemCollectionEditor(
         return member is ISchemaItem child
             ? propertyEditorService.GetEditorPropertiesWithErrors(child)
             : propertyFactory.CreateReadOnlyProperties(member);
+    }
+
+    public DropDownValue[] GetDropDownValues(IPersistent member, string propertyName)
+    {
+        PropertyInfo property = PropertyUtils
+            .GetVisibleProperties(member.GetType())
+            .First(property =>
+                property.Name == propertyName && PropertyUtils.CanBeEdited(property)
+            );
+        return propertyFactory.GetAvailableValues(property, member);
     }
 
     public IEnumerable<(DropDownValue Option, Action Add)> GetNewMembers(

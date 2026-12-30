@@ -118,7 +118,7 @@ test.describe('Reference that cannot be found (real backend)', () => {
     await expect(page.getByTestId('save-button-disabled')).toContainText(
       'Errors: ForeignKeyEntity',
     );
-    await selectInput(page, 'ForeignKeyField').click();
+    await page.getByTestId('property-select-ForeignKeyField-toggle').click();
     await expect(dropdownOptions(page)).toHaveText([FOREIGN_ENTITY_NOT_FOUND, 'Id']);
     const reasonOverflow = await dropdownOptions(page)
       .first()
@@ -201,7 +201,7 @@ test.describe('Reference that cannot be found (real backend)', () => {
     await expect(page.getByTestId('property-input-ArrayValueField')).toBeDisabled();
 
     await awaitPropertyUpdate(page, async () => {
-      await selectInput(page, 'ArrayRelation').click();
+      await page.getByTestId('property-select-ArrayRelation-toggle').click();
       await dropdownOptions(page).filter({ hasText: '(none)' }).click();
     });
 

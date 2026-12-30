@@ -24,7 +24,6 @@ using Origam.Architect.Server.Models;
 using Origam.Architect.Server.ReturnModels;
 using Origam.Architect.Server.Services.SectionEditor;
 using Origam.Schema;
-using Origam.Schema.EntityModel;
 using Origam.Schema.GuiModel;
 using Origam.Workbench.Services;
 
@@ -94,24 +93,19 @@ public class DesignerEditorService(
     {
         if (editedItem is PanelControlSet screenSection)
         {
-            var entityProvider =
-                schemaService.GetProvider(typeof(EntityModelSchemaItemProvider))
-                as EntityModelSchemaItemProvider;
-            var dataSources = entityProvider
-                .ChildItems.Select(x => new DataSource { Name = x.Name, SchemaItemId = x.Id })
-                .OrderBy(x => x.Name)
-                .ToList();
-            dataSources.Insert(index: 0, DataSource.Empty);
-
-            ApiControl apiControl = apiControlFactory.CreateWithChildren(
-                screenSection.MainItem,
-                ScreenSectionBindings.GetFieldDropDownValues(screenSection)
-            );
+            ApiControl apiControl = apiControlFactory.CreateWithChildren(screenSection.MainItem);
             return new SectionEditorData
             {
                 Name = editedItem.Name,
                 SchemaExtensionId = editedItem.SchemaExtensionId,
-                DataSources = dataSources,
+                DataSources =
+                [
+                    new DataSource
+                    {
+                        Name = screenSection.DataEntity?.Name ?? "",
+                        SchemaItemId = screenSection.DataEntity?.Id ?? Guid.Empty,
+                    },
+                ],
                 RootControl = apiControl,
                 SelectedDataSourceId = screenSection.DataEntity?.Id ?? Guid.Empty,
                 Fields = ScreenSectionBindings.GetFields(screenSection),

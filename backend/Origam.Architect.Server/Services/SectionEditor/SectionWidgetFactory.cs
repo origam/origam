@@ -81,10 +81,7 @@ public class SectionWidgetFactory(
 
         GrowRootPanel(screenSection.MainItem, newItem);
 
-        ApiControl createdControl = apiControlFactory.Create(
-            newItem,
-            GetFieldDropDownValues(screenSection)
-        );
+        ApiControl createdControl = apiControlFactory.Create(newItem);
         if (boundColumn != null)
         {
             createdControl.Warnings = ScreenSectionWarningFinder.FindWarnings(
