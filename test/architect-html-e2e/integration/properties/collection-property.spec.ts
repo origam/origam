@@ -63,11 +63,13 @@ const INTERFACE_WITH_ACTIVE_ANCESTOR = {
   id: '8f904896-6095-49c3-b972-f5329b73b3da',
   name: 'IDimension',
 };
+const XPATH_RULE_ID = '3ae7302d-cb19-4340-934b-1f97582a709e';
 const UNSPECIFIED = 'Unspecified';
 const SLOW_RESPONSE_MS = 200;
 const MEMBER_UPDATE_URL = '**/PropertyEditor/UpdateCollectionMember';
 const MEMBER_REMOVAL_URL = '**/PropertyEditor/RemoveCollectionMember';
 const REJECTION = 'The change was rejected.';
+const FOREIGN_MEMBER_REASON = 'It cannot be changed or removed here.';
 
 test.describe('Collection properties (real backend)', () => {
   test.use({ actionTimeout: 10_000, navigationTimeout: 20_000 });
@@ -173,15 +175,79 @@ test.describe('Collection properties (real backend)', () => {
     await member(dialog, 'IOrigamEntity2').click();
     await expect(ancestorField(dialog)).toHaveValue('IOrigamEntity2');
     await expect(ancestorField(dialog)).toBeEnabled();
-    await expect(dialog.getByTestId('property-open-Ancestor')).toHaveCount(0);
-    await expect(memberProperty(dialog, 'ParentFolderIds')).toHaveValue(/package/u);
-    await expect(dialog.getByTestId('property-collection-ParentFolderIds')).toHaveCount(0);
     await expect(dialog.locator('[data-test-id^="property-input-"]:enabled')).toHaveCount(0);
     await expect(dialog.locator('[data-test-id^="property-checkbox-"]:enabled')).toHaveCount(0);
   });
 
+  test('shows a nested collection without changing it', async ({ page, request }) => {
+    await openEditor(page, request, ENTITY_WITH_ANCESTORS);
+    const dialog = await openCollection(page, 'Ancestors');
+    await member(dialog, 'IOrigamEntity2').click();
+    await expect(memberProperty(dialog, 'ParentFolderIds')).toHaveValue(/package.*group/u);
+    await dialog.getByTestId('property-collection-ParentFolderIds').click();
+
+    const nestedDialog = page.getByTestId('collection-editor').nth(1);
+    await expect(members(nestedDialog)).toHaveText([/^\[package, /u, /^\[group, /u]);
+    await expect(memberProperty(nestedDialog, 'Key')).toHaveValue('package');
+    await members(nestedDialog).last().click();
+    await expect(memberProperty(nestedDialog, 'Key')).toHaveValue('group');
+    await expect(nestedDialog.locator('[data-test-id^="property-input-"]:enabled')).toHaveCount(0);
+    await expect(nestedDialog.getByTestId('collection-editor-add')).toHaveCount(0);
+    await expect(nestedDialog.getByTestId('collection-editor-remove')).toHaveCount(0);
+
+    await page.getByTestId('collection-editor-close').last().click();
+    await expect(dialog).toHaveCount(1);
+    await expect(member(dialog, 'IOrigamEntity2')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('stays open until a typed ancestor is applied', async ({ page, request }) => {
+    await openEditor(page, request, ENTITY_WITH_ANCESTORS);
+    const dialog = await openCollection(page, 'Ancestors');
+    await member(dialog, ATTACHMENTS_INTERFACE.name).click();
+
+    const sendOptions = await holdRequests(page, '**/DropDown/GetValues', 1);
+    await ancestorField(dialog).fill(ACTIVE_INTERFACE.name);
+    await page.getByTestId('collection-editor-close').click();
+    sendOptions();
+
+    await expect(member(dialog, ACTIVE_INTERFACE.name)).toBeVisible();
+    await closeCollection(page);
+    await expect(page.getByTestId(`tab-dirty-${ENTITY_WITH_ANCESTORS.name}`)).toBeVisible();
+  });
+
+  test('closes the dialog when a referenced element is opened', async ({ page, request }) => {
+    await openEditor(page, request, ENTITY_WITH_ANCESTORS);
+    const dialog = await openCollection(page, 'Ancestors');
+
+    await member(dialog, ATTACHMENTS_INTERFACE.name).click();
+    await dialog.getByTestId('property-open-Ancestor').click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId(`tab-${ATTACHMENTS_INTERFACE.name}`)).toHaveClass(/activeTab/u);
+    await expect(page.getByTestId(`tab-dirty-${ENTITY_WITH_ANCESTORS.name}`)).toHaveCount(0);
+  });
+
+  test('opens a referenced element after the last change is confirmed', async ({
+    page,
+    request,
+  }) => {
+    await openEditor(page, request, ENTITY_WITH_ANCESTORS);
+    const dialog = await openCollection(page, 'Ancestors');
+    await member(dialog, ATTACHMENTS_INTERFACE.name).click();
+
+    const sendAnswers = await holdRequests(page, MEMBER_UPDATE_URL, 1);
+    await chooseAncestor(dialog, ACTIVE_INTERFACE.name);
+    await dialog.getByTestId('property-open-Ancestor').click();
+    await expect(dialog).toBeVisible();
+    sendAnswers();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId(`tab-${ACTIVE_INTERFACE.name}`)).toHaveClass(/activeTab/u);
+    await expect(page.getByTestId(`tab-dirty-${ENTITY_WITH_ANCESTORS.name}`)).toBeVisible();
+  });
+
   test('shows an ancestor that cannot be inherited any more', async ({ page, request }) => {
-    await saveNotInheritable(request, ATTACHMENTS_INTERFACE.id);
+    await changeAndSave(request, ATTACHMENTS_INTERFACE.id, { name: 'Inheritable', value: 'false' });
     await openEditor(page, request, ENTITY_WITH_ANCESTORS);
     const dialog = await openCollection(page, 'Ancestors');
 
@@ -311,6 +377,36 @@ test.describe('Collection properties (real backend)', () => {
     );
   });
 
+  test('shows the saved value when the answers to a change were lost', async ({
+    page,
+    request,
+  }) => {
+    await openEditor(page, request, MENU_ACTION);
+    const dialog = await openCollection(page, 'ParameterMappings');
+    await memberProperty(dialog, 'Name').fill('ConfirmedMapping');
+    await expect(member(dialog, 'ConfirmedMapping')).toBeVisible();
+
+    await page.route('**/PropertyEditor/*', async route => {
+      await route.fetch();
+      await route.abort();
+    });
+    await memberProperty(dialog, 'Name').fill('AppliedMapping');
+    await page.getByRole('button', { name: 'Ok', exact: true }).click();
+    await expect(memberProperty(dialog, 'Name')).toHaveValue('ConfirmedMapping');
+    await closeCollection(page);
+    await page.unroute('**/PropertyEditor/*');
+    await openCollection(page, 'Ancestors');
+    await closeCollection(page);
+
+    await save(page);
+    await expect(page.getByTestId('property-input-ParameterMappings')).toHaveValue(
+      'AppliedMapping',
+    );
+    await expectModelFileContent(ENTITY_FILE, content =>
+      content.includes('asi:name="AppliedMapping"'),
+    );
+  });
+
   test('stays open when the last change fails', async ({ page, request }) => {
     await openEditor(page, request, MENU_ACTION);
     const dialog = await openCollection(page, 'ParameterMappings');
@@ -380,6 +476,8 @@ test.describe('Collection properties (real backend)', () => {
   });
 
   test('offers the parameters that are not mapped yet', async ({ page, request }) => {
+    await activatePackage(request, 'Security');
+    await waitForReferenceIndex(request);
     await openEditor(page, request, WORKFLOW_ACTION);
     const dialog = await openCollection(page, 'ParameterMappings');
     await expect(newMember(dialog)).toHaveValue('UserProfile_New');
@@ -402,28 +500,60 @@ test.describe('Collection properties (real backend)', () => {
     await expect(memberProperty(dialog, 'Name')).toBeDisabled();
     await expect(memberProperty(dialog, 'Field')).toBeDisabled();
     await expect(dialog.getByTestId('property-select-Type').locator('input')).toBeDisabled();
+    await expect(dialog.getByTestId('collection-editor-remove')).toBeDisabled();
 
     const { members: foreignMembers } = await getCollection(
       request,
       WORKFLOW_ACTION.id,
       'ParameterMappings',
     );
-    const response = await updateMember(request, {
+    const foreignMember = {
       schemaItemId: WORKFLOW_ACTION.id,
       propertyName: 'ParameterMappings',
       memberId: foreignMembers[0].id,
+    };
+    const updateResponse = await updateMember(request, {
+      ...foreignMember,
       changes: [{ name: 'Field', value: 'Name' }],
     });
-    expect(response.status()).toBe(420);
-    expect(await response.text()).toContain('Its properties cannot be changed here.');
+    expect(updateResponse.status()).toBe(420);
+    expect(await updateResponse.text()).toContain(FOREIGN_MEMBER_REASON);
+    const removalResponse = await removeMember(request, foreignMember);
+    expect(removalResponse.status()).toBe(420);
+    expect(await removalResponse.text()).toContain(FOREIGN_MEMBER_REASON);
 
     await dialog.getByTestId('collection-editor-add').click();
     await expect(member(dialog, 'UserProfile_New')).toHaveAttribute('aria-selected', 'true');
     await expect(readOnlyReason(dialog)).toHaveCount(0);
     await typeText(dialog, 'Field', 'Name');
+    await dialog.getByTestId('collection-editor-remove').click();
+    await expect(members(dialog)).toHaveCount(2);
+  });
+
+  test('does not remove a member that is referenced', async ({ page, request }) => {
+    await waitForReferenceIndex(request);
+    await createParameterMapping(request, MENU_ACTION.id, 'ReferencedMapping', 'Name');
+    const { members: mappings } = await getCollection(request, MENU_ACTION.id, 'ParameterMappings');
+    const referencedMapping = mappings.find(mapping => mapping.name === 'ReferencedMapping')!;
+    await changeAndSave(request, XPATH_RULE_ID, {
+      name: 'XPath',
+      value: `/row/@Id = "${referencedMapping.id}"`,
+    });
+    await openEditor(page, request, MENU_ACTION);
+    const dialog = await openCollection(page, 'ParameterMappings');
+
+    await member(dialog, 'ReferencedMapping').click();
+    await dialog.getByTestId('collection-editor-remove').click();
+    await expect(page.getByText('It is referenced by other items.')).toBeVisible();
+    await page.getByRole('button', { name: 'Ok', exact: true }).click();
+
+    await expect(member(dialog, 'ReferencedMapping')).toHaveAttribute('aria-selected', 'true');
+    await closeCollection(page);
+    await expect(page.getByTestId(`tab-dirty-${MENU_ACTION.name}`)).toHaveCount(0);
   });
 
   test('removes the last member and saves the element', async ({ page, request }) => {
+    await waitForReferenceIndex(request);
     await openEditor(page, request, MENU_ACTION);
     const dialog = await openCollection(page, 'ParameterMappings');
 
@@ -433,6 +563,9 @@ test.describe('Collection properties (real backend)', () => {
     await closeCollection(page);
 
     await expect(page.getByTestId('property-input-ParameterMappings')).toHaveValue('');
+    await expectModelFileContent(ENTITY_FILE, content =>
+      content.includes('asi:name="AllDataTypes_parId"'),
+    );
     await save(page);
     await expectModelFileContent(
       ENTITY_FILE,
@@ -534,10 +667,13 @@ test.describe('Collection properties (real backend)', () => {
     await expect(warning).toHaveCount(1);
     await expect(member(dialog, UNSPECIFIED)).toHaveCount(1);
 
-    await member(dialog, 'IOrigamEntity2').click();
-    await page.getByTestId('collection-editor-close').click();
-    await expect(warning).toHaveCount(1);
-    await expect(member(dialog, UNSPECIFIED)).toHaveAttribute('aria-selected', 'true');
+    for (const leaveDialog of ['collection-editor-close', 'property-open-Ancestor']) {
+      await member(dialog, 'IOrigamEntity2').click();
+      await page.getByTestId(leaveDialog).click();
+      await expect(warning).toHaveCount(1);
+      await expect(member(dialog, UNSPECIFIED)).toHaveAttribute('aria-selected', 'true');
+    }
+    await expect(page.getByTestId('tab-IOrigamEntity2')).toHaveCount(0);
 
     await dialog.getByTestId('collection-editor-remove').click();
     await expect(members(dialog)).toHaveCount(2);
@@ -582,6 +718,7 @@ test.describe('Collection properties (real backend)', () => {
     await expect(readOnlyReason(dialog)).toContainText('belongs to package "Root"');
     await expect(ancestorField(dialog)).toHaveValue(ACTIVE_INTERFACE.name);
     await expect(ancestorField(dialog)).toBeDisabled();
+    await expect(dialog.getByTestId('collection-editor-remove')).toBeDisabled();
     await expect(dialog.getByTestId('collection-editor-add')).toHaveCount(0);
 
     const response = await addMember(request, {
@@ -748,10 +885,21 @@ async function dismissRejection(page: Page): Promise<void> {
   await expect(page.getByText(REJECTION)).toHaveCount(0);
 }
 
-async function saveNotInheritable(request: APIRequestContext, schemaItemId: string): Promise<void> {
-  const changes = [{ name: 'Inheritable', value: 'false' }];
+async function waitForReferenceIndex(request: APIRequestContext): Promise<void> {
+  await expect
+    .poll(async () => (await request.get('/Model/GetSchemaItemInfos')).status(), {
+      timeout: 30_000,
+    })
+    .toBe(200);
+}
+
+async function changeAndSave(
+  request: APIRequestContext,
+  schemaItemId: string,
+  change: { name: string; value: string },
+): Promise<void> {
   for (const [url, data] of [
-    ['/PropertyEditor/Update', { schemaItemId, changes }],
+    ['/PropertyEditor/Update', { schemaItemId, changes: [change] }],
     ['/Tab/PersistChanges', { schemaItemId }],
     ['/Tab/Close', { tabId: `Default_${schemaItemId}` }],
   ] as const) {
@@ -764,7 +912,7 @@ async function getCollection(
   request: APIRequestContext,
   schemaItemId: string,
   propertyName: string,
-): Promise<{ members: { id: string }[]; newMembers: { name: string }[] }> {
+): Promise<{ members: { id: string; name: string }[]; newMembers: { name: string }[] }> {
   const response = await request.post('/PropertyEditor/GetCollection', {
     data: { schemaItemId, propertyName },
   });
@@ -791,6 +939,13 @@ function updateMember(
   },
 ) {
   return request.post('/PropertyEditor/UpdateCollectionMember', { data });
+}
+
+function removeMember(
+  request: APIRequestContext,
+  data: { schemaItemId: string; propertyName: string; memberId: string },
+) {
+  return request.post('/PropertyEditor/RemoveCollectionMember', { data });
 }
 
 function addMember(

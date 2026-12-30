@@ -29,14 +29,17 @@ const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 export const isSchemaItemId = (value: PropertyValue | undefined): value is string =>
   typeof value === 'string' && GUID_PATTERN.test(value);
 
+export type LeaveDialog = (openElement: () => void) => void;
+
 export const OpenReferenceButton = (props: {
   schemaItemId: string;
   dataTestId: string;
   tabIndex?: number;
+  leaveDialog?: LeaveDialog;
 }) => {
   const rootStore = useContext(RootStoreContext);
 
-  const handleClick = () => {
+  const openElement = () => {
     runInFlowWithHandler(rootStore.errorDialogController)({
       generator: function* () {
         yield* rootStore.editorTabViewState.openEditorByOrigamId(props.schemaItemId)();
@@ -50,7 +53,7 @@ export const OpenReferenceButton = (props: {
       type="button"
       tabIndex={props.tabIndex}
       className={S.openButton}
-      onClick={handleClick}
+      onClick={() => (props.leaveDialog ? props.leaveDialog(openElement) : openElement())}
       title="Open in editor"
       data-test-id={props.dataTestId}
     >

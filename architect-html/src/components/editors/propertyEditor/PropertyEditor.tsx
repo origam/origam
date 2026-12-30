@@ -20,6 +20,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 import { RootStoreContext } from '@/main';
 import { EditorProperty } from '@editors/gridEditor/EditorProperty';
 import { IPropertyManager } from '@editors/propertyEditor/IPropertyManager';
+import { LeaveDialog } from '@editors/propertyEditor/OpenReferenceButton.tsx';
 import S from '@editors/propertyEditor/PropertyEditor.module.scss';
 import SinglePropertyEditor from '@editors/propertyEditor/SinglePropertyEditor.tsx';
 import { getSortedProperties } from '@editors/propertyEditor/utils';
@@ -33,6 +34,7 @@ const PropertyEditor = observer(
     properties: EditorProperty[];
     propertyManager: IPropertyManager;
     compact?: boolean;
+    leaveDialog?: LeaveDialog;
   }) => {
     const { uiState } = useContext(RootStoreContext);
 
@@ -76,6 +78,7 @@ const PropertyEditor = observer(
                       property={property}
                       propertyManager={props.propertyManager}
                       compact={props.compact}
+                      leaveDialog={props.leaveDialog}
                     />
                   </div>
                 ))}

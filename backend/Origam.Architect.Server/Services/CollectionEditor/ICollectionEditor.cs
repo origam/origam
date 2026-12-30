@@ -29,7 +29,7 @@ namespace Origam.Architect.Server.Services.CollectionEditor;
 
 public interface ICollectionEditor
 {
-    ISchemaItem GetOwnedItem(ISchemaItem item, object member);
+    ISchemaItem GetOwnedItem(ISchemaItem item, PropertyInfo property, object member);
 
     List<EditorProperty> GetMemberProperties(object member);
 
@@ -39,6 +39,8 @@ public interface ICollectionEditor
         ISchemaItem item,
         PropertyInfo property
     );
+
+    IPersistent CreateUnspecifiedMember(ISchemaItem item);
 
     void UpdateMember(TabData tab, IPersistent member, List<PropertyChange> changes);
 

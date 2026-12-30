@@ -39,10 +39,10 @@ export const CollectionEditorDialog = observer(
     const run = runInFlowWithHandler(errorDialogController);
     const selectedMember = editorState.selectedMember;
     const removableId = selectedMember?.id;
-    const readOnlyReason = (selectedMember ?? editorState.unspecifiedAncestor)?.readOnlyReason;
+    const readOnlyReason = (selectedMember ?? editorState.unspecifiedMember)?.readOnlyReason;
 
     const runWithChosenAncestor = (action: () => void) => {
-      if (!editorState.hasUnspecifiedAncestor) {
+      if (!editorState.hasUnspecifiedMember) {
         action();
         return;
       }
@@ -59,19 +59,26 @@ export const CollectionEditorDialog = observer(
       });
     };
 
-    const close = () =>
+    const close = (afterClose?: () => void) => {
+      if (editorState.optionRequestCount > 0) {
+        return;
+      }
       run({
         action: async () => {
           await editorState.waitForChanges();
-          runWithChosenAncestor(props.onClose);
+          runWithChosenAncestor(() => {
+            props.onClose();
+            afterClose?.();
+          });
         },
       });
+    };
 
     return (
       <ModalWindow
         title={T('{0} Collection Editor', 'collection_editor_title', editorState.propertyName)}
         buttonsCenter={
-          <button data-test-id="collection-editor-close" onClick={close}>
+          <button data-test-id="collection-editor-close" onClick={() => close()}>
             {T('Close', 'wizard_close')}
           </button>
         }
@@ -96,7 +103,7 @@ export const CollectionEditorDialog = observer(
             </div>
             {editorState.newMembers.length > 0 && (
               <>
-                {!editorState.unspecifiedAncestor && (
+                {!editorState.unspecifiedMember && (
                   <FilterableSelect
                     options={editorState.newMembers}
                     selectedValue={editorState.selectedNewMember}
@@ -121,7 +128,7 @@ export const CollectionEditorDialog = observer(
                 type="secondary"
                 isCompact
                 title={T('Remove', 'collection_editor_remove')}
-                isDisabled={editorState.isChangingMembers}
+                isDisabled={editorState.isChangingMembers || !!readOnlyReason}
                 onClick={() => run({ generator: editorState.removeMember(removableId) })}
                 dataTestId="collection-editor-remove"
               />
@@ -140,6 +147,7 @@ export const CollectionEditorDialog = observer(
                   key={selectedMember.id ?? editorState.selectedIndex}
                   properties={selectedMember.properties}
                   propertyManager={editorState}
+                  leaveDialog={close}
                 />
               )}
             </div>

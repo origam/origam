@@ -433,7 +433,7 @@ namespace Origam.Architect.Server {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to &quot;{0}&quot; is not owned by &quot;{1}&quot;. Its properties cannot be changed here..
+        ///   Looks up a localized string similar to &quot;{0}&quot; is inherited or only listed in &quot;{1}&quot;. It cannot be changed or removed here..
         /// </summary>
         internal static string Property_CollectionMemberNotOwned {
             get {
@@ -442,7 +442,7 @@ namespace Origam.Architect.Server {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to &quot;{0}&quot; belongs to package &quot;{1}&quot;, which is not active. Its properties cannot be changed here..
+        ///   Looks up a localized string similar to &quot;{0}&quot; belongs to package &quot;{1}&quot;, which is not active. It cannot be changed or removed here..
         /// </summary>
         internal static string Property_CollectionMemberOutsideActivePackage {
             get {
@@ -456,6 +456,15 @@ namespace Origam.Architect.Server {
         internal static string Property_NotCollection {
             get {
                 return ResourceManager.GetString("Property_NotCollection", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Property {0} not found on type {1}.
+        /// </summary>
+        internal static string Property_NotFound {
+            get {
+                return ResourceManager.GetString("Property_NotFound", resourceCulture);
             }
         }
 

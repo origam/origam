@@ -34,7 +34,7 @@ public class AncestorCollectionEditor(
     EditorPropertyFactory propertyFactory
 ) : ICollectionEditor
 {
-    public ISchemaItem GetOwnedItem(ISchemaItem item, object member)
+    public ISchemaItem GetOwnedItem(ISchemaItem item, PropertyInfo property, object member)
     {
         return item;
     }
@@ -56,7 +56,7 @@ public class AncestorCollectionEditor(
         PropertyInfo property
     )
     {
-        SchemaItemAncestor newAncestor = CreateUnspecifiedAncestor(item);
+        var newAncestor = (SchemaItemAncestor)CreateUnspecifiedMember(item);
         return GetOfferedItems(newAncestor)
             .Select(offeredItem =>
                 (
@@ -66,7 +66,7 @@ public class AncestorCollectionEditor(
             );
     }
 
-    public SchemaItemAncestor CreateUnspecifiedAncestor(ISchemaItem item)
+    public IPersistent CreateUnspecifiedMember(ISchemaItem item)
     {
         return new SchemaItemAncestor
         {

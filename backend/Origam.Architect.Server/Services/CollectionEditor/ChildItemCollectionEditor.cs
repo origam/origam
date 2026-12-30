@@ -22,7 +22,6 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 using System.Reflection;
 using Origam.Architect.Server.Models;
 using Origam.Architect.Server.ReturnModels;
-using Origam.Architect.Server.Utils;
 using Origam.DA.ObjectPersistence;
 using Origam.Schema;
 
@@ -35,9 +34,12 @@ public class ChildItemCollectionEditor(
     EditorPropertyFactory propertyFactory
 ) : ICollectionEditor
 {
-    public ISchemaItem GetOwnedItem(ISchemaItem item, object member)
+    public ISchemaItem GetOwnedItem(ISchemaItem item, PropertyInfo property, object member)
     {
-        return member is ISchemaItem { DerivedFrom: null } child && child.ParentItemId == item.Id
+        return
+            member is ISchemaItem { DerivedFrom: null } child
+            && child.ParentItemId == item.Id
+            && GetMemberTypes(property).Contains(child.GetType())
             ? child
             : null;
     }
@@ -51,12 +53,7 @@ public class ChildItemCollectionEditor(
 
     public DropDownValue[] GetDropDownValues(IPersistent member, string propertyName)
     {
-        PropertyInfo property = PropertyUtils
-            .GetVisibleProperties(member.GetType())
-            .First(property =>
-                property.Name == propertyName && PropertyUtils.CanBeEdited(property)
-            );
-        return propertyFactory.GetAvailableValues(property, member);
+        return propertyFactory.GetAvailableValues(propertyName, member);
     }
 
     public IEnumerable<(DropDownValue Option, Action Add)> GetNewMembers(
@@ -64,11 +61,9 @@ public class ChildItemCollectionEditor(
         PropertyInfo property
     )
     {
-        Type[] memberTypes = property
-            .GetCustomAttribute<ChildItemCollectionAttribute>()
-            ?.MemberTypes
-            ?? [];
-        List<string> memberTypeNames = memberTypes.Select(type => type.FullName).ToList();
+        List<string> memberTypeNames = GetMemberTypes(property)
+            .Select(type => type.FullName)
+            .ToList();
         return menuItemService
             .GetMenuItems(item, item)
             .Where(menuItem => memberTypeNames.Contains(menuItem.TypeName))
@@ -83,6 +78,11 @@ public class ChildItemCollectionEditor(
             );
     }
 
+    public IPersistent CreateUnspecifiedMember(ISchemaItem item)
+    {
+        return null;
+    }
+
     public void UpdateMember(TabData tab, IPersistent member, List<PropertyChange> changes)
     {
         tabService.ApplyChanges(tab, member, changes);
@@ -91,6 +91,11 @@ public class ChildItemCollectionEditor(
     public void RemoveUnsavedMember(ISchemaItem item, IPersistent member)
     {
         item.ChildItems.Remove((ISchemaItem)member);
+    }
+
+    private static Type[] GetMemberTypes(PropertyInfo property)
+    {
+        return property.GetCustomAttribute<ChildItemCollectionAttribute>()?.MemberTypes ?? [];
     }
 
     private void AddChild(ISchemaItem item, MenuItemInfo menuItem)

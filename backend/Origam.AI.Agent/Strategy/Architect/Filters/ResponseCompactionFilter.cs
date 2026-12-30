@@ -581,6 +581,12 @@ public class ResponseCompactionFilter(NewItemTypeCatalogService catalogService)
         {
             JsonValueKind.Null or JsonValueKind.Undefined => "null",
             JsonValueKind.String => value.GetString() ?? string.Empty,
+            JsonValueKind.Array => string.Join(
+                separator: ", ",
+                value
+                    .EnumerateArray()
+                    .Select(member => member.GetStringOrNullIgnoreCase(propertyName: "name"))
+            ),
             _ => value.GetRawText(),
         };
 

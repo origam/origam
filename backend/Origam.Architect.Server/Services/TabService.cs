@@ -312,7 +312,7 @@ public class TabService(
             if (propertyToChange == null)
             {
                 throw new Exception(
-                    $"Property {change.Name} not found on type {item.GetType().Name}"
+                    string.Format(Strings.Property_NotFound, change.Name, item.GetType().Name)
                 );
             }
 

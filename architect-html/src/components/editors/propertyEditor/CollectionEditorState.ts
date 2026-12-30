@@ -53,33 +53,35 @@ function toEditorMember(member: ICollectionMember): ICollectionEditorMember {
 
 export class CollectionEditorState implements IPropertyManager {
   @observable.ref private accessor addedMembers: ICollectionEditorMember[] = [];
-  @observable.ref accessor unspecifiedAncestor: ICollectionEditorMember | null = null;
-  @observable private accessor isUnspecifiedAncestorShown = false;
+  @observable.ref accessor unspecifiedMember: ICollectionEditorMember | null = null;
+  @observable private accessor isUnspecifiedMemberShown = false;
   @observable.ref accessor newMembers: IDropDownValue[] = [];
   @observable private accessor requestedIndex = 0;
   @observable accessor selectedNewMember = '';
   @observable accessor isChangingMembers = false;
   @observable.ref private accessor lastChange: Promise<void> | undefined;
-  readonly isInDialog = true;
+  optionRequestCount = 0;
   private confirmedData!: ICollectionData;
+  private isConfirmed = true;
 
   constructor(
     private schemaItemId: string,
     public propertyName: string,
     private architectApi: IArchitectApi,
     private onDataReceived: (data: ICollectionData) => void,
+    private readCollection = () => architectApi.getCollection(schemaItemId, propertyName),
   ) {}
 
   @computed
   get members(): ICollectionEditorMember[] {
-    return this.isUnspecifiedAncestorShown
-      ? [...this.addedMembers, this.unspecifiedAncestor!]
+    return this.isUnspecifiedMemberShown
+      ? [...this.addedMembers, this.unspecifiedMember!]
       : this.addedMembers;
   }
 
   @computed
-  get hasUnspecifiedAncestor(): boolean {
-    return this.isUnspecifiedAncestorShown && !this.isChangingMembers;
+  get hasUnspecifiedMember(): boolean {
+    return this.isUnspecifiedMemberShown && !this.isChangingMembers;
   }
 
   @computed
@@ -108,13 +110,13 @@ export class CollectionEditorState implements IPropertyManager {
   }
 
   *load(): CollectionRequest {
-    this.confirmedData = yield this.readCollection();
+    yield this.confirm(this.readCollection);
     this.showConfirmedData();
   }
 
   *addMember(): CollectionRequest {
-    if (this.unspecifiedAncestor) {
-      this.isUnspecifiedAncestorShown = true;
+    if (this.unspecifiedMember) {
+      this.isUnspecifiedMemberShown = true;
     } else {
       yield* this.sendNewMember(this.selectedNewMember);
     }
@@ -122,8 +124,8 @@ export class CollectionEditorState implements IPropertyManager {
   }
 
   *removeMember(memberId: string): CollectionRequest {
-    if (memberId === this.unspecifiedAncestor?.id) {
-      this.isUnspecifiedAncestorShown = false;
+    if (memberId === this.unspecifiedMember?.id) {
+      this.isUnspecifiedMemberShown = false;
     } else {
       yield* this.changeMembers(() =>
         this.architectApi.removeCollectionMember(this.schemaItemId, this.propertyName, memberId),
@@ -132,33 +134,38 @@ export class CollectionEditorState implements IPropertyManager {
   }
 
   *loadDropDownValues(property: EditorProperty): Generator<Promise<any>, void, any> {
-    yield this.waitForChanges();
-    const member = this.selectedMember!;
-    const shownProperty = member.properties.find(shown => shown.name === property.name)!;
-    if (member === this.unspecifiedAncestor) {
-      shownProperty.setDropDownOptions({ values: this.newMembers, error: null });
-      return;
+    this.optionRequestCount++;
+    try {
+      yield this.waitForChanges();
+      const member = this.selectedMember!;
+      const shownProperty = member.properties.find(shown => shown.name === property.name)!;
+      if (member === this.unspecifiedMember) {
+        shownProperty.setDropDownOptions({ values: this.newMembers, error: null });
+        return;
+      }
+      const options = yield* loadCurrentDropDownOptions(
+        () =>
+          this.architectApi.getDropDownValues({
+            source: 'Property',
+            schemaItemId: this.schemaItemId,
+            propertyName: property.name,
+            collectionName: this.propertyName,
+            memberId: member.id!,
+          }),
+        () => this.selectedMember,
+      );
+      shownProperty.setDropDownOptions(options);
+    } finally {
+      this.optionRequestCount--;
     }
-    const options = yield* loadCurrentDropDownOptions(
-      () =>
-        this.architectApi.getDropDownValues({
-          source: 'Property',
-          schemaItemId: this.schemaItemId,
-          propertyName: property.name,
-          collectionName: this.propertyName,
-          memberId: member.id!,
-        }),
-      () => this.selectedMember,
-    );
-    shownProperty.setDropDownOptions(options);
   }
 
   *onPropertyUpdated(property: EditorProperty, value: PropertyValue): CollectionRequest {
     const memberId = this.selectedMember!.id!;
     property.value = value;
-    if (memberId === this.unspecifiedAncestor?.id) {
+    if (memberId === this.unspecifiedMember?.id) {
       yield* this.sendNewMember(String(value));
-      this.isUnspecifiedAncestorShown = false;
+      this.isUnspecifiedMemberShown = false;
       return;
     }
     const changes = toChanges([property]);
@@ -172,9 +179,33 @@ export class CollectionEditorState implements IPropertyManager {
     );
   }
 
+  createCollectionEditor(property: EditorProperty): CollectionEditorState {
+    const nestedData: ICollectionData = {
+      value: null,
+      members: property.value as ICollectionMember[],
+      newMembers: [],
+      unspecifiedMember: null,
+      isDirty: false,
+    };
+    return new CollectionEditorState(
+      this.schemaItemId,
+      property.name,
+      this.architectApi,
+      () => {},
+      async () => nestedData,
+    );
+  }
+
   async waitForChanges(): Promise<void> {
     while (this.lastChange) {
       await this.lastChange;
+    }
+  }
+
+  *confirmChanges(): CollectionRequest {
+    yield this.waitForChanges();
+    if (!this.isConfirmed) {
+      yield* this.load();
     }
   }
 
@@ -194,7 +225,7 @@ export class CollectionEditorState implements IPropertyManager {
   }
 
   private *send(request: () => Promise<ICollectionData>): CollectionRequest {
-    const change = (this.lastChange ?? Promise.resolve()).then(() => this.confirm(request));
+    const change = (this.lastChange ?? Promise.resolve()).then(() => this.confirmOrRevert(request));
     this.lastChange = change;
     try {
       yield change;
@@ -206,24 +237,26 @@ export class CollectionEditorState implements IPropertyManager {
     }
   }
 
-  private async confirm(request: () => Promise<ICollectionData>): Promise<void> {
+  private async confirmOrRevert(request: () => Promise<ICollectionData>): Promise<void> {
+    this.isConfirmed = false;
     try {
-      this.confirmedData = await request();
+      await this.confirm(request);
     } catch (error) {
-      this.confirmedData = await this.readCollection().catch(() => this.confirmedData);
+      await this.confirm(this.readCollection).catch(() => {});
       throw error;
     }
   }
 
-  private readCollection(): Promise<ICollectionData> {
-    return this.architectApi.getCollection(this.schemaItemId, this.propertyName);
+  private async confirm(request: () => Promise<ICollectionData>): Promise<void> {
+    this.confirmedData = await request();
+    this.isConfirmed = true;
   }
 
   private showConfirmedData() {
     const data = this.confirmedData;
     this.onDataReceived(data);
     this.addedMembers = data.members.map(toEditorMember);
-    this.unspecifiedAncestor = data.unspecifiedAncestor && toEditorMember(data.unspecifiedAncestor);
+    this.unspecifiedMember = data.unspecifiedMember && toEditorMember(data.unspecifiedMember);
     this.newMembers = data.newMembers;
     if (!data.newMembers.some(newMember => newMember.value === this.selectedNewMember)) {
       this.selectedNewMember = data.newMembers[0]?.value ?? '';

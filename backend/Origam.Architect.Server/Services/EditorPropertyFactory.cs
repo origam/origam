@@ -317,6 +317,35 @@ public class EditorPropertyFactory(
             .ToList();
     }
 
+    public void AddNestedMembers(object member, List<EditorProperty> properties)
+    {
+        IEnumerable<EditorProperty> collections = properties.Where(property =>
+            property.Type == CollectionTypeName
+        );
+        foreach (EditorProperty collection in collections)
+        {
+            PropertyInfo collectionInfo = PropertyUtils
+                .GetVisibleProperties(member.GetType())
+                .First(property => property.Name == collection.Name);
+            collection.Value = PropertyUtils
+                .GetCollectionMembers(collectionInfo, member)
+                .Select(CreateNestedMember)
+                .ToList();
+        }
+    }
+
+    private CollectionMember CreateNestedMember(object member)
+    {
+        List<EditorProperty> properties = CreateReadOnlyProperties(member);
+        AddNestedMembers(member, properties);
+        return new CollectionMember(
+            Id: Guid.Empty,
+            Name: GetMemberName(member),
+            ReadOnlyReason: null,
+            Properties: properties
+        );
+    }
+
     public List<EditorProperty> CreateAncestorProperties(SchemaItemAncestor ancestor)
     {
         return
@@ -327,27 +356,17 @@ public class EditorPropertyFactory(
         ];
     }
 
-    private static EditorProperty CreateAncestorProperty(SchemaItemAncestor ancestor)
+    private EditorProperty CreateAncestorProperty(SchemaItemAncestor ancestor)
     {
+        EditorProperty property = Create(
+            typeof(SchemaItemAncestor).GetProperty(nameof(SchemaItemAncestor.Ancestor)),
+            ancestor
+        );
         string error = new NotNullModelElementRuleAttribute()
-            .CheckRule(ancestor, nameof(SchemaItemAncestor.Ancestor))
+            .CheckRule(ancestor, property.Name)
             ?.Message;
-        ISchemaItem currentItem = ancestor.Ancestor;
-        return new EditorProperty(
-            name: nameof(SchemaItemAncestor.Ancestor),
-            controlPropertyId: null,
-            type: LookupTypeName,
-            value: currentItem?.Id,
-            dropDownValues: currentItem == null
-                ? []
-                : [new DropDownValue(currentItem.Name, currentItem.Id)],
-            category: null,
-            description: null,
-            readOnly: false
-        )
-        {
-            Errors = error == null ? null : [error],
-        };
+        property.Errors = error == null ? null : [error];
+        return property;
     }
 
     public static string GetMemberName(object member)
@@ -371,6 +390,16 @@ public class EditorPropertyFactory(
 
         // Lower case as the browser color picker reports it.
         return $"#{color.R:x2}{color.G:x2}{color.B:x2}";
+    }
+
+    public DropDownValue[] GetAvailableValues(string propertyName, object instance)
+    {
+        PropertyInfo property = PropertyUtils
+            .GetVisibleProperties(instance.GetType())
+            .First(property =>
+                property.Name == propertyName && PropertyUtils.CanBeEdited(property)
+            );
+        return GetAvailableValues(property, instance);
     }
 
     public DropDownValue[] GetAvailableValues(PropertyInfo property, object instance)

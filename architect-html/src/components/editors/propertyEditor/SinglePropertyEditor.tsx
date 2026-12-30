@@ -18,7 +18,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { RootStoreContext, T } from '@/main.tsx';
-import { PropertyValue } from '@api/IArchitectApi';
+import { ICollectionMember, PropertyValue } from '@api/IArchitectApi';
 import { EditorProperty } from '@editors/gridEditor/EditorProperty.ts';
 import { CollectionEditorDialog } from '@editors/propertyEditor/CollectionEditorDialog.tsx';
 import { ColorPropertyInput } from '@editors/propertyEditor/ColorPropertyInput.tsx';
@@ -27,6 +27,7 @@ import { FilterableSelect } from '@editors/propertyEditor/FilterableSelect.tsx';
 import { NumericPropertyInput } from '@editors/propertyEditor/NumericPropertyInput.tsx';
 import {
   isSchemaItemId,
+  LeaveDialog,
   OpenReferenceButton,
 } from '@editors/propertyEditor/OpenReferenceButton.tsx';
 import S from '@editors/propertyEditor/SinglePropertyEditor.module.scss';
@@ -41,7 +42,12 @@ const NO_WHITESPACE_PROPERTIES = new Set(['Name', 'MappedObjectName']);
 const stripWhitespace = (value: string) => value.replace(/\s+/gu, '');
 
 const SinglePropertyEditor = observer(
-  (props: { property: EditorProperty; propertyManager: IPropertyManager; compact?: boolean }) => {
+  (props: {
+    property: EditorProperty;
+    propertyManager: IPropertyManager;
+    compact?: boolean;
+    leaveDialog?: LeaveDialog;
+  }) => {
     const rootStore = useContext(RootStoreContext);
     const [isOpeningCollection, setIsOpeningCollection] = useState(false);
 
@@ -97,7 +103,9 @@ const SinglePropertyEditor = observer(
 
     const renderControl = (property: EditorProperty) => {
       if (property.type === 'collection') {
-        const memberNames = String(property.value ?? '');
+        const memberNames = Array.isArray(property.value)
+          ? (property.value as ICollectionMember[]).map(member => member.name).join(', ')
+          : String(property.value ?? '');
         return (
           <div className={S.inputWithCopyButton}>
             <input
@@ -154,11 +162,7 @@ const SinglePropertyEditor = observer(
           />
         );
         // Bound fields and converter lookups hold text, not a model reference.
-        if (
-          props.propertyManager.isInDialog ||
-          property.type !== 'looukup' ||
-          !isSchemaItemId(property.value)
-        ) {
+        if (property.type !== 'looukup' || !isSchemaItemId(property.value)) {
           return select;
         }
         return (
@@ -167,6 +171,7 @@ const SinglePropertyEditor = observer(
               schemaItemId={property.value}
               dataTestId={`property-open-${property.name}`}
               tabIndex={-1}
+              leaveDialog={props.leaveDialog}
             />
             {select}
           </div>

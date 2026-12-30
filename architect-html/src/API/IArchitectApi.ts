@@ -730,7 +730,7 @@ export type PropertyType =
   | 'color'
   | 'collection';
 
-export type PropertyValue = boolean | number | string | string[] | null;
+export type PropertyValue = boolean | number | string | string[] | ICollectionMember[] | null;
 
 export interface ICollectionMember {
   id: string;
@@ -743,7 +743,7 @@ export interface ICollectionData {
   value: PropertyValue;
   members: ICollectionMember[];
   newMembers: IDropDownValue[];
-  unspecifiedAncestor: ICollectionMember | null;
+  unspecifiedMember: ICollectionMember | null;
   isDirty: boolean;
 }
 

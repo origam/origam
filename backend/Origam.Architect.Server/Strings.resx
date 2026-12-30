@@ -372,6 +372,9 @@
     <data name="Localization_NoLanguages" xml:space="preserve">
         <value>Configure TranslationBuilderLanguages before rebuilding localization files.</value>
     </data>
+    <data name="Property_NotFound" xml:space="preserve">
+        <value>Property {0} not found on type {1}</value>
+    </data>
     <data name="Property_NotCollection" xml:space="preserve">
         <value>{0} is not a collection property.</value>
     </data>
@@ -379,10 +382,10 @@
         <value>Item {0} was not found in {1}.</value>
     </data>
     <data name="Property_CollectionMemberNotOwned" xml:space="preserve">
-        <value>"{0}" is not owned by "{1}". Its properties cannot be changed here.</value>
+        <value>"{0}" is inherited or only listed in "{1}". It cannot be changed or removed here.</value>
     </data>
     <data name="Property_CollectionMemberOutsideActivePackage" xml:space="preserve">
-        <value>"{0}" belongs to package "{1}", which is not active. Its properties cannot be changed here.</value>
+        <value>"{0}" belongs to package "{1}", which is not active. It cannot be changed or removed here.</value>
     </data>
     <data name="DropDown_RequiredInput" xml:space="preserve">
         <value>{0} is required for this dropdown source.</value>

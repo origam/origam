@@ -21,12 +21,10 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 #endregion
 
-using System.Reflection;
 using Origam.Architect.Server.ControlAdapter;
 using Origam.Architect.Server.Models;
 using Origam.Architect.Server.ReturnModels;
 using Origam.Architect.Server.Services.CollectionEditor;
-using Origam.Architect.Server.Utils;
 using Origam.Extensions;
 using Origam.Schema;
 using Origam.Schema.EntityModel;
@@ -131,11 +129,6 @@ public class DropDownService(
             }
             return adapterFactory.Create(control).GetDropDownValues(propertyName);
         }
-        PropertyInfo property = PropertyUtils
-            .GetVisibleProperties(item.GetType())
-            .First(property =>
-                property.Name == propertyName && PropertyUtils.CanBeEdited(property)
-            );
-        return propertyFactory.GetAvailableValues(property, item);
+        return propertyFactory.GetAvailableValues(propertyName, item);
     }
 }

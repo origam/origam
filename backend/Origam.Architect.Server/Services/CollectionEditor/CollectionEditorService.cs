@@ -76,8 +76,10 @@ public class CollectionEditorService(
         TabData tab = tabService.OpenDefaultTab(input.SchemaItemId);
         PropertyInfo property = GetCollectionProperty(tab.Item, input.PropertyName);
         IPersistent member = GetMember(tab.Item, property, input.MemberId);
+        CheckNotReadOnly(tab.Item, property, member);
         if (member.IsPersisted)
         {
+            CheckNotReferenced(member);
             member.IsDeleted = true;
         }
         else
@@ -94,14 +96,8 @@ public class CollectionEditorService(
         TabData tab = tabService.OpenDefaultTab(input.SchemaItemId);
         PropertyInfo property = GetCollectionProperty(tab.Item, input.PropertyName);
         IPersistent member = GetMember(tab.Item, property, input.MemberId);
-        ICollectionEditor editor = GetEditor(property);
-        string readOnlyReason = GetReadOnlyReason(editor, tab.Item, member);
-        if (readOnlyReason != null)
-        {
-            throw new UserOrigamException(readOnlyReason);
-        }
-
-        editor.UpdateMember(tab, member, input.Changes);
+        CheckNotReadOnly(tab.Item, property, member);
+        GetEditor(property).UpdateMember(tab, member, input.Changes);
         return ToCollectionData(tab, property);
     }
 
@@ -132,17 +128,33 @@ public class CollectionEditorService(
 
     private ICollectionEditor GetEditor(PropertyInfo property)
     {
-        return IsAncestorCollection(property) ? ancestorEditor : childItemEditor;
+        return property.Name == nameof(ISchemaItem.Ancestors) ? ancestorEditor : childItemEditor;
     }
 
-    private static bool IsAncestorCollection(PropertyInfo property)
+    private void CheckNotReadOnly(ISchemaItem item, PropertyInfo property, IPersistent member)
     {
-        return property.Name == nameof(ISchemaItem.Ancestors);
+        string readOnlyReason = GetReadOnlyReason(item, property, member);
+        if (readOnlyReason != null)
+        {
+            throw new UserOrigamException(readOnlyReason);
+        }
     }
 
-    private string GetReadOnlyReason(ICollectionEditor editor, ISchemaItem item, object member)
+    private static void CheckNotReferenced(IPersistent member)
     {
-        ISchemaItem ownedItem = editor.GetOwnedItem(item, member);
+        try
+        {
+            (member as ISchemaItem)?.CheckNotReferenced();
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new UserOrigamException(exception.Message);
+        }
+    }
+
+    private string GetReadOnlyReason(ISchemaItem item, PropertyInfo property, object member)
+    {
+        ISchemaItem ownedItem = GetEditor(property).GetOwnedItem(item, property, member);
         if (ownedItem == null)
         {
             return string.Format(
@@ -165,6 +177,7 @@ public class CollectionEditorService(
     {
         ISchemaItem item = tab.Item;
         ICollectionEditor editor = GetEditor(property);
+        IPersistent unspecifiedMember = editor.CreateUnspecifiedMember(item);
         return new CollectionData
         {
             Id = item.Id,
@@ -172,34 +185,36 @@ public class CollectionEditorService(
             Value = propertyFactory.Create(property, item).Value,
             Members = PropertyUtils
                 .GetCollectionMembers(property, item)
-                .Select(member => ToCollectionMember(editor, item, member))
+                .Select(member => ToCollectionMember(item, property, member))
                 .ToList(),
             NewMembers = editor
                 .GetNewMembers(item, property)
                 .Select(newMember => newMember.Option)
                 .ToList(),
-            UnspecifiedAncestor = IsAncestorCollection(property)
-                ? ToCollectionMember(editor, item, ancestorEditor.CreateUnspecifiedAncestor(item))
-                : null,
+            UnspecifiedMember =
+                unspecifiedMember == null
+                    ? null
+                    : ToCollectionMember(item, property, unspecifiedMember),
             IsDirty = tab.IsDirty,
         };
     }
 
     private CollectionMember ToCollectionMember(
-        ICollectionEditor editor,
         ISchemaItem item,
+        PropertyInfo property,
         object member
     )
     {
-        string readOnlyReason = GetReadOnlyReason(editor, item, member);
-        List<EditorProperty> properties = editor.GetMemberProperties(member);
+        string readOnlyReason = GetReadOnlyReason(item, property, member);
+        List<EditorProperty> properties = GetEditor(property).GetMemberProperties(member);
+        propertyFactory.AddNestedMembers(member, properties);
         return new CollectionMember(
             Id: (member as IPersistent)?.Id ?? Guid.Empty,
             Name: EditorPropertyFactory.GetMemberName(member),
             ReadOnlyReason: readOnlyReason,
             Properties: readOnlyReason == null
                 ? properties
-                : properties.Select(property => property.AsReadOnly()).ToList()
+                : properties.Select(memberProperty => memberProperty.AsReadOnly()).ToList()
         );
     }
 }

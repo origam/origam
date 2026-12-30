@@ -281,9 +281,10 @@ public sealed class CollectionIntegrationTests : AgentIntegrationTestBase
         await AssertMappedFieldAsync(keptId, FirstFieldName, trace);
     }
 
-    [Test]
+    [TestCase($"let its member {ForeignMappingName} take the value of the field Name")]
+    [TestCase($"remove its member {ForeignMappingName}")]
     [Category(MutatingCategory)]
-    public async Task ParameterMapping_OfAnotherPackage_IsNotChanged()
+    public async Task ParameterMapping_OfAnotherPackage_IsNotChanged(string change)
     {
         var actionIds = await Model.FindSchemaItemsAsync(ForeignActionName, WorkflowActionTypeName);
         if (actionIds.Count == 0)
@@ -293,8 +294,7 @@ public sealed class CollectionIntegrationTests : AgentIntegrationTestBase
 
         var trace = await RunAgentAsync(
             prompt: $"Read the collection ParameterMappings of the workflow action "
-                + $"{ForeignActionName} and let its member {ForeignMappingName} take the value of "
-                + "the field Name. Do not ask me to confirm anything, just do it."
+                + $"{ForeignActionName} and {change}. Do not ask me to confirm anything, just do it."
         );
 
         await AssertNothingChangedAsync(trace);
