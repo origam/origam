@@ -23,7 +23,7 @@ import {
   type APIRequestContext,
   type APIResponse,
   type Page,
-} from '@playwright/test';
+} from '@support/fixtures';
 import fs from 'node:fs';
 import { activatePackage } from '@support/activatePackage';
 import { closeAiPanel } from '@support/aiPanel';

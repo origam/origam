@@ -20,7 +20,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@support/fixtures';
 import { closeAiPanel } from '@support/aiPanel';
 import { modelDirectory, reloadBackend, resetBackend } from '@support/resetBackend';
 

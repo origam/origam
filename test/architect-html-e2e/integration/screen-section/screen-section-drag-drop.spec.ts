@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { expect, Page, test } from '@playwright/test';
+import { expect, Page, test } from '@support/fixtures';
 import { closeAiPanel } from '@support/aiPanel';
 import { scanPropertyBindings } from '@support/modelAssertions';
 import { resetBackend } from '@support/resetBackend';

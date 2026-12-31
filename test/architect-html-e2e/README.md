@@ -36,6 +36,21 @@ yarn test:e2e:integration:ui
 
 This opens the Playwright UI runner so you can watch and debug the tests interactively.
 
+## Shared test setup
+
+Import `test` and `expect` from `@support/fixtures` in integration tests. The shared
+page fixture answers **No** to optional **Update Database** questions, so model and
+editor tests can open packages without changing the database's deployed versions.
+It handles the question on startup and when another package is opened. Other
+dialogs and version-check errors are left visible.
+
+Tests that exercise the update confirmation itself must opt out within their
+`test.describe` block:
+
+```ts
+test.use({ autoDismissPackageUpdates: false });
+```
+
 ## Dropdown regressions
 
 Dropdown loading, synchronization, invalidation and keyboard navigation are covered

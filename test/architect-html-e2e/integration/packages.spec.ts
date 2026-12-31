@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@support/fixtures';
 import fs from 'node:fs';
 import { activatePackage } from '@support/activatePackage';
 import { expectModelFile, openConstants } from '@support/modelTree';
@@ -389,6 +389,7 @@ test.describe('Packages (real backend)', () => {
 
 // Exercise confirmation without changing the integration database's deployed versions.
 test.describe('Package version confirmation', () => {
+  test.use({ autoDismissPackageUpdates: false });
   const packages = [
     { id: ROOT_ID, name: REFERENCED_PACKAGE, version: '5.4.0' },
     { id: ATTACHMENTS_ID, name: OTHER_PACKAGE, version: '1.2.0' },
@@ -691,6 +692,28 @@ test.describe('Package version confirmation', () => {
       expect(checks).toEqual([ROOT_ID]);
     });
   }
+
+  test.describe('Shared package update handling', () => {
+    test.use({ autoDismissPackageUpdates: true });
+
+    test('declines the startup prompt before waiting for a model node', async ({ page }) => {
+      pendingPackageId = ROOT_ID;
+      await page.goto('/');
+
+      await expect(page.getByTestId('tree-package-name')).toHaveText(REFERENCED_PACKAGE);
+      expect(updates).toHaveLength(0);
+      expect(activations).toEqual([ROOT_ID]);
+    });
+
+    test('declines an activation prompt before awaiting SetActive', async ({ page }) => {
+      await openPackages(page);
+
+      await activateByDoubleClick(page, OTHER_PACKAGE);
+
+      expect(updates).toHaveLength(0);
+      await expect.poll(() => activations).toEqual([ROOT_ID, ATTACHMENTS_ID]);
+    });
+  });
 
   test('keeps the previous package open when deployment fails', async ({ page }) => {
     updateFails = true;
