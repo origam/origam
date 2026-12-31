@@ -139,7 +139,23 @@ class AgentScreenApi {
 }
 
 async function openArchitectWithScreen(page: Page) {
-  await page.goto('/');
+  // The editor and AI input can appear before startup finishes reloading the
+  // package. Wait for activation and its model-tree load before the AI reads it.
+  const [activationResponse, modelResponse] = await Promise.all([
+    page.waitForResponse(
+      response =>
+        new URL(response.url()).pathname === '/Package/SetActive' &&
+        response.request().method() === 'POST',
+    ),
+    page.waitForResponse(
+      response =>
+        new URL(response.url()).pathname === '/Model/GetTopNodes' &&
+        response.request().method() === 'GET',
+    ),
+    page.goto('/'),
+  ]);
+  expect(activationResponse.ok(), await activationResponse.text()).toBeTruthy();
+  expect(modelResponse.ok(), await modelResponse.text()).toBeTruthy();
   await expect(page.getByTestId('ai-input')).toBeVisible();
   await expect(page.locator('#root')).toContainText('Screen Editor: WidgetSectionTest');
 }
