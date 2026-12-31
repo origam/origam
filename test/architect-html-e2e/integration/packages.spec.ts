@@ -386,3 +386,352 @@ test.describe('Packages (real backend)', () => {
     expect(updateRequests).toHaveLength(0);
   });
 });
+
+// Exercise confirmation without changing the integration database's deployed versions.
+test.describe('Package version confirmation', () => {
+  const packages = [
+    { id: ROOT_ID, name: REFERENCED_PACKAGE, version: '5.4.0' },
+    { id: ATTACHMENTS_ID, name: OTHER_PACKAGE, version: '1.2.0' },
+  ];
+  const pendingUpdates = [
+    { ...packages[0], databaseVersion: '5.3.0' },
+    { ...packages[1], databaseVersion: '1.1.0' },
+  ];
+  let activePackageId: string;
+  let pendingPackageId: string;
+  let checks: string[];
+  let updates: string[];
+  let activations: string[];
+  let openedPackages: string[];
+  let operations: string[];
+  let pending: typeof pendingUpdates;
+  let packageList: typeof packages;
+  let refreshedPackages: typeof packages;
+  let updateFails: boolean;
+  let versionCheckFails: boolean;
+  let updateGate: Promise<void> | undefined;
+
+  async function showPackagesTab(page: Page): Promise<void> {
+    await page.getByText('Packages', { exact: true }).click();
+  }
+
+  async function openPackages(page: Page): Promise<void> {
+    const opened = page.waitForResponse(response => response.url().includes('/Model/GetTopNodes'));
+    await page.goto('/');
+    await opened;
+    await showPackagesTab(page);
+  }
+
+  test.beforeEach(async ({ page }) => {
+    activePackageId = ROOT_ID;
+    pendingPackageId = ATTACHMENTS_ID;
+    checks = [];
+    updates = [];
+    activations = [];
+    openedPackages = [];
+    operations = [];
+    pending = pendingUpdates;
+    packageList = packages;
+    refreshedPackages = packages;
+    updateFails = false;
+    versionCheckFails = false;
+    updateGate = undefined;
+    await page.route('**/ModelCheck/Result', route => route.fulfill({ json: {} }));
+    await page.route('**/agent/history', route => route.fulfill({ json: [] }));
+    await page.route('**/agent/health', route => route.fulfill({ json: {} }));
+    await page.route('**/Tab/GetOpen', route => route.fulfill({ json: [] }));
+    await page.route('**/Tab/CloseAll', route => route.fulfill({ status: 200 }));
+    await page.route('**/Icons/*', route => route.fulfill({ status: 204 }));
+    await page.route('**/ModelVersion/GetStatus', route => route.fulfill({ json: {} }));
+    await page.route('**/Model/GetTopNodes', route => {
+      openedPackages.push(activePackageId);
+      return route.fulfill({ json: [] });
+    });
+    await page.route('**/Package/*', async route => {
+      const action = new URL(route.request().url()).pathname.split('/').pop();
+      const id = route.request().postDataJSON()?.id;
+      switch (action) {
+        case 'GetAll':
+          await route.fulfill({ json: { packages: packageList, activePackageId } });
+          return;
+        case 'Delete':
+          packageList = packageList.filter(pkg => pkg.id !== id);
+          if (activePackageId === id) {
+            activePackageId = '';
+          }
+          await route.fulfill({ status: 200 });
+          return;
+        case 'SetActive':
+          activations.push(id);
+          operations.push(`open:${id}`);
+          activePackageId = id;
+          await route.fulfill({ status: 200 });
+          return;
+        case 'CheckVersion':
+          checks.push(id);
+          operations.push(`check:${id}`);
+          if (versionCheckFails && id === pendingPackageId) {
+            await route.fulfill({ status: 420, body: 'Package version check failed.' });
+            return;
+          }
+          await route.fulfill({ json: id === pendingPackageId ? pending : [] });
+          return;
+        case 'UpdateDatabase':
+          updates.push(id);
+          operations.push(`update:${id}`);
+          if (updateGate) {
+            await updateGate;
+          }
+          if (updateFails) {
+            await route.fulfill({ status: 420, body: 'Database update failed.' });
+            return;
+          }
+          pending = [];
+          packageList = refreshedPackages;
+          activePackageId = id;
+          await route.fulfill({ status: 200 });
+          return;
+        default:
+          await route.abort();
+      }
+    });
+  });
+
+  test('shows versions separately from package names and checks the initial active package', async ({ page }) => {
+    await openPackages(page);
+
+    await expect(page.getByTestId(`package-version-${REFERENCED_PACKAGE}`)).toHaveText('5.4.0');
+    await expect(page.getByTestId(`package-version-${OTHER_PACKAGE}`)).toHaveText('1.2.0');
+    await expect(page).toHaveTitle('ORIGAM Architect - Root (5.4.0)');
+    expect(checks).toEqual([ROOT_ID]);
+    expect(operations).toEqual([`check:${ROOT_ID}`, `open:${ROOT_ID}`]);
+    await expect(page.getByText('Update Database', { exact: true })).toHaveCount(0);
+  });
+
+  test('asks before opening and opens the package after No without updating the database', async ({ page }) => {
+    await openPackages(page);
+    await packageItem(page, OTHER_PACKAGE).dblclick();
+
+    await expect(page.getByText('Update Database', { exact: true })).toBeVisible();
+    await expect(page.getByText('Root: database 5.3.0, package 5.4.0', { exact: false })).toBeVisible();
+    await expect(page.getByText('Attachments: database 1.1.0, package 1.2.0', { exact: false })).toBeVisible();
+    await expectActive(page, REFERENCED_PACKAGE);
+    await expect(page).toHaveTitle('ORIGAM Architect - Root (5.4.0)');
+    expect(activations).toEqual([ROOT_ID]);
+    expect(openedPackages).toEqual([ROOT_ID]);
+    expect(updates).toHaveLength(0);
+
+    const opened = page.waitForResponse(response => response.url().includes('/Model/GetTopNodes'));
+    await page.getByRole('button', { name: 'No', exact: true }).click();
+    await opened;
+    await showPackagesTab(page);
+    await expectActive(page, OTHER_PACKAGE);
+    await expect(page).toHaveTitle('ORIGAM Architect - Attachments (1.2.0)');
+    expect(updates).toHaveLength(0);
+    expect(operations).toEqual([
+      `check:${ROOT_ID}`, `open:${ROOT_ID}`, `check:${ATTACHMENTS_ID}`, `open:${ATTACHMENTS_ID}`,
+    ]);
+  });
+
+  test('waits for the update to finish before opening and reloads the package list and model', async ({ page }) => {
+    let completeUpdate!: () => void;
+    updateGate = new Promise<void>(resolve => { completeUpdate = resolve; });
+    refreshedPackages = packages.map(pkg => ({
+      ...pkg,
+      version: pkg.id === ATTACHMENTS_ID ? '1.2.1' : pkg.version,
+    }));
+    await openPackages(page);
+    await expect(page.getByTestId(`package-version-${OTHER_PACKAGE}`)).toHaveText('1.2.0');
+    await packageItem(page, OTHER_PACKAGE).dblclick();
+    await expect(page.getByText('Update Database', { exact: true })).toBeVisible();
+    expect(updates).toHaveLength(0);
+    expect(activations).toEqual([ROOT_ID]);
+
+    await page.getByRole('button', { name: 'Yes', exact: true }).click();
+    await expect.poll(() => updates).toEqual([ATTACHMENTS_ID]);
+    await expectActive(page, REFERENCED_PACKAGE);
+    expect(activations).toEqual([ROOT_ID]);
+    expect(openedPackages).toEqual([ROOT_ID]);
+
+    const opened = page.waitForResponse(response => response.url().includes('/Model/GetTopNodes'));
+    completeUpdate();
+    await opened;
+    await showPackagesTab(page);
+    await expectActive(page, OTHER_PACKAGE);
+    await expect(page.getByTestId(`package-version-${OTHER_PACKAGE}`)).toHaveText('1.2.1');
+    await expect(page).toHaveTitle('ORIGAM Architect - Attachments (1.2.1)');
+    expect(openedPackages).toEqual([ROOT_ID, ATTACHMENTS_ID]);
+    expect(operations).toEqual([
+      `check:${ROOT_ID}`, `open:${ROOT_ID}`, `check:${ATTACHMENTS_ID}`,
+      `update:${ATTACHMENTS_ID}`, `open:${ATTACHMENTS_ID}`,
+    ]);
+    await expect(page.getByText('Update Database', { exact: true })).toHaveCount(0);
+  });
+
+  test('matching versions activate without an update prompt', async ({ page }) => {
+    pending = [];
+    await openPackages(page);
+    await activateByDoubleClick(page, OTHER_PACKAGE);
+
+    await expect.poll(() => checks).toEqual([ROOT_ID, ATTACHMENTS_ID]);
+    await expect(page.getByText('Update Database', { exact: true })).toHaveCount(0);
+    expect(updates).toHaveLength(0);
+    expect(operations).toEqual([
+      `check:${ROOT_ID}`, `open:${ROOT_ID}`, `check:${ATTACHMENTS_ID}`, `open:${ATTACHMENTS_ID}`,
+    ]);
+  });
+
+  test('rechecks versions and reloads the already active package', async ({ page }) => {
+    await openPackages(page);
+    const reopened = page.waitForResponse(response => response.url().includes('/Model/GetTopNodes'));
+
+    await activateByDoubleClick(page, REFERENCED_PACKAGE);
+
+    await reopened;
+    await showPackagesTab(page);
+    await expectActive(page, REFERENCED_PACKAGE);
+    expect(checks).toEqual([ROOT_ID, ROOT_ID]);
+    expect(activations).toEqual([ROOT_ID, ROOT_ID]);
+    expect(openedPackages).toEqual([ROOT_ID, ROOT_ID]);
+    expect(updates).toHaveLength(0);
+    await expect(page.getByText('Update Database', { exact: true })).toHaveCount(0);
+  });
+
+  for (const answer of ['Yes', 'No'] as const) {
+    test(`rechecks the active package and waits for ${answer} before reloading it`, async ({ page }) => {
+      await openPackages(page);
+      pendingPackageId = ROOT_ID;
+      await packageItem(page, REFERENCED_PACKAGE).dblclick();
+
+      await expect(page.getByText('Update Database', { exact: true })).toBeVisible();
+      expect(checks).toEqual([ROOT_ID, ROOT_ID]);
+      expect(activations).toEqual([ROOT_ID]);
+      expect(openedPackages).toEqual([ROOT_ID]);
+      expect(updates).toHaveLength(0);
+
+      const reopened = page.waitForResponse(response => response.url().includes('/Model/GetTopNodes'));
+      await page.getByRole('button', { name: answer, exact: true }).click();
+      await reopened;
+      await showPackagesTab(page);
+      await expectActive(page, REFERENCED_PACKAGE);
+      expect(activations).toEqual([ROOT_ID, ROOT_ID]);
+      expect(openedPackages).toEqual([ROOT_ID, ROOT_ID]);
+      expect(updates).toEqual(answer === 'Yes' ? [ROOT_ID] : []);
+      expect(operations).toEqual([
+        `check:${ROOT_ID}`, `open:${ROOT_ID}`, `check:${ROOT_ID}`,
+        ...(answer === 'Yes' ? [`update:${ROOT_ID}`] : []), `open:${ROOT_ID}`,
+      ]);
+    });
+  }
+
+  test('uses the application title when no package is active', async ({ page }) => {
+    activePackageId = '';
+    await page.goto('/');
+    await expect(packageItem(page, REFERENCED_PACKAGE)).toBeVisible();
+
+    await expect(page).toHaveTitle('ORIGAM Architect');
+    expect(activations).toHaveLength(0);
+  });
+
+  test('clears the package from the title after deleting the active package', async ({ page }) => {
+    await openPackages(page);
+    await expect(page).toHaveTitle('ORIGAM Architect - Root (5.4.0)');
+    await packageItem(page, REFERENCED_PACKAGE).click();
+    await page.getByTestId(`package-delete-${REFERENCED_PACKAGE}`).click();
+    await page.getByRole('button', { name: 'Yes', exact: true }).click();
+
+    await expect(packageItem(page, REFERENCED_PACKAGE)).toHaveCount(0);
+    await expect(page).toHaveTitle('ORIGAM Architect');
+  });
+
+  for (const deploymentFails of [false, true]) {
+    test(`making a deployment version current ${deploymentFails ? 'keeps the title on failure' : 'refreshes the title and package list'}`, async ({ page }) => {
+      const versionId = 'c2fb73de-57b3-43ed-92e4-2939c38275c6';
+      await page.route('**/Model/GetTopNodes', route => route.fulfill({ json: [{
+        id: versionId,
+        origamId: versionId,
+        nodeText: '5.4.1',
+        hasChildNodes: false,
+        childrenIds: [],
+        isNonPersistentItem: false,
+        defaultEditor: 'GridEditor',
+        itemType: 'Origam.Schema.DeploymentModel.DeploymentVersion',
+        isCurrentVersion: false,
+      }] }));
+      await page.route('**/Model/GetMenuItems**', route => route.fulfill({ json: [] }));
+      const madeCurrent: string[] = [];
+      await page.route('**/DeploymentScripts/SetVersionCurrent', async route => {
+        madeCurrent.push(route.request().postDataJSON().schemaItemId);
+        if (deploymentFails) {
+          await route.fulfill({ status: 420, body: 'Deployment failed.' });
+          return;
+        }
+        packageList = packages.map(pkg => ({
+          ...pkg,
+          version: pkg.id === ROOT_ID ? '5.4.1' : pkg.version,
+        }));
+        await route.fulfill({ status: 200 });
+      });
+      await openPackages(page);
+      await expect(page).toHaveTitle('ORIGAM Architect - Root (5.4.0)');
+      await page.getByText('Model', { exact: true }).click();
+      await page.getByTestId('tree-node-5.4.1').click({ button: 'right' });
+      await page.getByTestId('tree-menu-set-version-current').click();
+
+      if (deploymentFails) {
+        await expect(page.getByText('Deployment failed.')).toBeVisible();
+        await expect(page).toHaveTitle('ORIGAM Architect - Root (5.4.0)');
+      } else {
+        await expect(page).toHaveTitle('ORIGAM Architect - Root (5.4.1)');
+        await showPackagesTab(page);
+        await expect(page.getByTestId(`package-version-${REFERENCED_PACKAGE}`)).toHaveText('5.4.1');
+      }
+      expect(madeCurrent).toEqual([versionId]);
+      expect(activations).toEqual([ROOT_ID]);
+      expect(checks).toEqual([ROOT_ID]);
+    });
+  }
+
+  test('keeps the previous package open when deployment fails', async ({ page }) => {
+    updateFails = true;
+    await openPackages(page);
+    await packageItem(page, OTHER_PACKAGE).dblclick();
+    await page.getByRole('button', { name: 'Yes', exact: true }).click();
+
+    await expect(page.getByText('Database update failed.')).toBeVisible();
+    await expectActive(page, REFERENCED_PACKAGE);
+    expect(updates).toEqual([ATTACHMENTS_ID]);
+    expect(activations).toEqual([ROOT_ID]);
+    expect(openedPackages).toEqual([ROOT_ID]);
+  });
+
+  test('keeps the previous package open when its version cannot be checked', async ({ page }) => {
+    versionCheckFails = true;
+    await openPackages(page);
+    await packageItem(page, OTHER_PACKAGE).dblclick();
+
+    await expect(page.getByText('Package version check failed.')).toBeVisible();
+    await expectActive(page, REFERENCED_PACKAGE);
+    expect(updates).toHaveLength(0);
+    expect(activations).toEqual([ROOT_ID]);
+    expect(openedPackages).toEqual([ROOT_ID]);
+  });
+
+  test('waits for the initial package confirmation before opening its model', async ({ page }) => {
+    pendingPackageId = ROOT_ID;
+    await page.goto('/');
+
+    await expect(page.getByText('Update Database', { exact: true })).toBeVisible();
+    expect(checks).toEqual([ROOT_ID]);
+    expect(activations).toHaveLength(0);
+    expect(openedPackages).toHaveLength(0);
+
+    const opened = page.waitForResponse(response => response.url().includes('/Model/GetTopNodes'));
+    await page.getByRole('button', { name: 'No', exact: true }).click();
+    await opened;
+    await showPackagesTab(page);
+    await expectActive(page, REFERENCED_PACKAGE);
+    expect(updates).toHaveLength(0);
+    expect(openedPackages).toEqual([ROOT_ID]);
+  });
+});

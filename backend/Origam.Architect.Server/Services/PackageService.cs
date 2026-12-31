@@ -32,10 +32,77 @@ public class PackageService(
     IPersistenceService persistenceService,
     TabService tabService,
     ModelCheckService modelCheckService,
-    GitNodeStatusService gitNodeStatusService
+    GitNodeStatusService gitNodeStatusService,
+    IDeploymentService deploymentService
 )
 {
     private static readonly Guid RootPackageId = new("147FA70D-6519-4393-B5D0-87931F9FD609");
+
+    public IReadOnlyList<PackageVersionInfo> CheckVersion(Guid packageId)
+    {
+        Package package = GetPackage(packageId);
+        return package
+            .IncludedPackages.Append(package)
+            .Where(deploymentService.CanUpdate)
+            .OrderBy(candidate => candidate.Name)
+            .Select(candidate => new PackageVersionInfo(
+                candidate.Id,
+                candidate.Name,
+                candidate.Version.ToString(),
+                deploymentService.CurrentDeployedVersion(candidate).ToString()
+            ))
+            .ToList();
+    }
+
+    public void UpdateDatabase(Guid packageId)
+    {
+        GetPackage(packageId);
+        if (tabService.GetOpenTabs().Any(tab => tab.IsDirty))
+        {
+            throw new UserOrigamException(
+                Strings.DeploymentScripts_ModelNotSavedBeforeVersionChange
+            );
+        }
+        if (CheckVersion(packageId).Count == 0)
+        {
+            return;
+        }
+        Guid previousPackageId = schemaService.ActiveSchemaExtensionId;
+        SecurityManager.SetServerIdentity();
+        try
+        {
+            // Deployment requires the target schema. The browser opens it only after this succeeds.
+            if (previousPackageId != packageId)
+            {
+                tabService.CloseAllTabs();
+                schemaService.LoadSchema(packageId);
+            }
+            deploymentService.Deploy();
+        }
+        catch
+        {
+            if (previousPackageId != packageId)
+            {
+                if (previousPackageId == Guid.Empty)
+                {
+                    schemaService.UnloadSchema();
+                }
+                else
+                {
+                    schemaService.LoadSchema(previousPackageId);
+                }
+            }
+            throw;
+        }
+        finally
+        {
+            ClearCaches();
+        }
+    }
+
+    private Package GetPackage(Guid packageId) =>
+        schemaService.AllPackages.FirstOrDefault(package => package.Id == packageId)
+        ?? throw new UserOrigamException(Strings.Package_NotFound);
 
     public PackageModel Create(CreatePackageModel input)
     {
@@ -50,7 +117,11 @@ public class PackageService(
             referencePackageId: RootPackageId
         );
         ClearCaches();
-        return new PackageModel(id: packageId, name: name);
+        return new PackageModel(
+            id: packageId,
+            name: name,
+            version: schemaService.ActiveExtension.Version.ToString()
+        );
     }
 
     public void Delete(DeletePackageModel input)

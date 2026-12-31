@@ -40,7 +40,7 @@ public class PackageController(
     {
         var packages = schemaService
             .AllPackages.OrderBy(x => x.Name)
-            .Select(x => new PackageModel(x.Id, x.NodeText));
+            .Select(x => new PackageModel(x.Id, x.NodeText, x.Version.ToString()));
 
         return new PackagesInfo
         {
@@ -55,12 +55,19 @@ public class PackageController(
     [HttpPost("SetActive")]
     public ActionResult SetActive([FromBody] PackageIdentifier package)
     {
-        if (schemaService.ActiveSchemaExtensionId == package.Id)
-        {
-            return Ok();
-        }
         SecurityManager.SetServerIdentity();
         schemaService.LoadSchema(package.Id);
+        return Ok();
+    }
+
+    [HttpPost("CheckVersion")]
+    public IReadOnlyList<PackageVersionInfo> CheckVersion([FromBody] PackageIdentifier package) =>
+        packageService.CheckVersion(package.Id);
+
+    [HttpPost("UpdateDatabase")]
+    public ActionResult UpdateDatabase([FromBody] PackageIdentifier package)
+    {
+        packageService.UpdateDatabase(package.Id);
         return Ok();
     }
 

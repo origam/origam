@@ -244,6 +244,7 @@ export class TreeNode implements IEditorNode {
 
   *setVersionCurrent() {
     yield this.architectApi.setVersionCurrent(this.origamId);
+    yield* this.rootStore.packagesState.reloadPackages();
     if (this.parent) {
       yield* this.parent.loadChildren.bind(this.parent)();
     }

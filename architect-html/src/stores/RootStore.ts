@@ -67,6 +67,7 @@ export class RootStore {
       this.editorTabViewState,
       this.uiState,
       this.architectApi,
+      this.dialogStack,
     );
   }
 }

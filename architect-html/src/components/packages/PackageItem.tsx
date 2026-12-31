@@ -54,6 +54,9 @@ export const PackageItem = observer((props: PackageItemProps) => {
       onDoubleClick={onPackageDoubleClick}
     >
       <span className={S.name}>{props.package.name}</span>
+      <span className={S.version} data-test-id={`package-version-${props.package.name}`}>
+        {props.package.version}
+      </span>
       {isSelected && (
         // Keeps the clicks from selecting or activating the row underneath.
         <span

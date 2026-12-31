@@ -26,6 +26,10 @@ export interface IArchitectApi {
 
   setActivePackage(packageId: string): Promise<void>;
 
+  checkPackageVersion(packageId: string): Promise<IPackageVersionInfo[]>;
+
+  updatePackageDatabase(packageId: string): Promise<void>;
+
   createPackage(name: string): Promise<IPackage>;
 
   deletePackage(packageId: string): Promise<void>;
@@ -685,6 +689,11 @@ export interface IPackagesInfo {
 export interface IPackage {
   id: string;
   name: string;
+  version: string;
+}
+
+export interface IPackageVersionInfo extends IPackage {
+  databaseVersion: string;
 }
 
 export interface IPackageReferencesInfo {

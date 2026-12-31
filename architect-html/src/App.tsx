@@ -46,6 +46,19 @@ import {
 
 const App = observer(() => {
   const rootStore = useContext(RootStoreContext);
+  const activePackage = rootStore.packagesState.activePackage;
+  const windowTitle = activePackage
+    ? T(
+        'ORIGAM Architect - {0} ({1})',
+        'app_title_package',
+        activePackage.name,
+        activePackage.version,
+      )
+    : T('ORIGAM Architect', 'app_title');
+
+  useEffect(() => {
+    document.title = windowTitle;
+  }, [windowTitle]);
 
   useEffect(() => {
     runInFlowWithHandler(rootStore.errorDialogController)({
