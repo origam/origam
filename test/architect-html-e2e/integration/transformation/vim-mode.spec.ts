@@ -40,6 +40,20 @@ function editorCodeArea(page: Page) {
   return page.getByTestId('code-editor').first().locator('.view-lines');
 }
 
+async function firstEditorLines(page: Page, count: number) {
+  return editorCodeArea(page)
+    .locator('.view-line')
+    .evaluateAll(
+      (lines, count) =>
+        // Monaco reuses DOM nodes, so DOM order can differ from displayed line order.
+        lines
+          .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+          .slice(0, count)
+          .map(line => (line.textContent ?? '').replace(/\s+/g, ' ').trim()),
+      count,
+    );
+}
+
 async function openTransformation(page: Page) {
   await page.getByTestId('tree-toggle-Business Logic').click();
   await page.getByTestId('tree-toggle-Transformations').click();
@@ -105,8 +119,8 @@ test.describe('Vim mode in the transformation editor (real backend)', () => {
       await openTransformation(page);
 
       const codeArea = editorCodeArea(page);
-      const lines = codeArea.locator('.view-line');
-      const originalLines = await lines.allTextContents();
+      const expectedLines = await firstEditorLines(page, 2);
+      expectedLines.splice(insertedLine, 0, 'vim-new-line');
       const statusBar = page.getByTestId('vim-status-bar').first();
 
       await codeArea.click();
@@ -121,9 +135,7 @@ test.describe('Vim mode in the transformation editor (real backend)', () => {
       await expect(statusBar).toContainText('--INSERT--');
       await page.keyboard.type('vim-new-line');
 
-      await expect(lines.nth(insertedLine)).toHaveText('vim-new-line');
-      await expect(lines.nth(insertedLine + 1)).toHaveText(originalLines[insertedLine]);
-      await expect(lines.nth(insertedLine === 0 ? 1 : 0)).toHaveText(FIRST_LINE);
+      await expect.poll(() => firstEditorLines(page, 3)).toEqual(expectedLines);
 
       await page.keyboard.press('Escape');
       await expect(statusBar).toContainText('--NORMAL--');
