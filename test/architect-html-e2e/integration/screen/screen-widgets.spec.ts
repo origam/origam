@@ -158,7 +158,8 @@ class ScreenEditor {
     await this.page.getByTestId(`property-select-${name}-toggle`).click();
     const noValueOption = this.page.getByRole('listitem').first();
     await expect(noValueOption).toHaveText(NO_VALUE_OPTION);
-    await this.awaitUpdate(() => noValueOption.click());
+    await noValueOption.click();
+    await this.awaitUpdate(() => this.propertyInput(name).press('Tab'));
   }
 
   propertyInput(name: string): Locator {
