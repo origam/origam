@@ -1,4 +1,9 @@
 {
+  "app_title": "ORIGAM Architect",
+  "app_title_package": "ORIGAM Architect - {0} ({1})",
+  "packages_update_title": "Update Database",
+  "packages_update_version": "{0}: database {1}, package {2}",
+  "packages_update_question": "The following packages have pending database updates:\n{0}\nDo you want to update the database now?",
   "dropdown_show_options": "Show options",
   "topbar_menu_label": "Menu",
   "localization_rebuild_label": "Rebuild Localization Files",

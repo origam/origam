@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@support/fixtures';
 import { resetBackend } from '@support/resetBackend';
 
 const NARROW_SIDEBAR_WIDTH = '250';

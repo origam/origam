@@ -41,6 +41,7 @@ import {
   IPackage,
   IPackageReferencesInfo,
   IPackagesInfo,
+  IPackageVersionInfo,
   IParametersResult,
   IPropertyChange,
   IDropDownOptions,
@@ -68,6 +69,14 @@ export class ArchitectApi implements IArchitectApi {
 
   async setActivePackage(packageId: string): Promise<void> {
     await this.http.post('/Package/SetActive', { id: packageId });
+  }
+
+  async checkPackageVersion(packageId: string): Promise<IPackageVersionInfo[]> {
+    return (await this.http.post('/Package/CheckVersion', { id: packageId })).data;
+  }
+
+  async updatePackageDatabase(packageId: string): Promise<void> {
+    await this.http.post('/Package/UpdateDatabase', { id: packageId });
   }
 
   async getModelVersionStatus(): Promise<IModelVersionStatus> {

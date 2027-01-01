@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@support/fixtures';
 import { activatePackage } from '@support/activatePackage';
 import { clearAiScript, deleteChatThreads, setAiScript } from '@support/aiScript';
 import { readModelFile, resetBackend } from '@support/resetBackend';
@@ -139,7 +139,23 @@ class AgentScreenApi {
 }
 
 async function openArchitectWithScreen(page: Page) {
-  await page.goto('/');
+  // The editor and AI input can appear before startup finishes reloading the
+  // package. Wait for activation and its model-tree load before the AI reads it.
+  const [activationResponse, modelResponse] = await Promise.all([
+    page.waitForResponse(
+      response =>
+        new URL(response.url()).pathname === '/Package/SetActive' &&
+        response.request().method() === 'POST',
+    ),
+    page.waitForResponse(
+      response =>
+        new URL(response.url()).pathname === '/Model/GetTopNodes' &&
+        response.request().method() === 'GET',
+    ),
+    page.goto('/'),
+  ]);
+  expect(activationResponse.ok(), await activationResponse.text()).toBeTruthy();
+  expect(modelResponse.ok(), await modelResponse.text()).toBeTruthy();
   await expect(page.getByTestId('ai-input')).toBeVisible();
   await expect(page.locator('#root')).toContainText('Screen Editor: WidgetSectionTest');
 }

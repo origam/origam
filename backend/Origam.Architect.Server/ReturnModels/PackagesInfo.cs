@@ -27,8 +27,11 @@ public class PackagesInfo
     public Guid? ActivePackageId { get; set; }
 }
 
-public class PackageModel(Guid id, string name)
+public class PackageModel(Guid id, string name, string version)
 {
     public Guid Id { get; } = id;
     public string Name { get; } = name;
+    public string Version { get; } = version;
 }
+
+public record PackageVersionInfo(Guid Id, string Name, string Version, string DatabaseVersion);

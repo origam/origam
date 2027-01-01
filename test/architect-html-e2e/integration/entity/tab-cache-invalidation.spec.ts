@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@support/fixtures';
 import { readModelFile, resetBackend } from '@support/resetBackend';
 
 test.describe.configure({ mode: 'serial' });

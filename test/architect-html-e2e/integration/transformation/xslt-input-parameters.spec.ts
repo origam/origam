@@ -19,7 +19,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { expect, test, type APIRequestContext, type Page, type Response } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page, type Response } from '@support/fixtures';
 import { modelFilePath, reloadBackend, resetBackend } from '@support/resetBackend';
 
 const TRANSFORMATION_ID = '7d3f2a10-5b8e-4c61-9f0a-2e4b6c8d1a35';

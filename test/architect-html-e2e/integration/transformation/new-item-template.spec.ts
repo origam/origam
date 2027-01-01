@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@support/fixtures';
 import { resetBackend } from '@support/resetBackend';
 
 const FIRST_LINE = '<?xml version="1.0" encoding="UTF-8"?>';

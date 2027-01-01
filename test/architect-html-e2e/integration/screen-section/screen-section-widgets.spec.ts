@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@support/fixtures';
 import fs from 'node:fs';
 import { activatePackage } from '@support/activatePackage';
 import { modelFilePath, resetBackend } from '@support/resetBackend';

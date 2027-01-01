@@ -17,8 +17,11 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { action, observable } from 'mobx';
-import { IArchitectApi, IPackage, IPackagesInfo } from '@api/IArchitectApi';
+import { action, computed, observable } from 'mobx';
+import { T } from '@/main';
+import { askYesNoQuestion, YesNoResult } from '@dialogs/DialogUtils';
+import { IDialogStackState } from '@dialogs/types';
+import { IArchitectApi, IPackage, IPackagesInfo, IPackageVersionInfo } from '@api/IArchitectApi';
 import { EditorTabViewState } from '@components/editorTabView/EditorTabViewState';
 import { ModelTreeState } from '@components/modelTree/ModelTreeState';
 import { TabViewState } from '@components/tabView/TabViewState';
@@ -31,6 +34,7 @@ export class PackagesState {
   @observable accessor selectedPackageId: string | undefined;
   private activePackageChanged = false;
   private packagesLoading = false;
+  private packageActivating = false;
 
   constructor(
     private progressBarState: ProgressBarState,
@@ -39,9 +43,15 @@ export class PackagesState {
     private editorTabViewState: EditorTabViewState,
     private uiState: UIState,
     private architectApi: IArchitectApi,
+    private dialogStack: IDialogStackState,
   ) {}
 
-  *loadPackages(): Generator<Promise<IPackagesInfo>, void, IPackagesInfo> {
+  @computed
+  get activePackage(): IPackage | undefined {
+    return this.packages.find(pkg => pkg.id === this.activePackageId);
+  }
+
+  *loadPackages(): Generator<Promise<any>, void, any> {
     if (this.packagesLoading) {
       return;
     }
@@ -50,7 +60,7 @@ export class PackagesState {
       const packagesInfo = yield this.architectApi.getPackages();
       this.packages = packagesInfo.packages ?? [];
       if (packagesInfo.activePackageId) {
-        yield* this.setActivePackage(packagesInfo.activePackageId)() as any;
+        yield* this.setActivePackage(packagesInfo.activePackageId)();
         this.activePackageChanged = true;
       }
     } finally {
@@ -59,11 +69,13 @@ export class PackagesState {
   }
 
   private setActivePackage(packageId: string) {
-    return function* (this: PackagesState) {
+    return function* (this: PackagesState): Generator<any, void, any> {
+      yield* this.checkPackageVersion(packageId);
       this.progressBarState.isWorking = true;
       try {
         yield this.architectApi.setActivePackage(packageId);
         this.activePackageId = packageId;
+        yield* this.reloadPackages();
         yield* this.modelTreeState.loadPackageNodes();
         this.sideBarTabViewState.showModelTree();
       } finally {
@@ -74,19 +86,62 @@ export class PackagesState {
 
   setActivePackageClick(packageId: string) {
     return function* (this: PackagesState): Generator<any, void, any> {
-      if (packageId === this.activePackageId) {
+      if (this.packageActivating || this.packagesLoading) {
         return;
       }
-      const proceed: boolean = yield* this.editorTabViewState.closeAllEditors()();
-      if (!proceed) {
-        return;
+      this.packageActivating = true;
+      try {
+        const proceed: boolean = yield* this.editorTabViewState.closeAllEditors()();
+        if (!proceed) {
+          return;
+        }
+        yield* this.setActivePackage(packageId)();
+        if (this.activePackageChanged) {
+          this.uiState.clearExpandedNodes();
+        }
+        this.activePackageChanged = true;
+      } finally {
+        this.packageActivating = false;
       }
-      yield* this.setActivePackage(packageId)();
-      if (this.activePackageChanged) {
-        this.uiState.clearExpandedNodes();
-      }
-      this.activePackageChanged = true;
     }.bind(this);
+  }
+
+  private *checkPackageVersion(packageId: string): Generator<any, void, any> {
+    const pendingUpdates: IPackageVersionInfo[] =
+      yield this.architectApi.checkPackageVersion(packageId);
+    if (pendingUpdates.length === 0) {
+      return;
+    }
+    const versions = pendingUpdates
+      .map(pkg =>
+        T(
+          '{0}: database {1}, package {2}',
+          'packages_update_version',
+          pkg.name,
+          pkg.databaseVersion,
+          pkg.version,
+        ),
+      )
+      .join('\n');
+    const answer: YesNoResult = yield askYesNoQuestion(
+      this.dialogStack,
+      T('Update Database', 'packages_update_title'),
+      T(
+        'The following packages have pending database updates:\n{0}\nDo you want to update the database now?',
+        'packages_update_question',
+        versions,
+      ),
+      { showCancel: false },
+    );
+    if (answer !== YesNoResult.Yes) {
+      return;
+    }
+    this.progressBarState.isWorking = true;
+    try {
+      yield this.architectApi.updatePackageDatabase(packageId);
+    } finally {
+      this.progressBarState.isWorking = false;
+    }
   }
 
   @action
@@ -151,7 +206,7 @@ export class PackagesState {
     }.bind(this);
   }
 
-  private *reloadPackages(): Generator<Promise<any>, void, any> {
+  *reloadPackages(): Generator<Promise<any>, void, any> {
     const previousActivePackageId = this.activePackageId;
     const packagesInfo: IPackagesInfo = yield this.architectApi.getPackages();
     this.packages = packagesInfo.packages ?? [];
