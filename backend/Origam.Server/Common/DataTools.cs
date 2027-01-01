@@ -23,7 +23,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Data;
-using Origam.DA;
 
 namespace Origam.Server;
 
@@ -146,8 +145,7 @@ public static class DataTools
             for (int i = 0; i < t.Rows.Count; i++)
             {
                 DataRow r = t.Rows[i];
-                object rowId = DatasetTools.PrimaryKey(r)[0];
-                ss.LazyLoadListRowData(rowId, r);
+                ss.LazyLoadListRowData(r);
             }
         }
         string[] columnNamesFinal;
@@ -224,8 +222,7 @@ public static class DataTools
         for (int i = startRowIndex; i < startRowIndex + pageSize; i++)
         {
             DataRow r = t.Rows[i];
-            object rowId = DatasetTools.PrimaryKey(r)[0];
-            ss.LazyLoadListRowData(rowId, r);
+            ss.LazyLoadListRowData(r);
             if (r.RowState != DataRowState.Deleted && r.RowState != DataRowState.Detached)
             {
                 data.Add(SessionStore.GetRowData(r, columnNames));

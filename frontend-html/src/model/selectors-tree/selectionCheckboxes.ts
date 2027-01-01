@@ -24,6 +24,6 @@ export default {
     return getDataView(ctx).hasSelectedRowId(id);
   },
   getSelectedRowIds(ctx: any) {
-    return getDataView(ctx).selectedRowIds;
+    return getDataView(ctx).checkboxSelection.selectedIds;
   },
 };

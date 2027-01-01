@@ -42,6 +42,7 @@ import { getTablePanelView } from "model/selectors/TablePanelView/getTablePanelV
 import { getSelectedRow } from "model/selectors/DataView/getSelectedRow";
 import { ServerSideGrouper } from "model/entities/ServerSideGrouper";
 import { ClientSideGrouper } from "model/entities/ClientSideGrouper";
+import { CheckboxSelection } from "model/entities/CheckboxSelection";
 import { getFormScreenLifecycle } from "model/selectors/FormScreen/getFormScreenLifecycle";
 import { getTableViewProperties } from "model/selectors/TablePanelView/getTableViewProperties";
 import { getIsSelectionCheckboxesShown } from "model/selectors/DataView/getIsSelectionCheckboxesShown";
@@ -140,7 +141,7 @@ export class DataView implements IDataView {
       (prop) => prop.id === this.orderMember
     )!;
     this.dataTable.rowRemovedListeners.push(
-      () => (this.selectAllCheckboxChecked = false)
+      () => (this.checkboxSelection.isSelectAllChecked = false)
     );
   }
 
@@ -235,8 +236,7 @@ export class DataView implements IDataView {
   dataViewApi: DataViewAPI = null as any;
   dataViewData: DataViewData = null as any;
 
-  @observable selectAllCheckboxChecked = false;
-  @observable selectedRowIds: Set<string> = new Set();
+  readonly checkboxSelection = new CheckboxSelection();
 
   @observable activePanelView: IPanelViewType = IPanelViewType.Table;
 
@@ -260,13 +260,13 @@ export class DataView implements IDataView {
   }
 
   @bind hasSelectedRowId(id: string) {
-    return this.selectedRowIds.has(id);
+    return this.checkboxSelection.selectedIds.has(id);
   }
 
   appendRecords(rows: any[][]): void {
     this.dataTable.appendRecords(rows);
-    this.selectedRowIds.clear();
-    this.selectAllCheckboxChecked =
+    this.checkboxSelection.selectedIds.clear();
+    this.checkboxSelection.isSelectAllChecked =
       this.dataTable.rows.length !== 0 &&
       this.dataTable.rows.every((row) =>
         this.isSelected(this.dataTable.getRowId(row))
@@ -279,12 +279,12 @@ export class DataView implements IDataView {
     const filteredRowIds = filteredRows.map((row) =>
       this.dataTable.getRowId(row)
     );
-    this.selectedRowIds = new Set(
-      Array.from(this.selectedRowIds).filter((id) =>
+    this.checkboxSelection.selectedIds = new Set(
+      Array.from(this.checkboxSelection.selectedIds).filter((id) =>
         filteredRowIds.includes(id)
       )
     );
-    this.selectAllCheckboxChecked =
+    this.checkboxSelection.isSelectAllChecked =
       this.dataTable.rows.length !== 0 &&
       this.dataTable.rows.every((row) =>
         this.isSelected(this.dataTable.getRowId(row))
@@ -306,33 +306,33 @@ export class DataView implements IDataView {
         dataSourceField
       );
     }
-    return this.selectedRowIds.has(rowId);
+    return this.checkboxSelection.selectedIds.has(rowId);
   }
 
   @action.bound addSelectedRowId(id: string) {
-    this.selectedRowIds.add(id);
+    this.checkboxSelection.selectedIds.add(id);
   }
 
   @action.bound removeSelectedRowId(id: string) {
-    this.selectedRowIds.delete(id);
-    this.selectAllCheckboxChecked = false;
+    this.checkboxSelection.selectedIds.delete(id);
+    this.checkboxSelection.isSelectAllChecked = false;
   }
 
   updateSelectedIds() {
     const currentRowIds = this.dataTable.rows
       .map(row => this.dataTable.getRowId(row));
-    for (let rowId of Array.from(this.selectedRowIds)) {
+    for (let rowId of Array.from(this.checkboxSelection.selectedIds)) {
       if (!currentRowIds.includes(rowId)) {
-        this.selectedRowIds.delete(rowId);
+        this.checkboxSelection.selectedIds.delete(rowId);
       }
     }
-    this.selectAllCheckboxChecked = currentRowIds.length > 0
-      && currentRowIds.every(rowId => this.selectedRowIds.has(rowId));
+    this.checkboxSelection.isSelectAllChecked = currentRowIds.length > 0
+      && currentRowIds.every(rowId => this.checkboxSelection.selectedIds.has(rowId));
   }
 
   @action.bound
   clear() {
-    this.selectedRowIds.clear();
+    this.checkboxSelection.selectedIds.clear();
     this.dataTable.clear();
   }
 
@@ -344,7 +344,7 @@ export class DataView implements IDataView {
       idToSelectNext = this.dataTable.getPrevExistingRowId(id);
     }
 
-    this.selectedRowIds.delete(id);
+    this.checkboxSelection.selectedIds.delete(id);
     this.dataTable.deleteRow(row);
 
     yield*this.setSelectedRowId(idToSelectNext);

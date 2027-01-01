@@ -29,6 +29,7 @@ import { IAction } from "./IAction";
 import { ILookupLoader } from "./ILookupLoader";
 import { ServerSideGrouper } from "../ServerSideGrouper";
 import { ClientSideGrouper } from "../ClientSideGrouper";
+import { CheckboxSelection } from "../CheckboxSelection";
 import { IGridDimensions, IScrollState } from "../../../gui/Components/ScreenElements/Table/types";
 import { ITableRow } from "../../../gui/Components/ScreenElements/Table/TableRendering/types";
 import { BoundingRect } from "react-measure";
@@ -126,7 +127,7 @@ export interface IDataView extends IDataViewData {
 
   hasSelectedRowId(id: string): boolean;
 
-  selectedRowIds: Set<string>;
+  readonly checkboxSelection: CheckboxSelection;
 
   addSelectedRowId(id: string): void;
 

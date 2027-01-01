@@ -90,6 +90,7 @@ export interface ITablePanelView extends ITablePanelViewData {
   shiftPressed: boolean;
   ctrlOrCmdPressed: boolean;
   selectionTargetState: boolean;
+  resetSelectionRange(): void;
   selectionInProgress: boolean;
 
   onWindowMouseMove(event: any): Generator;

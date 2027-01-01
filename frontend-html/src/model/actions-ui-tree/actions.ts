@@ -27,13 +27,14 @@ import { handleError } from "model/actions/handleError";
 
 import selectors from "model/selectors-tree";
 import { getDataView } from "model/selectors/DataView/getDataView";
-import { crs_fieldBlur_ActionClick } from "model/actions/actionSync";
+import { uiActionCriticalSection } from "model/actions/actionSync";
 
 export default {
   onActionClick(ctx: any) {
     return flow(function*onActionClick(event: any, action: IAction, beforeHandleError?: () => void) {
       try {
-        yield*crs_fieldBlur_ActionClick.runGenerator(function*() {
+        yield*uiActionCriticalSection.runGenerator(function*() {
+          // isEnabled also rejects MultipleCheckboxes actions while the selection is invalid.
           if (!action.isEnabled) {
             return;
           }
