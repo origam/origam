@@ -78,21 +78,9 @@ export default class DeploymentScriptsGeneratorModuleState implements ITabState 
     if (persisted.selectedPlatform && this.uniquePlatforms.includes(persisted.selectedPlatform)) {
       this.selectedPlatform = persisted.selectedPlatform;
     }
-    if (persisted.resultFilter && this.uniqueResultTypes.includes(persisted.resultFilter)) {
-      this.resultFilter = persisted.resultFilter;
-    }
-    if (
-      persisted.selectedDeploymentVersionId &&
-      this.possibleDeploymentVersions.some(v => v.id === persisted.selectedDeploymentVersionId)
-    ) {
-      this.selectedDeploymentVersionId = persisted.selectedDeploymentVersionId;
-    }
-
     this.reactionDisposer = reaction(
       () => ({
         selectedPlatform: this.selectedPlatform,
-        resultFilter: this.resultFilter,
-        selectedDeploymentVersionId: this.selectedDeploymentVersionId,
       }),
       data => uiState.setDsGeneratorState(data),
     );
