@@ -20,7 +20,6 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 import { T } from '@/main';
 import {
   IArchitectApi,
-  ICollectionMember,
   IDropDownOptions,
   IDropDownRequest,
   IUpdatePropertiesResult,
@@ -33,6 +32,7 @@ import {
   loadCurrentDropDownOptions,
   toChanges,
 } from '@editors/gridEditor/EditorProperty';
+import { CollectionEditorState } from '@editors/propertyEditor/CollectionEditorState';
 import { IPropertyManager } from '@editors/propertyEditor/IPropertyManager';
 import { computed, observable, when } from 'mobx';
 
@@ -46,6 +46,7 @@ export class GridEditorState implements ITabState, IPropertyManager {
   @observable accessor _isDirty: boolean;
   @observable.ref private accessor unsentProperty: EditorProperty | undefined;
   @observable private accessor isSendingUnsentValue = false;
+  @observable private accessor collectionEditors = new Map<string, CollectionEditorState>();
 
   constructor(
     public tabId: string,
@@ -61,7 +62,10 @@ export class GridEditorState implements ITabState, IPropertyManager {
 
   @computed
   get isDirty() {
-    const hasLocalChange = !!this.unsentProperty || this.isSendingUnsentValue;
+    const hasLocalChange =
+      !!this.unsentProperty ||
+      this.isSendingUnsentValue ||
+      [...this.collectionEditors.values()].some(editor => editor.hasPendingChanges);
     return this._isDirty || hasLocalChange;
   }
 
@@ -97,6 +101,9 @@ export class GridEditorState implements ITabState, IPropertyManager {
     try {
       this.isSaving = true;
       yield* this.sendUnsentValue();
+      for (const collectionEditor of this.collectionEditors.values()) {
+        yield* collectionEditor.confirmChanges();
+      }
       if (this.validationErrors.length > 0) {
         throw new Error(T('Fix the errors to save', 'save_blocked_by_errors'));
       }
@@ -184,6 +191,20 @@ export class GridEditorState implements ITabState, IPropertyManager {
     this._isDirty = updateResult.isDirty;
   }
 
+  createCollectionEditor(property: EditorProperty): CollectionEditorState {
+    const collectionEditor = new CollectionEditorState(
+      this.editorNode.origamId,
+      property.name,
+      this.architectApi,
+      data => {
+        this.collectionEditors.set(property.name, collectionEditor);
+        property.value = data.value;
+        this._isDirty = data.isDirty;
+      },
+    );
+    return collectionEditor;
+  }
+
   *loadDropDownOptions(
     getRequest: () => IDropDownRequest | undefined,
   ): Generator<Promise<any>, IDropDownOptions | undefined, any> {
@@ -208,11 +229,5 @@ export class GridEditorState implements ITabState, IPropertyManager {
       return { source: 'Property', schemaItemId: this.origamId, propertyName: property.name };
     });
     if (options) property.setDropDownOptions(options);
-  }
-
-  *loadCollectionMembers(
-    property: EditorProperty,
-  ): Generator<Promise<ICollectionMember[]>, ICollectionMember[], ICollectionMember[]> {
-    return yield this.architectApi.getCollectionMembers(this.editorNode.origamId, property.name);
   }
 }

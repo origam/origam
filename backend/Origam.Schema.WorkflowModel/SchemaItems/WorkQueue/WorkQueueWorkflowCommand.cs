@@ -61,6 +61,7 @@ public class WorkQueueWorkflowCommand : EntityUIAction
         this.ChildItemTypes.Add(typeof(WorkQueueWorkflowCommandParameterMapping));
     }
 
+    [ChildItemCollection(typeof(WorkQueueWorkflowCommandParameterMapping))]
     public new List<WorkQueueWorkflowCommandParameterMapping> ParameterMappings =>
         ChildItemsByType<WorkQueueWorkflowCommandParameterMapping>(
             WorkQueueWorkflowCommandParameterMapping.CategoryConst

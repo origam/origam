@@ -24,7 +24,7 @@ import {
   IApiTabData,
   IApiTreeNode,
   IArchitectApi,
-  ICollectionMember,
+  ICollectionData,
   ICreateLookupRequest,
   ICreateWizardResult,
   IDatabaseResultResponse,
@@ -270,14 +270,55 @@ export class ArchitectApi implements IArchitectApi {
     return options;
   }
 
-  async getCollectionMembers(
-    schemaItemId: string,
-    propertyName: string,
-  ): Promise<ICollectionMember[]> {
+  async getCollection(schemaItemId: string, propertyName: string): Promise<ICollectionData> {
     return (
       await this.http.post(`/PropertyEditor/GetCollection`, {
         schemaItemId,
         propertyName,
+      })
+    ).data;
+  }
+
+  async addCollectionMember(
+    schemaItemId: string,
+    propertyName: string,
+    newMember: string,
+  ): Promise<ICollectionData> {
+    return (
+      await this.http.post(`/PropertyEditor/AddCollectionMember`, {
+        schemaItemId,
+        propertyName,
+        newMember,
+      })
+    ).data;
+  }
+
+  async removeCollectionMember(
+    schemaItemId: string,
+    propertyName: string,
+    memberId: string,
+  ): Promise<ICollectionData> {
+    return (
+      await this.http.post(`/PropertyEditor/RemoveCollectionMember`, {
+        schemaItemId,
+        propertyName,
+        memberId,
+      })
+    ).data;
+  }
+
+  async updateCollectionMember(
+    schemaItemId: string,
+    propertyName: string,
+    memberId: string,
+    changes: IPropertyChange[],
+  ): Promise<ICollectionData> {
+    return (
+      await this.http.post(`/PropertyEditor/UpdateCollectionMember`, {
+        schemaItemId,
+        propertyName,
+        memberId,
+        changes,
       })
     ).data;
   }

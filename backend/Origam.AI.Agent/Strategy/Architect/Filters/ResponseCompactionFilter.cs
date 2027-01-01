@@ -35,6 +35,7 @@ public class ResponseCompactionFilter(NewItemTypeCatalogService catalogService)
     private const int MaxPropertiesLength = 1500;
     private const int MinimumExistingItems = 3;
     private const double ConventionThreshold = 0.8;
+    private const string CollectionPropertyType = "collection";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -138,7 +139,64 @@ public class ResponseCompactionFilter(NewItemTypeCatalogService catalogService)
             return CompactMoveTargets(root, targets);
         }
 
+        if (
+            root.TryGetProperty(propertyName: "members", out JsonElement members)
+            && members.ValueKind == JsonValueKind.Array
+            && root.TryGetProperty(propertyName: "newMembers", out JsonElement newMembers)
+        )
+        {
+            return CompactCollection(root, members, newMembers);
+        }
+
         return null;
+    }
+
+    private static string? CompactCollection(
+        JsonElement root,
+        JsonElement members,
+        JsonElement newMembers
+    )
+    {
+        var compactedMembers = new List<Dictionary<string, object?>>();
+        foreach (JsonElement member in members.EnumerateArray())
+        {
+            string? readOnlyReason = member.GetStringOrNull(propertyName: "readOnlyReason");
+            if (
+                !member.TryGetProperty(propertyName: "properties", out JsonElement properties)
+                || !TryReadProperties(
+                    properties,
+                    hints: null,
+                    out string values,
+                    out List<string> errors,
+                    includeReadOnly: readOnlyReason is not null
+                )
+            )
+            {
+                return null;
+            }
+
+            var compactedMember = new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["id"] = member.GetStringOrNull(propertyName: "id"),
+                ["name"] = member.GetStringOrNull(propertyName: "name"),
+                ["props"] = values,
+                ["errors"] = errors,
+            };
+            if (readOnlyReason is not null)
+            {
+                compactedMember["readOnlyReason"] = readOnlyReason;
+            }
+
+            compactedMembers.Add(compactedMember);
+        }
+
+        var summary = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["isDirty"] = root.GetBooleanOrNull(propertyName: "isDirty"),
+            ["members"] = compactedMembers,
+            ["newMembers"] = newMembers,
+        };
+        return JsonSerializer.Serialize(summary, JsonOptions);
     }
 
     private static string CompactMoveTargets(JsonElement root, JsonElement targets)
@@ -419,7 +477,8 @@ public class ResponseCompactionFilter(NewItemTypeCatalogService catalogService)
         IReadOnlyDictionary<string, string>? hints,
         out string values,
         out List<string> errors,
-        bool skipEmpty = false
+        bool skipEmpty = false,
+        bool includeReadOnly = false
     )
     {
         values = string.Empty;
@@ -449,7 +508,16 @@ public class ResponseCompactionFilter(NewItemTypeCatalogService catalogService)
 
             AppendErrors(errors, name, property);
 
-            if (truncated || property.GetBooleanOrNull(propertyName: "readOnly") == true)
+            bool isCollection =
+                property.GetStringOrNull(propertyName: "type") == CollectionPropertyType;
+            if (
+                truncated
+                || (
+                    property.GetBooleanOrNull(propertyName: "readOnly") == true
+                    && !isCollection
+                    && !includeReadOnly
+                )
+            )
             {
                 continue;
             }
@@ -513,6 +581,12 @@ public class ResponseCompactionFilter(NewItemTypeCatalogService catalogService)
         {
             JsonValueKind.Null or JsonValueKind.Undefined => "null",
             JsonValueKind.String => value.GetString() ?? string.Empty,
+            JsonValueKind.Array => string.Join(
+                separator: ", ",
+                value
+                    .EnumerateArray()
+                    .Select(member => member.GetStringOrNullIgnoreCase(propertyName: "name"))
+            ),
             _ => value.GetRawText(),
         };
 
@@ -533,6 +607,7 @@ public class ResponseCompactionFilter(NewItemTypeCatalogService catalogService)
         {
             "looukup" => "reference",
             "enum" => "enum",
+            CollectionPropertyType => CollectionPropertyType,
             _ => string.Empty,
         };
 

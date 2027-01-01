@@ -22,6 +22,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 using System.Collections;
 using System.ComponentModel;
 using System.Reflection;
+using Origam.DA.ObjectPersistence;
 using Origam.Extensions;
 using Origam.Schema.EntityModel;
 
@@ -58,6 +59,16 @@ public static class PropertyUtils
         return type != typeof(string)
             && type != typeof(byte[])
             && typeof(IEnumerable).IsAssignableFrom(type);
+    }
+
+    public static List<object> GetCollectionMembers(PropertyInfo property, object instance)
+    {
+        var collection = (IEnumerable)property.GetValue(instance);
+        return collection
+            ?.Cast<object>()
+            .Where(member => member is not IPersistent { IsDeleted: true })
+            .ToList()
+            ?? [];
     }
 
     public static TypeConverter CreateConverter(PropertyInfo property)

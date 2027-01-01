@@ -87,7 +87,26 @@ export interface IArchitectApi {
 
   getDropDownValues(request: IDropDownRequest): Promise<IDropDownOptions>;
 
-  getCollectionMembers(schemaItemId: string, propertyName: string): Promise<ICollectionMember[]>;
+  getCollection(schemaItemId: string, propertyName: string): Promise<ICollectionData>;
+
+  addCollectionMember(
+    schemaItemId: string,
+    propertyName: string,
+    newMember: string,
+  ): Promise<ICollectionData>;
+
+  removeCollectionMember(
+    schemaItemId: string,
+    propertyName: string,
+    memberId: string,
+  ): Promise<ICollectionData>;
+
+  updateCollectionMember(
+    schemaItemId: string,
+    propertyName: string,
+    memberId: string,
+    changes: IPropertyChange[],
+  ): Promise<ICollectionData>;
 
   deleteSchemaItem(schemaItemId: string): Promise<void>;
 
@@ -723,8 +742,18 @@ export type PropertyType =
 export type PropertyValue = boolean | number | string | string[] | ICollectionMember[] | null;
 
 export interface ICollectionMember {
+  id: string;
   name: string;
+  readOnlyReason: string | null;
   properties: IApiEditorProperty[];
+}
+
+export interface ICollectionData {
+  value: PropertyValue;
+  members: ICollectionMember[];
+  newMembers: IDropDownValue[];
+  unspecifiedMember: ICollectionMember | null;
+  isDirty: boolean;
 }
 
 export interface IDeploymentScriptsGeneratorModuleData {
@@ -761,7 +790,14 @@ export interface IApiEditorProperty {
 }
 
 export type IDropDownRequest =
-  | { source: 'Property'; schemaItemId: string; propertyName: string; controlSetItemId?: string }
+  | {
+      source: 'Property';
+      schemaItemId: string;
+      propertyName: string;
+      controlSetItemId?: string;
+      collectionName?: string;
+      memberId?: string;
+    }
   | { source: 'DataStructures' }
   | { source: 'DataSources'; schemaItemId: string }
   | { source: 'RuleSets'; schemaItemId: string };

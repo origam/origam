@@ -36,7 +36,8 @@ public class DropDownController(DropDownService dropDownService) : ControllerBas
     [HttpPost("GetValues")]
     [EndpointDescription(
         "Loads fresh dropdown options for any editor. source is Property, DataStructures, DataSources or RuleSets. "
-            + "Property needs schemaItemId and propertyName, with controlSetItemId for designer widgets. "
+            + "Property needs schemaItemId and propertyName, with controlSetItemId for designer widgets "
+            + "or collectionName and memberId for a member of a collection. "
             + "RuleSets needs schemaItemId of the target data structure. DataStructures needs no item id. DataSources needs the designer root schemaItemId."
     )]
     public DropDownOptions GetValues([Required] [FromBody] DropDownModel input) =>

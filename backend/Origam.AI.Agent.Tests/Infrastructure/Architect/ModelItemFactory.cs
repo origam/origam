@@ -28,6 +28,8 @@ public sealed class ModelItemFactory(HttpClient architect)
 {
     private const string EntityTypeName = "Database Entity";
     private const string FieldTypeName = "Database Field";
+    private const string MenuActionTypeName = "Menu Action";
+    private const string ParameterMappingTypeName = "Parameter Mapping";
 
     public async Task<string> FindTopLevelFolderIdAsync(string categoryText, string folderText)
     {
@@ -72,6 +74,45 @@ public sealed class ModelItemFactory(HttpClient architect)
             FieldTypeName,
             [("Name", name), ("DataType", "String"), ("DataLength", "200")]
         );
+    }
+
+    public Task<string> CreateMenuActionAsync(string entityId, string name)
+    {
+        return CreateItemAsync(
+            entityId,
+            MenuActionTypeName,
+            [("Name", name), ("Caption", name), ("Roles", "*")]
+        );
+    }
+
+    public Task<string> CreateParameterMappingAsync(string actionId, string name, string fieldName)
+    {
+        return CreateItemAsync(
+            actionId,
+            ParameterMappingTypeName,
+            [("Name", name), ("Field", fieldName)]
+        );
+    }
+
+    public async Task AddAncestorAsync(string itemId, string ancestorId)
+    {
+        using var addResponse = await architect.PostAsJsonAsync(
+            requestUri: "/PropertyEditor/AddCollectionMember",
+            new
+            {
+                schemaItemId = itemId,
+                propertyName = "Ancestors",
+                newMember = ancestorId,
+            },
+            CancellationToken.None
+        );
+        addResponse.EnsureSuccessStatusCode();
+        using var saveResponse = await architect.PostAsJsonAsync(
+            requestUri: "/Tab/PersistChanges",
+            new { schemaItemId = itemId },
+            CancellationToken.None
+        );
+        saveResponse.EnsureSuccessStatusCode();
     }
 
     private async Task<string> CreateItemAsync(

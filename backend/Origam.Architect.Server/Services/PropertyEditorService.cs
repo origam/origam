@@ -19,7 +19,6 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 #endregion
 
-using System.Collections;
 using System.Reflection;
 using Origam.Architect.Server.ReturnModels;
 using Origam.Architect.Server.Utils;
@@ -94,25 +93,6 @@ public class PropertyEditorService(
             .Select(prop => propertyFactory.CreateIfMarkedAsEditable(prop, item))
             .Where(x => x != null);
         return properties;
-    }
-
-    public List<CollectionMember> GetCollectionMembers(ISchemaItem item, string propertyName)
-    {
-        PropertyInfo property = PropertyUtils
-            .GetVisibleProperties(item.GetType())
-            .FirstOrDefault(property =>
-                property.Name == propertyName
-                && PropertyUtils.CanBeEdited(property)
-                && PropertyUtils.IsCollection(property)
-            );
-        if (property == null)
-        {
-            throw new UserOrigamException(
-                string.Format(Strings.Property_NotCollection, propertyName)
-            );
-        }
-
-        return propertyFactory.ToCollectionMembers((IEnumerable)property.GetValue(item));
     }
 
     public List<EditorProperty> GetEditorPropertiesWithErrors(ISchemaItem item)

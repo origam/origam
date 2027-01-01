@@ -212,7 +212,9 @@ public abstract class AbstractSchemaItem
         );
         if (referencelist == null)
         {
-            throw new Exception(ResourceUtils.GetString("ErrorBuildReferenceIndex"));
+            throw new InvalidOperationException(
+                ResourceUtils.GetString("ErrorBuildReferenceIndex")
+            );
         }
         return referencelist;
     }
@@ -1302,12 +1304,14 @@ public abstract class AbstractSchemaItem
 
     public void Delete()
     {
-        if (GetUsage().Count == 0)
-        {
-            this.IsDeleted = true;
-            this.Persist();
-        }
-        else
+        CheckNotReferenced();
+        this.IsDeleted = true;
+        this.Persist();
+    }
+
+    public void CheckNotReferenced()
+    {
+        if (GetUsage().Count > 0)
         {
             throw new InvalidOperationException(
                 ResourceUtils.GetString("ErrorDeleteReferenced", this.Path)

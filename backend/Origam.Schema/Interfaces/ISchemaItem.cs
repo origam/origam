@@ -97,4 +97,5 @@ public interface ISchemaItem : IPersistent, ISchemaItemProvider, ICloneable
     ISchemaItem GetChildByIdRecursive(Guid id);
     void Dump();
     List<ISchemaItem> GetUsage();
+    void CheckNotReferenced();
 }

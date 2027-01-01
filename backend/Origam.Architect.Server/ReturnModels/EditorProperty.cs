@@ -75,9 +75,16 @@ public class EditorProperty
     }
 }
 
-public class CollectionMember(string Name, List<EditorProperty> Properties)
+public class CollectionMember(
+    Guid Id,
+    string Name,
+    string ReadOnlyReason,
+    List<EditorProperty> Properties
+)
 {
+    public Guid Id { get; } = Id;
     public string Name { get; } = Name;
+    public string ReadOnlyReason { get; } = ReadOnlyReason;
     public List<EditorProperty> Properties { get; } = Properties;
 }
 

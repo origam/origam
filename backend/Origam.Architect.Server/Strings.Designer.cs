@@ -424,11 +424,47 @@ namespace Origam.Architect.Server {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Item {0} was not found in {1}..
+        /// </summary>
+        internal static string Property_CollectionMemberNotFound {
+            get {
+                return ResourceManager.GetString("Property_CollectionMemberNotFound", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to &quot;{0}&quot; is inherited or only listed in &quot;{1}&quot;. It cannot be changed or removed here..
+        /// </summary>
+        internal static string Property_CollectionMemberNotOwned {
+            get {
+                return ResourceManager.GetString("Property_CollectionMemberNotOwned", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to &quot;{0}&quot; belongs to package &quot;{1}&quot;, which is not active. It cannot be changed or removed here..
+        /// </summary>
+        internal static string Property_CollectionMemberOutsideActivePackage {
+            get {
+                return ResourceManager.GetString("Property_CollectionMemberOutsideActivePackage", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to {0} is not a collection property..
         /// </summary>
         internal static string Property_NotCollection {
             get {
                 return ResourceManager.GetString("Property_NotCollection", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Property {0} not found on type {1}.
+        /// </summary>
+        internal static string Property_NotFound {
+            get {
+                return ResourceManager.GetString("Property_NotFound", resourceCulture);
             }
         }
 

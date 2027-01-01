@@ -40,6 +40,8 @@ public class DropDownModel : IValidatableObject
     public Guid? SchemaItemId { get; set; }
     public string PropertyName { get; set; }
     public Guid? ControlSetItemId { get; set; }
+    public string CollectionName { get; set; }
+    public Guid MemberId { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

@@ -45,6 +45,10 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
   color: var(--foreground4);
 }
 
+.readOnlyReason {
+  font-size: 12px;
+}
+
 .members,
 .properties {
   flex: 1 1 auto;

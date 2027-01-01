@@ -28,6 +28,7 @@ using Origam.Architect.Server.ControlAdapter;
 using Origam.Architect.Server.Interfaces.Services;
 using Origam.Architect.Server.ReturnModels;
 using Origam.Architect.Server.Services;
+using Origam.Architect.Server.Services.CollectionEditor;
 using Origam.Architect.Server.Services.Move;
 using Origam.Architect.Server.Services.ScreenEditor;
 using Origam.Architect.Server.Services.SectionEditor;
@@ -96,6 +97,9 @@ public class Program
         builder.Services.AddSingleton<MoveToPackage>();
         builder.Services.AddSingleton<MoveNodeFacade>();
         builder.Services.AddSingleton<PropertyEditorService>();
+        builder.Services.AddSingleton<AncestorCollectionEditor>();
+        builder.Services.AddSingleton<ChildItemCollectionEditor>();
+        builder.Services.AddSingleton<CollectionEditorService>();
         builder.Services.AddSingleton<DropDownService>();
         builder.Services.AddSingleton<ItemTypeCatalogService>();
         builder.Services.AddSingleton<ApiControlFactory>();

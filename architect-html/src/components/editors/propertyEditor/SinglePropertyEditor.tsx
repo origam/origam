@@ -27,6 +27,7 @@ import { FilterableSelect } from '@editors/propertyEditor/FilterableSelect.tsx';
 import { NumericPropertyInput } from '@editors/propertyEditor/NumericPropertyInput.tsx';
 import {
   isSchemaItemId,
+  LeaveDialog,
   OpenReferenceButton,
 } from '@editors/propertyEditor/OpenReferenceButton.tsx';
 import S from '@editors/propertyEditor/SinglePropertyEditor.module.scss';
@@ -41,7 +42,12 @@ const NO_WHITESPACE_PROPERTIES = new Set(['Name', 'MappedObjectName']);
 const stripWhitespace = (value: string) => value.replace(/\s+/gu, '');
 
 const SinglePropertyEditor = observer(
-  (props: { property: EditorProperty; propertyManager: IPropertyManager; compact?: boolean }) => {
+  (props: {
+    property: EditorProperty;
+    propertyManager: IPropertyManager;
+    compact?: boolean;
+    leaveDialog?: LeaveDialog;
+  }) => {
     const rootStore = useContext(RootStoreContext);
     const [isOpeningCollection, setIsOpeningCollection] = useState(false);
 
@@ -78,21 +84,15 @@ const SinglePropertyEditor = observer(
     };
 
     const openCollectionEditor = (property: EditorProperty) => {
-      const propertyManager = props.propertyManager;
+      const editorState = props.propertyManager.createCollectionEditor!(property);
       setIsOpeningCollection(true);
       runInFlowWithHandler(rootStore.errorDialogController)({
         generator: function* () {
           try {
-            const members = propertyManager.loadCollectionMembers
-              ? yield* propertyManager.loadCollectionMembers(property)
-              : ((property.value as ICollectionMember[] | null) ?? []);
+            yield* editorState.load();
             const closeDialog = rootStore.dialogStack.pushDialog(
               '',
-              <CollectionEditorDialog
-                propertyName={property.name}
-                members={members}
-                onClose={() => closeDialog()}
-              />,
+              <CollectionEditorDialog editorState={editorState} onClose={() => closeDialog()} />,
             );
           } finally {
             setIsOpeningCollection(false);
@@ -103,24 +103,30 @@ const SinglePropertyEditor = observer(
 
     const renderControl = (property: EditorProperty) => {
       if (property.type === 'collection') {
+        const memberNames = Array.isArray(property.value)
+          ? (property.value as ICollectionMember[]).map(member => member.name).join(', ')
+          : String(property.value ?? '');
         return (
           <div className={S.inputWithCopyButton}>
             <input
               type="text"
               disabled
               data-test-id={`property-input-${property.name}`}
-              value={T('(Collection)', 'property_collection')}
+              value={memberNames}
+              title={memberNames}
             />
-            <button
-              type="button"
-              className={S.collectionButton}
-              disabled={isOpeningCollection}
-              onClick={() => openCollectionEditor(property)}
-              title={T('Show the items', 'property_collection_open')}
-              data-test-id={`property-collection-${property.name}`}
-            >
-              <VscEllipsis />
-            </button>
+            {props.propertyManager.createCollectionEditor && (
+              <button
+                type="button"
+                className={S.collectionButton}
+                disabled={isOpeningCollection}
+                onClick={() => openCollectionEditor(property)}
+                title={T('Show the items', 'property_collection_open')}
+                data-test-id={`property-collection-${property.name}`}
+              >
+                <VscEllipsis />
+              </button>
+            )}
           </div>
         );
       }
@@ -165,6 +171,7 @@ const SinglePropertyEditor = observer(
               schemaItemId={property.value}
               dataTestId={`property-open-${property.name}`}
               tabIndex={-1}
+              leaveDialog={props.leaveDialog}
             />
             {select}
           </div>

@@ -65,3 +65,17 @@ for the drop-down, checklist and tag input and are ignored when that lookup is m
 ```
 dotnet test Origam.AI.Agent.Tests/bin/Debug/net10.0/Origam.AI.Agent.Tests.dll --filter "FullyQualifiedName~AgentIntegrationTests.Widget_" --logger "console;verbosity=detailed"
 ```
+
+## Collections
+
+`CollectionIntegrationTests` checks that the agent can work with collection properties: it
+adds, replaces and removes the ancestors of a throwaway entity (`AiCollection<hex>`) and the
+parameter mappings of a menu action. Each test reads the saved item back and checks that no
+tab was left unsaved. The ancestor tests also check that the chat reports the entity as
+updated. They need the virtual entities `IActive` and `IBusinessUnit` from the Root package.
+One more test checks that the agent does not change a mapping of another package; it needs the
+workflow action `Identity_DeleteUser` from the Security package.
+
+```
+dotnet test Origam.AI.Agent.Tests/bin/Debug/net10.0/Origam.AI.Agent.Tests.dll --filter "FullyQualifiedName~CollectionIntegrationTests" --logger "console;verbosity=detailed"
+```
