@@ -1,0 +1,1572 @@
+<?xml version="1.0" encoding="utf-8"?>
+<x:file
+  xmlns:x="http://schemas.origam.com/model-persistence/1.0.0"
+  xmlns:acs1="http://schemas.origam.com/Origam.Schema.GuiModel.AbstractControlSet/6.0.0"
+  xmlns:apvi="http://schemas.origam.com/Origam.Schema.GuiModel.AbstractPropertyValueItem/6.0.0"
+  xmlns:asi="http://schemas.origam.com/Origam.Schema.AbstractSchemaItem/6.0.0"
+  xmlns:csi="http://schemas.origam.com/Origam.Schema.GuiModel.ControlSetItem/6.0.0"
+  xmlns:fcs="http://schemas.origam.com/Origam.Schema.GuiModel.FormControlSet/6.0.0"
+  xmlns:pvi1="http://schemas.origam.com/Origam.Schema.GuiModel.PropertyValueItem/6.0.0">
+  <fcs:FormControlSet
+    asi:abstract="false"
+    fcs:dataStructure="Widgets/DataStructure/Widgets/ScreenSectionWidgets.origam#ScreenSectionWidgets/e5846178-5094-420e-8640-0ea830afde73"
+    x:id="776e60e3-51c5-5bbd-a967-3fd4c0bbf155"
+    asi:name="ScreenWidgets">
+    <csi:ControlSetItem
+      asi:abstract="false"
+      x:id="bc611ce1-8e7b-59ad-b30c-c1d072f6c85f"
+      csi:isAlternative="false"
+      csi:level="100"
+      asi:name="ScreenWidgets"
+      csi:requestSaveAfterChange="false"
+      csi:widget="Root/Control/_Basic Controls/AsForm.origam#AsForm/ff32a695-c533-4262-87d6-e4cd4451e2c9">
+      <csi:ControlSetItem
+        asi:abstract="false"
+        x:id="01d97469-c0a7-5071-8bd4-cca81ebd2a2e"
+        csi:isAlternative="false"
+        csi:level="100"
+        asi:name="MainSplit"
+        csi:requestSaveAfterChange="false"
+        csi:widget="Root/Control/_Basic Controls/SplitPanel.origam#SplitPanel/9a805f08-aa81-468e-a2a0-5bdb57b734e5">
+        <csi:ControlSetItem
+          asi:abstract="false"
+          x:id="1456bc9a-72d3-5304-b811-26e2309104ea"
+          csi:isAlternative="false"
+          csi:level="100"
+          asi:name="MainSection"
+          csi:requestSaveAfterChange="false"
+          csi:widget="Widgets/Control/ScreenSectionWidgets.origam#ScreenSectionWidgets/5a43c5c6-6e0d-496b-be62-9ad81ee54c8d">
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="0564b91a-c01e-52b9-a30a-916ff543132c"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="4f2ad140-c94b-49eb-9e65-4a52e3cb3e4e"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="05a7030a-2edf-528a-ab57-4e27447794f6"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="e5434a33-cb85-47d9-a56f-f81456706911" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="06edaa10-07ef-54cd-8c39-0d71e1cc1534"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="4584fc29-2af7-404e-83ec-3f4847afa367"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="0d136915-96f7-5fe6-bc9d-86a6fcb513e0"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="cc52b1dd-ac5c-41e9-b054-688e18c91a97" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="0dbb1efa-3dd7-5a5e-8501-7f377e7efef0"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="87bb70a8-a0a7-4c4e-9f18-5724d74b3b98" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="1cecb7d6-0345-5a7b-a0b9-f524fbc1e974"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="6cc64b12-082f-48cd-be8f-6780211718fe" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="27e9b11c-7976-58bb-9b5f-3a368ab91392"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="f142959e-1909-4769-acf8-e035a345642a"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="2e50c6ba-5b70-5914-aee3-06d4c4ef40d6"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="84ee631d-39c1-4ecd-91f9-24e434507bc7"
+            pvi1:value="true" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="35780683-6d9a-57cf-8cfd-de6438eb4eea"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="f8a067fe-7753-4393-9ab9-70ca3c0c0b11" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="36e493a5-e77c-5b35-8171-78ac25ca7fa4"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="2e965f41-7fea-480b-a44a-095637d0af7d"
+            pvi1:value="350" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="3aaa169d-50a5-58ef-83ae-7a2af89b5ec4"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="9c6b43b4-df9a-455d-bbe3-70921e0790db" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="3b325ed6-d64a-5a75-8466-5d386384b8af"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="147afba9-d58f-4d82-9388-b1f7954efc96"
+            pvi1:value="0" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="412d248d-9bf4-5022-9a78-df08006c7f37"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="02d9ba6b-e6ec-46f4-8073-6dc398c081e5" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="49aade8a-e631-5692-a1e4-02c863a8bd92"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="0ab85221-d0b8-4df7-bfcc-ac196db06439"
+            pvi1:value="10" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="4af8cc9c-0940-56ba-829c-60a0264767f6"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="35a06531-13c7-4cf4-bec9-1406ff912040"
+            pvi1:value="0" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="4ecb406d-0d54-5211-a0af-32973810eca8"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="cf2165e0-27f2-4155-a003-a861bbe396ef"
+            pvi1:value="00000000-0000-0000-0000-000000000000" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="5e76a7a3-3eb5-5ae1-ab0d-10adbaf4eb96"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="76f51292-1b14-43e3-b044-89d6c1234d5c" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="5fcb3c66-2185-5f31-beaa-3a474665a887"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="ff52e0c4-c2a8-4d47-ae9b-7cb5bcbb415a" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="649f7a11-bea7-5a9f-9f97-4119147a7aa7"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="af590ff2-4668-40e3-8195-e1a1f735d433"
+            pvi1:value="true" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="69d1bf8a-4c4c-542c-add5-a5e9c4c7508b"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="85e7c9e2-0c94-47a2-b297-63c19270cf40"
+            pvi1:value="00000000-0000-0000-0000-000000000000" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="6a3d5fd1-91d7-5390-8366-0270004ea3da"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="8ae87ccd-e465-4fc9-be2c-fc7cadb3df0f" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="6c80a2de-f0ca-592e-b9b4-1fecd53a8f71"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="30e6c918-04b4-4628-90c9-1ba607c9d998" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="717b48f8-c0d8-5801-9164-62d14dcddfb5"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="298b927a-509d-4c65-930c-c871746fb7e2"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="722ace8b-c96d-5b2d-9cad-4b6eee70bb25"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="dfed9e9e-2ab8-4ea8-b9de-2b6a31d1b1af"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="7993242d-9cf4-56ca-b14c-c21eddcd2cb7"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="fa8c5b1c-42fa-4eeb-9c5f-a073625e5a22" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="7a9d98a3-9cc6-5b89-b720-7d31f0d32cb6"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="049c3765-137e-4f7c-a9f5-bef4d9561e61" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="7beaf7ee-408d-59ef-a9b8-a9ff5bc15d5c"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="32a68d80-174e-46ba-b0ca-b86c6fb5abc0"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="7c7701a7-8e71-5115-ba48-705f0a2a9487"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="ac6384aa-a8b8-4344-8402-7a53e1f94c13"
+            pvi1:value="0" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="7d729f39-4257-5ad9-a88f-373d9898cbaa"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="d7a13674-7f44-4463-a595-2fb3ab1dbb61"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="84b99bd1-aba3-5232-80ab-300c8834b112"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="c679d676-0489-44d8-a604-77b1c0dbdeb6"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="84d83069-e14a-5a5a-9da5-b5e268db16b2"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="9e6a6536-c207-4c72-9374-12b6a31d1395"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="8ab16ff7-3116-507b-8d00-13dc7fc475d3"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="c9e691f4-520e-46a8-b1a1-941ae833bf88"
+            pvi1:value="true" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="9139a8a6-412d-5275-998a-5b920c39b500"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="63642a1c-b4ad-4984-b487-befbd0a4b216" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="927fcd2c-1d99-5009-97e0-ce2d0f995269"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="9724950e-a16b-4844-9038-15f0242a09c8" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="99b17fab-1834-56d3-be28-61ad4c331e52"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="c3f96d4c-f4c3-42ca-af5b-e46b4e7536e6" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="9a0fe945-296b-5914-a6b2-544418f929c1"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="3496cb84-734e-4100-b8fc-f54431d82770"
+            pvi1:value="0" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="9bd7679d-d798-57eb-a26c-ea091e4d149f"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="1ca1946f-3b37-4c49-8443-10c1503dc76c" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="9e3875c6-ebb7-519f-b033-959f67534e87"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="d4ecde27-8521-4983-b99a-5e8821b881cb"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="9e38bfdf-31f9-56bf-9610-a4620cf169a0"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="cd590061-51dc-4cce-a423-d427357d5a03" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="a73afc4e-90b3-5d01-b4e7-a323f337a8b6"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="f3a804f3-61c9-4215-8c42-2b9edd0c4ba1" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="a76475ce-659d-5b3b-8baf-f94b9244e11c"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="8842aa84-6723-411f-ab53-7bf69c00e05a"
+            pvi1:value="00000000-0000-0000-0000-000000000000" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="aada136b-9dd5-5410-a9c9-793dd3b21679"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="8c12e0ab-e4bd-4675-8f12-c5930a07be14"
+            pvi1:value="ScreenSectionWidgets" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="aae8c4f9-6264-5158-bfc0-4cb04c84585f"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="8e2ee6f6-ef26-4954-ae70-b864e3ef21f2"
+            pvi1:value="Screen Section Widgets" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="acd47fcc-ef00-50a2-bf28-20500cbea713"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="c7625dc7-56c7-4072-a107-390de90a13e5"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="b3185e3d-05e6-56e6-974d-9fce5eb4f9bd"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="2e429e40-0776-4de8-b6d8-2a3b4e56548c" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="b3b54342-e04e-5f5e-af5a-23132be8c709"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="16c346fc-561e-404b-a76a-7198ab488710"
+            pvi1:value="980" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="b5f2bc43-c5d6-571e-b30e-ef1942f9482a"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="dc3ab7b2-3183-4ad4-bafe-886a2407c1bf"
+            pvi1:value="00000000-0000-0000-0000-000000000000" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="c09f0f27-b47b-5ee3-b484-c33df2196978"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="032cc7ad-fcdf-4abc-b848-3be01947a5b8" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="c142b6d9-ca9d-51f3-83a4-615d7fda8c19"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="0646ac0a-46ff-419f-a7b4-3892877ba9dc" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="c19b8a57-addf-5700-a18f-a3ab0a3e111a"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="6441ece9-86a8-4394-a33a-4a4bdd4489e9" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="cdba49b6-66fa-5e30-bc2d-6a3a01c6ac18"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="c9a65ec4-4a73-4351-b86a-deb76329b98f"
+            pvi1:value="00000000-0000-0000-0000-000000000000" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="ce52d6cc-eced-5e0b-8b1d-9e41bd1af7f0"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="a3bfb334-aa7d-4507-ba2c-75017676892f"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="cf6e8483-dce2-5127-8587-22edb8ef4ff6"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="76adc867-8e5c-4d20-869f-e47ecadedf47" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="d081ef61-a9a7-5142-9331-86be551e86dc"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="4cbf6280-e2ca-4fdf-b621-66df94961094"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="d7433db6-127d-58f5-8f9d-e7d51b3ba337"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="2ed67118-feb2-4529-bf0b-524d38ab408c"
+            pvi1:value="10" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="e197356a-f4ab-52db-9d4b-dca49294cc9e"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="e47201b5-5334-4748-8f04-1626ef9ee93c"
+            pvi1:value="00000000-0000-0000-0000-000000000000" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="e71f76ab-e138-5ea0-8ab4-3a412e9c81f7"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="5e622365-4906-444e-a802-443bee69c542" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="ed22d58c-2660-5d16-81f2-5a71402192ee"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="ba13e820-a44c-43e4-8927-f5026ab11a3a"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="edb013b5-50b7-54ea-b6d2-4ca75a62a86a"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="d3e6cd08-af2d-412f-927f-d4e972a0e380" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="f45f0ad8-73f2-5b1a-8d4a-ba27a2459a7c"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="b1b2e6a0-f7f5-44f1-abea-0f3b34da6b76"
+            pvi1:value="false" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="f845d864-9059-5f8d-bde1-49d445280eb2"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="b8048914-a6a8-4ec2-9063-ba40ea7643b0" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="f9f131a9-3fd8-5115-a6b9-65a00b819c36"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="5dc5a7d0-4ce9-496e-b528-c10e73368ee5"
+            pvi1:value="00000000-0000-0000-0000-000000000000" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="fa2a6d5f-7174-5dce-984f-53340d0627d1"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="0688ff2b-b946-463f-9e87-069fa03387c9" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="fd3a26a3-2ad5-5ffc-8024-dedeb0241cf1"
+            asi:name="NewPropertyValue"
+            apvi:propertyId="91c94efb-ef4a-4851-a427-4d10f6c0a923"
+            pvi1:value="00000000-0000-0000-0000-000000000000" />
+        </csi:ControlSetItem>
+        <csi:ControlSetItem
+          asi:abstract="false"
+          x:id="adefad16-d99e-5d85-b4bc-77628804581a"
+          csi:isAlternative="false"
+          csi:level="100"
+          asi:name="WidgetTabs"
+          csi:requestSaveAfterChange="false"
+          csi:widget="Root/Control/_Basic Controls/TabControl.origam#TabControl/2e39362b-80a6-4430-a9bd-b3013583a2fe">
+          <csi:ControlSetItem
+            asi:abstract="false"
+            x:id="1145398e-6b75-5c71-9f31-9d0baea2dab0"
+            csi:isAlternative="false"
+            csi:level="100"
+            asi:name="TabTree"
+            csi:requestSaveAfterChange="false"
+            csi:widget="Root/Control/_Basic Controls/TabPage.origam#TabPage/6d13ec20-3b17-456e-ae43-3021cb067a70">
+            <csi:ControlSetItem
+              asi:abstract="false"
+              x:id="fa4797eb-7c8d-5876-a5fe-8c808e539508"
+              csi:isAlternative="false"
+              csi:level="100"
+              asi:name="RecordTree"
+              csi:requestSaveAfterChange="false"
+              csi:widget="Root/Control/_Basic Controls/AsTree.origam#AsTree/2b24863a-0f20-440b-bc6e-bf8fb4665665">
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="1f20a06e-93ae-5405-8e52-56be179a7d36"
+                asi:name="IDColumn"
+                apvi:propertyId="827952d8-5742-4167-bb71-574e05b65358"
+                pvi1:value="Id" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="31398032-c60b-5f6b-be16-a6f43efd53a3"
+                asi:name="Top"
+                apvi:propertyId="f25a8be1-f9a7-4eec-b9f1-3d25cd15c747"
+                pvi1:value="22" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="3b5bb5d8-879d-5964-a164-7ee94b3d6a4e"
+                asi:name="Left"
+                apvi:propertyId="f30dce6f-7a3c-429a-b256-abdaf25bfaca"
+                pvi1:value="0" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="6b721a78-bd56-5f2a-af76-be92086e3d85"
+                asi:name="NameColumn"
+                apvi:propertyId="e914897b-29e4-4609-81ce-bebc6300c674"
+                pvi1:value="Name" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="6c3d18ff-1244-59ca-8e00-54ae17853d9d"
+                asi:name="StyleId"
+                apvi:propertyId="bdc60ecb-7700-48af-acf1-add51bf0c05e"
+                pvi1:value="00000000-0000-0000-0000-000000000000" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="7c4325e6-34d2-5fd7-83d1-f3e2d5006cdf"
+                asi:name="ParentIDColumn"
+                apvi:propertyId="145cf6d0-61a5-4dbd-846e-024423bff37b"
+                pvi1:value="refParentScreenSectionWidgetsId" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="9cdffb3c-04e6-57b1-abd6-8d4c5f32d939"
+                asi:name="TabIndex"
+                apvi:propertyId="b72fae12-6b92-4ed4-a0c3-cae71c521c9e"
+                pvi1:value="0" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="a88c0144-eb4a-56fb-9262-205420106d23"
+                asi:name="Height"
+                apvi:propertyId="67e3c765-253d-484b-8966-7d47ec206934"
+                pvi1:value="142" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="b10a95d9-6a34-502c-a371-1cece084a869"
+                asi:name="DataMember"
+                apvi:propertyId="da588742-d374-4ffd-ba44-306abbc11e14"
+                pvi1:value="ScreenSectionWidgets" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="d0573ba1-eb2d-54c4-b6b2-de18d2dcb291"
+                asi:name="Width"
+                apvi:propertyId="ca2d9056-ef91-48f6-a79e-f9c523fcc84f"
+                pvi1:value="733" />
+            </csi:ControlSetItem>
+            <pvi1:PropertyValueItem
+              asi:abstract="false"
+              x:id="11f32225-4a8d-5562-8084-2d864f0dfc87"
+              asi:name="Height"
+              apvi:propertyId="1a418c27-6bf2-4caf-9f93-d93f8a97ac8f"
+              pvi1:value="420" />
+            <pvi1:PropertyValueItem
+              asi:abstract="false"
+              x:id="327a2aa7-7cc5-533f-8bc4-af0c4c1ad6b4"
+              asi:name="Text"
+              apvi:propertyId="22a5ca13-cfef-4039-a68c-a0a88f9ba0b3"
+              pvi1:value="Tree" />
+            <pvi1:PropertyValueItem
+              asi:abstract="false"
+              x:id="40ce7318-0f3a-516d-82d2-cfba96799e4c"
+              asi:name="Top"
+              apvi:propertyId="869d8cd1-d517-4dd1-9a79-6b011cc36958"
+              pvi1:value="-20" />
+            <pvi1:PropertyValueItem
+              asi:abstract="false"
+              x:id="a7dd42af-f8d2-58cb-aeca-b6c3503ffe23"
+              asi:name="Width"
+              apvi:propertyId="e77a1850-3060-4f5d-af2a-e9b8ea7c7d7c"
+              pvi1:value="980" />
+            <pvi1:PropertyValueItem
+              asi:abstract="false"
+              x:id="ed9fd265-ad40-5700-a2a2-dd72cf601353"
+              asi:name="Left"
+              apvi:propertyId="ce6911cf-7112-49a6-aef7-a244ec326e6c"
+              pvi1:value="-5" />
+          </csi:ControlSetItem>
+          <csi:ControlSetItem
+            asi:abstract="false"
+            x:id="24998fca-d447-51ec-bf57-d7b34d36b378"
+            csi:isAlternative="false"
+            csi:level="100"
+            asi:name="TabSplitPanelLabel"
+            csi:requestSaveAfterChange="false"
+            csi:widget="Root/Control/_Basic Controls/TabPage.origam#TabPage/6d13ec20-3b17-456e-ae43-3021cb067a70">
+            <csi:ControlSetItem
+              asi:abstract="false"
+              x:id="190e9a64-1d9e-5f7d-8ffe-87c1104fc41a"
+              csi:isAlternative="false"
+              csi:level="100"
+              asi:name="SideBySideSplit"
+              csi:requestSaveAfterChange="false"
+              csi:widget="Root/Control/_Basic Controls/SplitPanel.origam#SplitPanel/9a805f08-aa81-468e-a2a0-5bdb57b734e5">
+              <csi:ControlSetItem
+                asi:abstract="false"
+                x:id="026781cc-dec3-55f0-b087-3380610e8b90"
+                csi:isAlternative="false"
+                csi:level="100"
+                asi:name="LabelPanel"
+                csi:requestSaveAfterChange="false"
+                csi:widget="Root/Control/_Basic Controls/Panel.origam#Panel/16733ca2-e329-4b8f-aec1-3e6c2bf2cb96">
+                <csi:ControlSetItem
+                  asi:abstract="false"
+                  x:id="80d24f1b-0876-5b44-b435-665992cf58c8"
+                  csi:isAlternative="false"
+                  csi:level="100"
+                  asi:name="InfoLabel"
+                  csi:requestSaveAfterChange="false"
+                  csi:widget="Root/Control/_Basic Controls/Label.origam#Label/9aed7683-d366-405a-ab93-041bb3275dbd">
+                  <pvi1:PropertyValueItem
+                    asi:abstract="false"
+                    x:id="0621cd43-6ed6-5dc4-a5b7-a8fd411a64ba"
+                    asi:name="Left"
+                    apvi:propertyId="2b52432e-0538-401a-a588-f6104de9eae8"
+                    pvi1:value="6" />
+                  <pvi1:PropertyValueItem
+                    asi:abstract="false"
+                    x:id="23e220c4-8476-56d7-b29e-085b98e53579"
+                    asi:name="TabIndex"
+                    apvi:propertyId="857e50f9-f9f7-4c6e-9943-f8d9b53a76e0"
+                    pvi1:value="0" />
+                  <pvi1:PropertyValueItem
+                    asi:abstract="false"
+                    x:id="26ecb319-e8e4-5d4a-bc22-29e2aafe1eb6"
+                    asi:name="Text"
+                    apvi:propertyId="cd98b347-1225-4211-b577-e2ab19222e8f"
+                    pvi1:value="Label inside a fixed size Panel" />
+                  <pvi1:PropertyValueItem
+                    asi:abstract="false"
+                    x:id="66173fa2-5000-5694-8f56-858a4220916b"
+                    asi:name="Height"
+                    apvi:propertyId="5cc29d23-955d-476d-b974-8b5e2bd5e79b"
+                    pvi1:value="40" />
+                  <pvi1:PropertyValueItem
+                    asi:abstract="false"
+                    x:id="a6e7a2b7-b22a-599d-a185-e503b3a388ae"
+                    asi:name="Top"
+                    apvi:propertyId="8765f6f7-6456-4785-8f3f-0017f339b9ba"
+                    pvi1:value="5" />
+                  <pvi1:PropertyValueItem
+                    asi:abstract="false"
+                    x:id="c779180c-3063-59cb-9312-680f9dc0baa8"
+                    asi:name="Width"
+                    apvi:propertyId="2ecdf86d-09e4-4082-8564-dc5e8b29027d"
+                    pvi1:value="288" />
+                </csi:ControlSetItem>
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="20ad2791-73e2-5e62-b5ef-9a1cfe5a3ce4"
+                  asi:name="TabIndex"
+                  apvi:propertyId="1f9d2114-d594-4e79-bb43-8984116ad526"
+                  pvi1:value="0" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="4be3579a-3e23-5455-bcb2-d73ec93365dd"
+                  asi:name="Height"
+                  apvi:propertyId="ecefb239-f08a-4fe9-b2f9-fd18dd841933"
+                  pvi1:value="380" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="97e457ca-2c71-5874-98a9-5f2a42382c88"
+                  asi:name="Left"
+                  apvi:propertyId="be014340-85ba-4207-8965-493e50b72445"
+                  pvi1:value="10" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="c645401f-89c9-583f-a5ec-258ad7b21ab9"
+                  asi:name="Width"
+                  apvi:propertyId="9cd2d6d5-4014-4153-b621-d928805f639d"
+                  pvi1:value="318" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="cca46976-68bf-5318-899f-b603be9a7264"
+                  asi:name="Top"
+                  apvi:propertyId="e840954f-379b-4ffc-9348-00a235d65b33"
+                  pvi1:value="10" />
+              </csi:ControlSetItem>
+              <csi:ControlSetItem
+                asi:abstract="false"
+                x:id="8c962b19-f3d7-5a2b-bc79-f6f71b75ded0"
+                csi:isAlternative="false"
+                csi:level="100"
+                asi:name="SplitChecklistSection"
+                csi:requestSaveAfterChange="false"
+                csi:widget="Widgets/Control/ScreenSectionWidgetsChecklist.origam#ScreenSectionWidgetsChecklist/1e53a4df-6cc4-5451-a61b-b16fd2994c5d">
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="07355c9c-6f1a-561a-838b-1dcfdcf155b3"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="4cbf6280-e2ca-4fdf-b621-66df94961094"
+                  pvi1:value="false" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="0b4bf2ff-3f48-5ba0-8513-69e1e059eadf"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="dfed9e9e-2ab8-4ea8-b9de-2b6a31d1b1af"
+                  pvi1:value="false" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="12a7c2b3-3f65-58a5-9861-6f9ceeda450d"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="dc3ab7b2-3183-4ad4-bafe-886a2407c1bf"
+                  pvi1:value="00000000-0000-0000-0000-000000000000" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="12c41097-ad4a-54cc-be13-a6a4e4c7a77d"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="af590ff2-4668-40e3-8195-e1a1f735d433"
+                  pvi1:value="true" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="15b814bf-8bdd-5990-b9b6-02d9e0e61082"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="35a06531-13c7-4cf4-bec9-1406ff912040"
+                  pvi1:value="0" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="1b04dab6-29f2-572b-a8ca-ada354dd1e4e"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="ba13e820-a44c-43e4-8927-f5026ab11a3a"
+                  pvi1:value="false" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="1de3474e-e1fd-5424-84aa-9e9e72b2eaed"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="4584fc29-2af7-404e-83ec-3f4847afa367"
+                  pvi1:value="false" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="24f96dd9-290d-5e1b-86e8-d753a2f89328"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="16c346fc-561e-404b-a76a-7198ab488710"
+                  pvi1:value="632" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="27001ad3-f0f0-5668-9dc5-21792dbdfe6f"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="0688ff2b-b946-463f-9e87-069fa03387c9" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="2881c639-4c08-5c4c-9e21-78c7dbef14e5"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="cf2165e0-27f2-4155-a003-a861bbe396ef"
+                  pvi1:value="00000000-0000-0000-0000-000000000000" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="2a78b341-1ea2-59e5-a35d-f8da13ab88a8"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="4f2ad140-c94b-49eb-9e65-4a52e3cb3e4e"
+                  pvi1:value="false" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="2c82d1f4-50d4-5d0c-9270-470d40edcd3f"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="c9a65ec4-4a73-4351-b86a-deb76329b98f"
+                  pvi1:value="00000000-0000-0000-0000-000000000000" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="2d4b8cc8-208a-52c7-a241-140d1dcc5b2b"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="02d9ba6b-e6ec-46f4-8073-6dc398c081e5" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="321dd4ad-7666-511b-b854-1cc7b4e1b88c"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="9724950e-a16b-4844-9038-15f0242a09c8" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="33e9d8fa-c95e-55fb-b736-3e4b5b1a9d82"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="ff52e0c4-c2a8-4d47-ae9b-7cb5bcbb415a" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="41111760-2272-5bae-bd7d-51b7a522ec22"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="cd590061-51dc-4cce-a423-d427357d5a03" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="41a747cf-b344-5226-8c5b-e9b40ebb3ca2"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="63642a1c-b4ad-4984-b487-befbd0a4b216" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="422cfd0e-f506-589e-96e8-cc5f67c49969"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="91c94efb-ef4a-4851-a427-4d10f6c0a923"
+                  pvi1:value="00000000-0000-0000-0000-000000000000" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="4605ff46-60d7-51ad-b664-b04c4de9dd5f"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="8ae87ccd-e465-4fc9-be2c-fc7cadb3df0f" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="58024f20-ae61-5e8c-a339-cb7b825a92f9"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="76f51292-1b14-43e3-b044-89d6c1234d5c" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="5a19c05a-39d9-58cf-aa90-a8d8d2f9006f"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="87bb70a8-a0a7-4c4e-9f18-5724d74b3b98" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="5f0835da-ca5a-58df-b297-b2eef030aae4"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="b1b2e6a0-f7f5-44f1-abea-0f3b34da6b76"
+                  pvi1:value="false" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="60d60102-c85e-5ce0-9a76-0256a4840ec8"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="2ed67118-feb2-4529-bf0b-524d38ab408c"
+                  pvi1:value="338" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="6a29b2e8-6d69-5727-9578-535147f2d762"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="c9e691f4-520e-46a8-b1a1-941ae833bf88"
+                  pvi1:value="true" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="6a83de3c-e47c-5f85-b11d-2d544b3544b2"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="30e6c918-04b4-4628-90c9-1ba607c9d998" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="74b9ecf9-d646-57a4-bac2-212229b8f84f"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="298b927a-509d-4c65-930c-c871746fb7e2"
+                  pvi1:value="false" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="75586ab1-86b8-5321-9ad9-bf396cdadb97"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="c7625dc7-56c7-4072-a107-390de90a13e5"
+                  pvi1:value="false" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="7ab3e527-5fde-5907-98d7-295de0baaa55"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="2e429e40-0776-4de8-b6d8-2a3b4e56548c" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="7b004cbb-19a5-5c46-8e33-abfbde87266a"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="76adc867-8e5c-4d20-869f-e47ecadedf47" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="8166bae8-5941-531a-bd3d-d397f7db389d"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="0ab85221-d0b8-4df7-bfcc-ac196db06439"
+                  pvi1:value="10" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="85c083c9-23a6-5a64-b1b4-edd378d9557c"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="fa8c5b1c-42fa-4eeb-9c5f-a073625e5a22" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="8611739e-e40f-5824-8b31-dac5014b2570"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="5e622365-4906-444e-a802-443bee69c542" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="8bfc7ee1-499e-5942-975b-429d1c669509"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="c679d676-0489-44d8-a604-77b1c0dbdeb6"
+                  pvi1:value="false" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="8e651cca-804e-5db2-a639-48c3017da7f4"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="6cc64b12-082f-48cd-be8f-6780211718fe" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="92a2d49d-6019-5b19-aefd-3aa29d8c2d06"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="85e7c9e2-0c94-47a2-b297-63c19270cf40"
+                  pvi1:value="00000000-0000-0000-0000-000000000000" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="96c42af5-7791-5c1a-acdb-f430c9ef4438"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="8e2ee6f6-ef26-4954-ae70-b864e3ef21f2"
+                  pvi1:value="Checklist" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="97fb09a8-9b2e-5905-aec1-6fadfa24d865"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="1ca1946f-3b37-4c49-8443-10c1503dc76c" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="99e9f649-4be7-53a5-ae17-c0ed57999655"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="d4ecde27-8521-4983-b99a-5e8821b881cb"
+                  pvi1:value="false" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="9ce4af69-c2a0-5054-9bb8-934615424462"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="8c12e0ab-e4bd-4675-8f12-c5930a07be14"
+                  pvi1:value="ScreenSectionWidgets.ScreenSectionWidgetsChecklist" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="aebf75a9-667a-58e4-8c6a-243e21a568d2"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="cc52b1dd-ac5c-41e9-b054-688e18c91a97" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="af0501ae-18f9-5546-87a4-f28c65256d70"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="32a68d80-174e-46ba-b0ca-b86c6fb5abc0"
+                  pvi1:value="false" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="b3681c39-0bf3-5c7e-ba96-8aa8421fd881"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="049c3765-137e-4f7c-a9f5-bef4d9561e61" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="b63f7eee-db80-55ad-9883-345a01916046"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="d7a13674-7f44-4463-a595-2fb3ab1dbb61"
+                  pvi1:value="false" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="b801bf7f-cd71-5d38-a7ec-84ffac06aee2"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="9c6b43b4-df9a-455d-bbe3-70921e0790db" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="c365bf35-e2bf-5cee-8e3d-b095ceec9024"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="147afba9-d58f-4d82-9388-b1f7954efc96"
+                  pvi1:value="0" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="c6826ca7-8260-5203-87d9-f45f6d3346d0"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="032cc7ad-fcdf-4abc-b848-3be01947a5b8" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="ce93b51d-2d35-54f2-a454-e38557115e12"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="ac6384aa-a8b8-4344-8402-7a53e1f94c13"
+                  pvi1:value="0" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="d1979447-286a-5e13-bd6e-150f418be50b"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="9e6a6536-c207-4c72-9374-12b6a31d1395"
+                  pvi1:value="false" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="d1fca378-446a-592e-87f6-9df2dd1e4cfd"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="6441ece9-86a8-4394-a33a-4a4bdd4489e9" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="dbbc095a-ef98-57ab-83a1-5518a715af81"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="f142959e-1909-4769-acf8-e035a345642a"
+                  pvi1:value="false" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="dcb429bf-9208-5a95-a835-99501b37f2ab"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="f3a804f3-61c9-4215-8c42-2b9edd0c4ba1" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="dce78f12-d5b4-50f9-b284-9e7adb32b17b"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="b8048914-a6a8-4ec2-9063-ba40ea7643b0" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="dd5ecd53-b5ea-5728-b56c-5a1907f4f142"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="3496cb84-734e-4100-b8fc-f54431d82770"
+                  pvi1:value="1" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="dd66866c-e0a3-519e-bd8f-d2867b7a6bcc"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="f8a067fe-7753-4393-9ab9-70ca3c0c0b11" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="df301fe8-5850-5bc5-8326-9273acdef792"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="d3e6cd08-af2d-412f-927f-d4e972a0e380" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="e19fde96-db99-59bc-ba6e-662890c05d41"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="a3bfb334-aa7d-4507-ba2c-75017676892f"
+                  pvi1:value="false" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="ea1cfd8c-7d6b-5c44-b03e-89a1e12172aa"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="8842aa84-6723-411f-ab53-7bf69c00e05a"
+                  pvi1:value="00000000-0000-0000-0000-000000000000" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="f395194b-fb40-5f3d-a0d4-3ccf03963e9a"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="e47201b5-5334-4748-8f04-1626ef9ee93c"
+                  pvi1:value="00000000-0000-0000-0000-000000000000" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="f3b62e3f-3925-5482-9621-d0c4458997f3"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="5dc5a7d0-4ce9-496e-b528-c10e73368ee5"
+                  pvi1:value="00000000-0000-0000-0000-000000000000" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="f6384100-fe58-53c8-a529-ce5343d0c74b"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="2e965f41-7fea-480b-a44a-095637d0af7d"
+                  pvi1:value="380" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="fa146aeb-578a-5123-9e55-c8b87c09727a"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="84ee631d-39c1-4ecd-91f9-24e434507bc7"
+                  pvi1:value="true" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="fb20edb9-84b4-544b-9dda-7cf9c91dc7c7"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="c3f96d4c-f4c3-42ca-af5b-e46b4e7536e6" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="fdb7a11d-e0f7-55cb-84b3-0b9be5b87ff0"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="0646ac0a-46ff-419f-a7b4-3892877ba9dc" />
+                <pvi1:PropertyValueItem
+                  asi:abstract="false"
+                  x:id="fea7b88f-3261-5204-bffb-f05847e1d3f5"
+                  asi:name="NewPropertyValue"
+                  apvi:propertyId="e5434a33-cb85-47d9-a56f-f81456706911" />
+              </csi:ControlSetItem>
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="1bf0dfbd-8099-5f10-beb5-054b4cb95a8c"
+                asi:name="Left"
+                apvi:propertyId="9168475b-8aad-4278-9e41-19f0cf0f60cd"
+                pvi1:value="0" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="4bd6d4ae-3652-5fe4-a97c-d544d31cde17"
+                asi:name="TabIndex"
+                apvi:propertyId="0ae19511-c396-43a5-ac0c-62b6c3cb888c"
+                pvi1:value="0" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="5274e394-4f55-506b-8bf4-65e8d62ba20a"
+                asi:name="Height"
+                apvi:propertyId="0c143f08-d922-40df-bfb0-f54727fe9fcb"
+                pvi1:value="400" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="77a2d338-82f0-5ba3-8857-d9d5721b122d"
+                asi:name="Orientation"
+                apvi:propertyId="97ac8865-099a-488a-874c-f6a5a14a052d"
+                pvi1:value="1" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="96cb6ff5-2084-5052-9a65-78e022a22002"
+                asi:name="Width"
+                apvi:propertyId="4dedbac1-070c-48b8-b468-17b008b5f4b1"
+                pvi1:value="980" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="98ea3918-ae71-5ce3-bfa8-e60329a31b67"
+                asi:name="Top"
+                apvi:propertyId="52d8fcdd-1ec5-4ed4-89c6-6f9c9bc71705"
+                pvi1:value="0" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="d34c72b3-4d5b-595f-8c17-27b0f771fbbf"
+                asi:name="FixedSize"
+                apvi:propertyId="1c0449a9-cdbb-4bde-ac50-88d6f1183597"
+                pvi1:value="true" />
+            </csi:ControlSetItem>
+            <pvi1:PropertyValueItem
+              asi:abstract="false"
+              x:id="21cc1053-8e7e-594c-b92d-d9c54a0ffd51"
+              asi:name="Text"
+              apvi:propertyId="22a5ca13-cfef-4039-a68c-a0a88f9ba0b3"
+              pvi1:value="Split Panel, Panel, Label" />
+            <pvi1:PropertyValueItem
+              asi:abstract="false"
+              x:id="d8791a51-792a-5cdb-a916-4ed4a2f56648"
+              asi:name="Width"
+              apvi:propertyId="e77a1850-3060-4f5d-af2a-e9b8ea7c7d7c"
+              pvi1:value="980" />
+            <pvi1:PropertyValueItem
+              asi:abstract="false"
+              x:id="e0189170-6c82-5566-8e40-d1daf9038d43"
+              asi:name="Height"
+              apvi:propertyId="1a418c27-6bf2-4caf-9f93-d93f8a97ac8f"
+              pvi1:value="420" />
+            <pvi1:PropertyValueItem
+              asi:abstract="false"
+              x:id="f5a2c47c-983b-5521-8b7e-4220dc3bd0c7"
+              asi:name="Left"
+              apvi:propertyId="ce6911cf-7112-49a6-aef7-a244ec326e6c"
+              pvi1:value="-5" />
+            <pvi1:PropertyValueItem
+              asi:abstract="false"
+              x:id="fd2ae20b-3853-5496-a716-b3965833d8fc"
+              asi:name="Top"
+              apvi:propertyId="869d8cd1-d517-4dd1-9a79-6b011cc36958"
+              pvi1:value="-20" />
+          </csi:ControlSetItem>
+          <csi:ControlSetItem
+            asi:abstract="false"
+            x:id="7431b601-ade4-5915-b158-0db84e989cb4"
+            csi:isAlternative="false"
+            csi:level="100"
+            asi:name="TabTags"
+            csi:requestSaveAfterChange="false"
+            csi:widget="Root/Control/_Basic Controls/TabPage.origam#TabPage/6d13ec20-3b17-456e-ae43-3021cb067a70">
+            <csi:ControlSetItem
+              asi:abstract="false"
+              x:id="d47e41a3-e712-58c2-8ea4-da821504d39a"
+              csi:isAlternative="false"
+              csi:level="100"
+              asi:name="TabTagSection"
+              csi:requestSaveAfterChange="false"
+              csi:widget="Widgets/Control/ScreenSectionWidgetsTag.origam#ScreenSectionWidgetsTag/2286fb79-1abd-5da2-a946-719318b97b12">
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="01fda592-f159-5f8c-a6b0-0eeea60e82f6"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="5e622365-4906-444e-a802-443bee69c542" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="045c787b-2744-5434-bd30-eaba9fd8b1a3"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="298b927a-509d-4c65-930c-c871746fb7e2"
+                pvi1:value="false" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="1f9a64d7-e895-5f19-b09f-26ab1fbcecb4"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="d3e6cd08-af2d-412f-927f-d4e972a0e380" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="25de8a83-34da-5583-ba78-b7b7fdfe47e2"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="c9e691f4-520e-46a8-b1a1-941ae833bf88"
+                pvi1:value="true" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="2f40b01e-e073-5d42-942f-7e657131820b"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="1ca1946f-3b37-4c49-8443-10c1503dc76c" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="3009e5ea-7817-511d-8ada-634a2cf88f81"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="8e2ee6f6-ef26-4954-ae70-b864e3ef21f2"
+                pvi1:value="Tags" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="339d17e1-8b3f-5c09-817e-c44cdb9d914f"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="6cc64b12-082f-48cd-be8f-6780211718fe" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="368f1094-431b-51ee-a3f1-ee44ca4c1fc6"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="fa8c5b1c-42fa-4eeb-9c5f-a073625e5a22" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="3db74d5e-b2b3-5c63-b91f-c2bc7002f88f"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="02d9ba6b-e6ec-46f4-8073-6dc398c081e5" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="3e721d4d-f948-50a7-b23b-38b1efd3ac91"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="8842aa84-6723-411f-ab53-7bf69c00e05a"
+                pvi1:value="00000000-0000-0000-0000-000000000000" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="44edc820-c590-5e07-9d96-96edbbef0236"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="35a06531-13c7-4cf4-bec9-1406ff912040"
+                pvi1:value="0" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="47379199-e9fe-5ea8-be9c-5983b59ed0a7"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="032cc7ad-fcdf-4abc-b848-3be01947a5b8" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="49aabd2e-8817-571e-9334-100fb72467e0"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="2e965f41-7fea-480b-a44a-095637d0af7d"
+                pvi1:value="400" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="4b3b7ab0-4376-54de-990c-f28942b11e35"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="9e6a6536-c207-4c72-9374-12b6a31d1395"
+                pvi1:value="false" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="4f60b488-2e47-53b4-8edb-061c128d869a"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="91c94efb-ef4a-4851-a427-4d10f6c0a923"
+                pvi1:value="00000000-0000-0000-0000-000000000000" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="5c030bdd-6fab-5788-965d-d92f4f289e55"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="049c3765-137e-4f7c-a9f5-bef4d9561e61" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="601e1a54-c6f8-5de8-b321-cb49a3c4f923"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="ac6384aa-a8b8-4344-8402-7a53e1f94c13"
+                pvi1:value="0" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="60e8e059-8912-5acb-b11b-e15034fd0476"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="8c12e0ab-e4bd-4675-8f12-c5930a07be14"
+                pvi1:value="ScreenSectionWidgets.ScreenSectionWidgetsTag" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="638268f4-e961-58cf-9f06-6142f4b439ca"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="63642a1c-b4ad-4984-b487-befbd0a4b216" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="65af371c-40c0-56db-b115-9f52dbf5e77e"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="d4ecde27-8521-4983-b99a-5e8821b881cb"
+                pvi1:value="false" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="68001301-b1b8-5202-8cf1-dfabc31cc321"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="0688ff2b-b946-463f-9e87-069fa03387c9" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="6b124c0d-e8a9-5a36-b8ef-26b1086a72f9"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="ba13e820-a44c-43e4-8927-f5026ab11a3a"
+                pvi1:value="false" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="6c231d90-78ad-59a0-baf8-40cec52dc485"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="32a68d80-174e-46ba-b0ca-b86c6fb5abc0"
+                pvi1:value="false" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="6c7aa7d9-ba45-5965-baa2-793fbc710a6e"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="af590ff2-4668-40e3-8195-e1a1f735d433"
+                pvi1:value="true" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="77a34c52-61c3-542c-b780-4ae602e3822d"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="85e7c9e2-0c94-47a2-b297-63c19270cf40"
+                pvi1:value="00000000-0000-0000-0000-000000000000" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="7828422f-d675-5ca6-a520-646a4fabdf4c"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="2e429e40-0776-4de8-b6d8-2a3b4e56548c" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="79170f67-ef8a-59d9-9fe2-b2b6c59c9da5"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="76adc867-8e5c-4d20-869f-e47ecadedf47" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="7ae9ed9c-c3fd-5be2-a1e0-8292c82301c7"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="b1b2e6a0-f7f5-44f1-abea-0f3b34da6b76"
+                pvi1:value="false" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="7f6d125e-8cd8-5be5-a7d6-3c810b6f7638"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="2ed67118-feb2-4529-bf0b-524d38ab408c"
+                pvi1:value="0" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="83b2dd57-895c-5897-aa05-c32d97c277d6"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="16c346fc-561e-404b-a76a-7198ab488710"
+                pvi1:value="980" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="89353213-3d0e-566f-99ca-62ee2ab1b112"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="f3a804f3-61c9-4215-8c42-2b9edd0c4ba1" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="898e9fbf-f5f0-5325-8236-f55a74bd5ce1"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="4cbf6280-e2ca-4fdf-b621-66df94961094"
+                pvi1:value="false" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="90970f0a-f88d-595d-84e4-7f25eaa379c7"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="e47201b5-5334-4748-8f04-1626ef9ee93c"
+                pvi1:value="00000000-0000-0000-0000-000000000000" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="95d7999d-9f05-5f5e-ac25-4d12534fee7a"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="76f51292-1b14-43e3-b044-89d6c1234d5c" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="9d89d4c4-f26d-55dc-b002-c5d0460f65b3"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="0646ac0a-46ff-419f-a7b4-3892877ba9dc" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="9e798f64-a783-5f44-a170-6c585121efea"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="5dc5a7d0-4ce9-496e-b528-c10e73368ee5"
+                pvi1:value="00000000-0000-0000-0000-000000000000" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="a0ea9782-894a-5a50-95fb-1f463c9351fe"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="d7a13674-7f44-4463-a595-2fb3ab1dbb61"
+                pvi1:value="false" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="a66c9142-0bf1-5cb3-b3ff-b3dafd9728b4"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="6441ece9-86a8-4394-a33a-4a4bdd4489e9" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="a7ea8fe4-e53f-5589-86a8-f7b01394c991"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="f8a067fe-7753-4393-9ab9-70ca3c0c0b11" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="ac11191e-6d5c-5915-9c2b-c8b321e540c4"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="3496cb84-734e-4100-b8fc-f54431d82770"
+                pvi1:value="0" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="acc613e0-b42c-5bd1-b5c4-e9e08111ce58"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="9724950e-a16b-4844-9038-15f0242a09c8" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="b1b87794-9ea5-5977-acdd-cd15c35ff41f"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="c9a65ec4-4a73-4351-b86a-deb76329b98f"
+                pvi1:value="00000000-0000-0000-0000-000000000000" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="b339be13-a719-5c5f-b87e-a1fbaa182d25"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="dfed9e9e-2ab8-4ea8-b9de-2b6a31d1b1af"
+                pvi1:value="false" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="bb2250a8-d3fd-54b0-a246-b0eb9fde4e97"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="c679d676-0489-44d8-a604-77b1c0dbdeb6"
+                pvi1:value="false" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="bc24b32d-3ec3-5d2d-b41e-cce91d3012cf"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="dc3ab7b2-3183-4ad4-bafe-886a2407c1bf"
+                pvi1:value="00000000-0000-0000-0000-000000000000" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="be2a3319-d21e-58a3-9c67-52656eef943d"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="30e6c918-04b4-4628-90c9-1ba607c9d998" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="be30b942-d2df-5941-abf6-7bb4928b9bdb"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="87bb70a8-a0a7-4c4e-9f18-5724d74b3b98" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="c00138a9-b223-57c2-aa11-48838316418d"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="b8048914-a6a8-4ec2-9063-ba40ea7643b0" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="cc7748a5-ed95-50ee-b395-10290c40af95"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="cf2165e0-27f2-4155-a003-a861bbe396ef"
+                pvi1:value="00000000-0000-0000-0000-000000000000" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="ced92543-e1f2-547a-92f8-feb338798530"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="8ae87ccd-e465-4fc9-be2c-fc7cadb3df0f" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="d7982069-f79e-5a3f-a42e-26ac7e567969"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="4f2ad140-c94b-49eb-9e65-4a52e3cb3e4e"
+                pvi1:value="false" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="d868def8-d7d9-581b-a49b-d2a5322fd87d"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="84ee631d-39c1-4ecd-91f9-24e434507bc7"
+                pvi1:value="true" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="da7dfad8-85ef-552e-bfe9-5b77aeb89626"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="c3f96d4c-f4c3-42ca-af5b-e46b4e7536e6" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="da88b1f5-5ee3-5901-b6bc-2e2032e19dda"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="c7625dc7-56c7-4072-a107-390de90a13e5"
+                pvi1:value="false" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="dd5d5020-ad3b-54f9-9a0e-8bc21dcbbb53"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="cd590061-51dc-4cce-a423-d427357d5a03" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="dea5d708-05bb-5a52-9dea-f38e03350fd7"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="f142959e-1909-4769-acf8-e035a345642a"
+                pvi1:value="false" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="deebfafe-8f6b-5daa-af46-3929c00b9936"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="e5434a33-cb85-47d9-a56f-f81456706911" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="e645966f-c1e3-54c6-accc-248cec011931"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="cc52b1dd-ac5c-41e9-b054-688e18c91a97" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="e7404ad3-d816-5888-a45a-f35bf9cbc182"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="9c6b43b4-df9a-455d-bbe3-70921e0790db" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="e766989c-90d9-504d-b982-f7687e46a8dc"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="ff52e0c4-c2a8-4d47-ae9b-7cb5bcbb415a" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="eb3e19e9-592e-52bb-8805-1e3a19f2ab4d"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="4584fc29-2af7-404e-83ec-3f4847afa367"
+                pvi1:value="false" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="f697a5fb-4ba1-52b3-a989-b27997298975"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="0ab85221-d0b8-4df7-bfcc-ac196db06439"
+                pvi1:value="0" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="f9842547-cb51-5abd-8dd7-b618ec606073"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="a3bfb334-aa7d-4507-ba2c-75017676892f"
+                pvi1:value="false" />
+              <pvi1:PropertyValueItem
+                asi:abstract="false"
+                x:id="ffb7b1e2-960c-5f30-afa8-9be9dd6a5649"
+                asi:name="NewPropertyValue"
+                apvi:propertyId="147afba9-d58f-4d82-9388-b1f7954efc96"
+                pvi1:value="0" />
+            </csi:ControlSetItem>
+            <pvi1:PropertyValueItem
+              asi:abstract="false"
+              x:id="58d00156-26fa-563a-925e-a9c7909758cc"
+              asi:name="Left"
+              apvi:propertyId="ce6911cf-7112-49a6-aef7-a244ec326e6c"
+              pvi1:value="-5" />
+            <pvi1:PropertyValueItem
+              asi:abstract="false"
+              x:id="7a43fc03-6c34-5fc7-be77-a1e556e19efe"
+              asi:name="Top"
+              apvi:propertyId="869d8cd1-d517-4dd1-9a79-6b011cc36958"
+              pvi1:value="-20" />
+            <pvi1:PropertyValueItem
+              asi:abstract="false"
+              x:id="d0ba39d5-2b6b-5279-871b-fa9b441013bf"
+              asi:name="Height"
+              apvi:propertyId="1a418c27-6bf2-4caf-9f93-d93f8a97ac8f"
+              pvi1:value="420" />
+            <pvi1:PropertyValueItem
+              asi:abstract="false"
+              x:id="d4fd8f31-8552-57d9-b0c6-5c65f9b89c96"
+              asi:name="Width"
+              apvi:propertyId="e77a1850-3060-4f5d-af2a-e9b8ea7c7d7c"
+              pvi1:value="980" />
+            <pvi1:PropertyValueItem
+              asi:abstract="false"
+              x:id="f6f63863-62bf-5aa7-b44f-a2fe1f7e6fc1"
+              asi:name="Text"
+              apvi:propertyId="22a5ca13-cfef-4039-a68c-a0a88f9ba0b3"
+              pvi1:value="Tags" />
+          </csi:ControlSetItem>
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="1e8d11be-e2ad-513c-9e2e-b7a0fa9f2170"
+            asi:name="TabIndex"
+            apvi:propertyId="aef916e5-fc01-4460-9e28-e94736b084bd"
+            pvi1:value="1" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="2e10d97a-099e-546d-b4a6-d08e5c847a62"
+            asi:name="Top"
+            apvi:propertyId="91bb273b-c998-4207-ad1a-6772847220b5"
+            pvi1:value="370" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="6930e878-3d2f-56f5-b719-9ee0c85a6d6a"
+            asi:name="Text"
+            apvi:propertyId="dc780c3e-643e-49d4-bbdd-b9fcf2822251"
+            pvi1:value="WidgetTabs" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="7737a8ae-3590-56c1-bab9-3c4e89eb286e"
+            asi:name="Height"
+            apvi:propertyId="d207bdae-9c3d-48ad-ad98-b798ee1ce241"
+            pvi1:value="420" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="7bb5f90e-a5cf-5511-8dbd-bc7eab77d730"
+            asi:name="StyleId"
+            apvi:propertyId="12799531-e602-4004-b42c-3b562b2c6875"
+            pvi1:value="00000000-0000-0000-0000-000000000000" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="e232dd19-a9c3-5fc0-9f0d-6a24e07716b0"
+            asi:name="Width"
+            apvi:propertyId="caf75be0-9df7-4429-bf92-141142eb3925"
+            pvi1:value="980" />
+          <pvi1:PropertyValueItem
+            asi:abstract="false"
+            x:id="ed17fac1-4765-5559-bca6-5b7196b14ca6"
+            asi:name="Left"
+            apvi:propertyId="b117b110-17c9-49f0-90b1-91d6d9abb472"
+            pvi1:value="10" />
+        </csi:ControlSetItem>
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="197bb9ae-e2f2-5b1d-ad6b-d2c3529063ce"
+          asi:name="Height"
+          apvi:propertyId="0c143f08-d922-40df-bfb0-f54727fe9fcb"
+          pvi1:value="800" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="380623d2-1a49-58ac-9abf-57d5e0498c7f"
+          asi:name="TabIndex"
+          apvi:propertyId="0ae19511-c396-43a5-ac0c-62b6c3cb888c"
+          pvi1:value="0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="86fa31b2-eec7-549e-8c1d-256a2bb41a63"
+          asi:name="Orientation"
+          apvi:propertyId="97ac8865-099a-488a-874c-f6a5a14a052d"
+          pvi1:value="0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="874b4fda-eea7-5070-b031-a5590fcc9731"
+          asi:name="FixedSize"
+          apvi:propertyId="1c0449a9-cdbb-4bde-ac50-88d6f1183597"
+          pvi1:value="false" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="c1eaf871-d386-5b9d-95fe-9ddc2560dde9"
+          asi:name="Top"
+          apvi:propertyId="52d8fcdd-1ec5-4ed4-89c6-6f9c9bc71705"
+          pvi1:value="0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="cd8e7276-2284-52c1-ba57-5ab19c77a722"
+          asi:name="Left"
+          apvi:propertyId="9168475b-8aad-4278-9e41-19f0cf0f60cd"
+          pvi1:value="0" />
+        <pvi1:PropertyValueItem
+          asi:abstract="false"
+          x:id="dd0fae20-c020-5120-8d32-f2159e72ebca"
+          asi:name="Width"
+          apvi:propertyId="4dedbac1-070c-48b8-b468-17b008b5f4b1"
+          pvi1:value="1000" />
+      </csi:ControlSetItem>
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="50c3bce6-a6fa-5a02-b4a2-dd7d8060e939"
+        asi:name="ExtraControlBindings"
+        apvi:propertyId="3cd32bca-fad9-49b4-8641-3ff4e77e567a" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="af2249d7-1055-52db-ad1c-b4624376f41b"
+        asi:name="Width"
+        apvi:propertyId="99f5687f-be11-49ec-a2eb-fba58d945b3e"
+        pvi1:value="1123" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="c2b9458c-e2e3-5fea-a91e-308e3d8fdd1b"
+        asi:name="Left"
+        apvi:propertyId="fde5e452-b2a4-4f38-968a-29e20625b699"
+        pvi1:value="0" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="e5d86325-aa6e-565e-ac3f-491a60af0c8f"
+        asi:name="Height"
+        apvi:propertyId="3ec90be1-7cc2-481d-aed3-85505560eb70"
+        pvi1:value="916" />
+      <pvi1:PropertyValueItem
+        asi:abstract="false"
+        x:id="ec0a9125-0877-52be-871b-54535f2ad0dd"
+        asi:name="Top"
+        apvi:propertyId="2d33a742-193c-42b2-8a21-c8c6ccedfd6c"
+        pvi1:value="0" />
+    </csi:ControlSetItem>
+  </fcs:FormControlSet>
+</x:file>

@@ -1,0 +1,7 @@
+﻿CREATE TABLE "ScreenSectionWidgetsSource" (
+	"Name" Varchar(100) NULL,
+	"RecordCreated" Timestamp(3) NULL,
+	"RecordUpdatedBy" Uuid NULL,
+	"Id" Uuid NOT NULL PRIMARY KEY,
+	"RecordCreatedBy" Uuid NULL,
+	"RecordUpdated" Timestamp(3) NULL);

@@ -1,0 +1,37 @@
+﻿CREATE TABLE [ScreenSectionWidgets] (
+	[TextValue] NVarChar(200) NULL,
+	[Name] NVarChar(200) NULL,
+	[DateValue] DateTime NULL,
+	[BooleanValue] Bit NOT NULL,
+	[refScreenSectionWidgetsSourceId] UniqueIdentifier NULL,
+	[RadioValue] NVarChar(10) NULL,
+	[ColorValue] Int NULL,
+	[ImageData] varbinary(max) NULL,
+	[FileName] NVarChar(200) NULL,
+	[BlobData] varbinary(max) NULL,
+	[AdapterText] NVarChar(200) NULL,
+	[AdapterDate] DateTime NULL,
+	[refParentScreenSectionWidgetsId] UniqueIdentifier NULL,
+	[RecordCreated] DateTime NULL,
+	[RecordUpdatedBy] UniqueIdentifier NULL,
+	[Id] UniqueIdentifier NOT NULL PRIMARY KEY NONCLUSTERED,
+	[RecordCreatedBy] UniqueIdentifier NULL,
+	[RecordUpdated] DateTime NULL);
+
+ALTER TABLE [ScreenSectionWidgets] ADD CONSTRAINT [FK_ScreenSectionWidgets_refScreenSectionWidgetsSourceId_ScreenSectionWidgetsSource]
+	FOREIGN KEY (
+		[refScreenSectionWidgetsSourceId]
+	)
+
+	REFERENCES [ScreenSectionWidgetsSource] (
+		[Id]
+	);
+
+ALTER TABLE [ScreenSectionWidgets] ADD CONSTRAINT [FK_ScreenSectionWidgets_refParentScreenSectionWidgetsId_ScreenSectionWidgets]
+	FOREIGN KEY (
+		[refParentScreenSectionWidgetsId]
+	)
+
+	REFERENCES [ScreenSectionWidgets] (
+		[Id]
+	);

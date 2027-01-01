@@ -71,7 +71,7 @@ test.describe('Create Menu Item from Data Constant wizard (real backend)', () =>
     expect(savedMenuItem).toContain('<dcrmi:MenuItem');
     expect(savedMenuItem).toContain(`/${CONSTANT_ID}"`);
     expect(savedMenuItem).toContain(`ami:roles="${CONSTANT}"`);
-    expect(readModelFile('Widgets/DeploymentVersion/Widgets/1.5.9.origam')).toContain(
+    expect(readModelFile('Widgets/DeploymentVersion/Widgets/1.6.0.origam')).toContain(
       `_AddRole_${CONSTANT}`,
     );
   });

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<x:file
+  xmlns:x="http://schemas.origam.com/model-persistence/1.0.0"
+  xmlns:adl="http://schemas.origam.com/Origam.Schema.LookupModel.AbstractDataLookup/6.0.0"
+  xmlns:asi="http://schemas.origam.com/Origam.Schema.AbstractSchemaItem/6.0.0"
+  xmlns:dsdl="http://schemas.origam.com/Origam.Schema.LookupModel.DataServiceDataLookup/6.0.0">
+  <dsdl:DataLookup
+    asi:abstract="false"
+    adl:alwaysAllowReturnToForm="false"
+    x:id="e5598c07-386d-4df2-b093-b9a23877e0f5"
+    adl:isFilteredServerside="false"
+    adl:isTree="false"
+    adl:listDataStructure="Widgets/DataStructure/Widgets/LookupScreenSectionWidgetsSource_Name_GetId.origam#LookupScreenSectionWidgetsSource_Name_GetId/a47e0b51-1bda-470c-8754-ee8fc790fd45"
+    adl:listDisplayMember="Name"
+    adl:listValueMember="Id"
+    asi:name="ScreenSectionWidgetsSource_Name"
+    adl:searchByFirstColumnOnly="false"
+    adl:suppressEmptyColumns="false"
+    adl:valueDataStructure="Widgets/DataStructure/Widgets/LookupScreenSectionWidgetsSource_Name_GetId.origam#LookupScreenSectionWidgetsSource_Name_GetId/a47e0b51-1bda-470c-8754-ee8fc790fd45"
+    adl:valueDisplayMember="Name"
+    adl:valueMethod="Widgets/DataStructure/Widgets/LookupScreenSectionWidgetsSource_Name_GetId.origam#LookupScreenSectionWidgetsSource_Name_GetId/GetId/419b5d83-fe2d-45c1-99bb-949eb9201e9f"
+    adl:valueValueMember="Id" />
+</x:file>
