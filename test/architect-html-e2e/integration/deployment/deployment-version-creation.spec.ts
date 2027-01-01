@@ -19,6 +19,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 
 import { expect, test } from '@support/fixtures';
 import { closeAiPanel } from '@support/aiPanel';
+import { fillProperty } from '@support/propertyEditor';
 import { resetBackend } from '@support/resetBackend';
 
 test.describe('Deployment Version creation (real backend)', () => {
@@ -37,8 +38,8 @@ test.describe('Deployment Version creation (real backend)', () => {
         await page.getByTestId('tree-menu-new').getByText('New').click();
         await page.getByText('Deployment Version').click();
 
-        await page.getByRole('textbox', { name: 'NewDeploymentVersion' }).fill('9.9.9');
-        await page.getByRole('textbox').nth(4).fill('9.9.9');
+        await fillProperty(page, 'Name', '9.9.9');
+        await fillProperty(page, 'VersionString', '9.9.9');
 
         await page.getByTestId('save-button').click();
         await expect(page.getByTestId('save-button-disabled')).toBeVisible();

@@ -255,7 +255,7 @@ test.describe('Screen section widgets (real backend)', () => {
           ? page.waitForResponse(response => response.url().includes('/SectionEditor/Save'))
           : undefined;
         if (commit === 'blur') {
-          await editor.propertyInput('Name').click();
+          await input.blur();
         } else {
           await input.press(commit);
         }
@@ -315,7 +315,7 @@ test.describe('Screen section widgets (real backend)', () => {
           ? page.waitForResponse(response => response.url().includes('/SectionEditor/Save'))
           : undefined;
         if (commit === 'blur') {
-          await editor.propertyInput('Name').click();
+          await input.blur();
         } else {
           await input.press(commit);
         }

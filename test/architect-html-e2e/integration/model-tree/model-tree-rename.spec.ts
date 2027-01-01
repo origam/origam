@@ -20,6 +20,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 import { expect, test, type Page } from '@support/fixtures';
 import { activatePackage } from '@support/activatePackage';
 import { openConstants } from '@support/modelTree';
+import { awaitPropertyUpdate } from '@support/propertyEditor';
 import { resetBackend } from '@support/resetBackend';
 
 const PACKAGE = 'Root';
@@ -28,7 +29,9 @@ const UNGROUPED_CONSTANT = 'DefaultMailWorkQueueName';
 const GROUPED_CONSTANT = 'CompressionAlgorithm_zip';
 
 async function renameInEditorAndSave(page: Page, oldName: string, newName: string): Promise<void> {
-  await page.getByRole('textbox', { name: oldName, exact: true }).fill(newName);
+  const input = page.getByRole('textbox', { name: oldName, exact: true });
+  await input.fill(newName);
+  await awaitPropertyUpdate(page, () => input.press('Enter'));
   await page.getByTestId('save-button').click();
   await expect(page.getByTestId('save-button-disabled')).toBeVisible();
 }

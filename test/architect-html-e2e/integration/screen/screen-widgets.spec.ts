@@ -144,7 +144,8 @@ class ScreenEditor {
   }
 
   async setProperty(name: string, value: string): Promise<void> {
-    await this.awaitUpdate(() => this.propertyInput(name).fill(value));
+    await this.propertyInput(name).fill(value);
+    await this.awaitUpdate(() => this.propertyInput(name).press('Tab'));
   }
 
   async chooseProperty(name: string, option: string): Promise<void> {

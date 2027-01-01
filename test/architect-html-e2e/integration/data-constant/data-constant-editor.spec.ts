@@ -123,11 +123,13 @@ test.describe('Data Constant editor (real backend)', () => {
     });
     try {
       await page.getByTestId('property-input-Name').fill('DropdownSync1');
+      await page.getByTestId('property-input-Name').press('Enter');
       await expect.poll(() => updates).toBe(1);
       await page.getByTestId('property-select-DataType-toggle').click();
       await expect(dropDownOptions(page)).toHaveText(['Loading...']);
       await expect(page.getByTestId('property-input-Name')).toBeEditable();
       await page.getByTestId('property-input-Name').fill('DropdownSync2');
+      await page.getByTestId('property-input-Name').press('Enter');
       await expect.poll(() => updates).toBe(2);
       await expect(page.getByTestId('property-input-Name')).toBeFocused();
       await expect(page.getByTestId('property-select-DataType-toggle')).toHaveAttribute(
@@ -172,9 +174,7 @@ test.describe('Data Constant editor (real backend)', () => {
       await select.locator('input').fill('String');
       await expect.poll(() => requests).toBe(1);
       await select.locator('input').press('Tab');
-      await awaitPropertyUpdate(page, () =>
-        page.getByTestId('property-input-Name').fill('DropdownChanged'),
-      );
+      await fillProperty(page, 'Name', 'DropdownChanged');
       await expect(page.getByTestId('save-button')).toBeEnabled();
       const loaded = page.waitForResponse(response =>
         response.url().includes('/DropDown/GetValues'),

@@ -18,6 +18,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { expect, test, type Page } from '@support/fixtures';
+import { fillProperty } from '@support/propertyEditor';
 import { resetBackend } from '@support/resetBackend';
 
 // A schema item provider that offers "New Folder" (nodeLevelType === 'Provider').
@@ -90,7 +91,7 @@ test.describe('Folder management (real backend)', () => {
         .getByTestId('tree-menu-new-Origam.Schema.EntityModel.DataStructure')
         .getByText('Data Structure')
         .click();
-      await page.getByRole('textbox', { name: 'NewDataStructure' }).fill('E2EDeleteObject');
+      await fillProperty(page, 'Name', 'E2EDeleteObject');
       await page.getByTestId('save-button').click();
       await expect(page.getByTestId('save-button-disabled')).toBeVisible();
 
@@ -134,7 +135,7 @@ test.describe('Folder management (real backend)', () => {
       .getByTestId('tree-menu-new-Origam.Schema.EntityModel.DataStructure')
       .getByText('Data Structure')
       .click();
-    await page.getByRole('textbox', { name: 'NewDataStructure' }).fill('E2EInnerDs');
+    await fillProperty(page, 'Name', 'E2EInnerDs');
     await page.getByTestId('save-button').click();
     await expect(page.getByTestId('save-button-disabled')).toBeVisible();
     await expect(page.getByTestId('tab-E2EInnerDs')).toBeVisible();

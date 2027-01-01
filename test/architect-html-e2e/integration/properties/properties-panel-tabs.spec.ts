@@ -129,6 +129,7 @@ test.describe('Properties panel follows the active section tab (real backend)', 
     );
     try {
       await page.getByTestId('property-input-Caption').fill('Pending caption');
+      await page.getByTestId('property-input-Caption').press('Enter');
       await expect.poll(() => updating).toBe(true);
       await page.getByTestId('property-select-StyleId-toggle').click();
       await expect(page.locator('body > ul > li')).toHaveText(['Loading...']);
@@ -179,6 +180,7 @@ test.describe('Properties panel follows the active section tab (real backend)', 
         response.url().includes('/SectionEditor/Update'),
       );
       await page.getByTestId('property-input-Caption').fill(`Caption of ${section.label}`);
+      await page.getByTestId('property-input-Caption').press('Enter');
       const request = (await updated).request();
       expect(request.postDataJSON().schemaItemId, section.label).toBe(section.schemaItemId);
     }
@@ -224,6 +226,7 @@ test.describe('Properties panel follows the active screen tab (real backend)', (
         response.url().includes('/ScreenEditor/Update'),
       );
       await tabs.propertyInput('Top').fill('123');
+      await tabs.propertyInput('Top').press('Enter');
       const request = (await updated).request();
       expect(request.postDataJSON().schemaItemId, screen.label).toBe(screen.schemaItemId);
     }
@@ -322,6 +325,7 @@ for (const { tab, updatePath } of [
         await input.press('Tab');
         const updated = page.waitForResponse(response => response.url().includes(updatePath));
         await page.getByTestId('property-input-SchemaItemName').fill('DropdownEdited');
+        await page.getByTestId('property-input-SchemaItemName').press('Enter');
         await updated;
         const loaded = page.waitForResponse(response =>
           response.url().includes('/DropDown/GetValues'),
