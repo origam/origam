@@ -92,6 +92,46 @@ test.describe('Vim mode in the transformation editor (real backend)', () => {
     await closeWithoutSaving(page);
   });
 
+  for (const { key, moveDown, insertedLine } of [
+    { key: 'o', moveDown: false, insertedLine: 1 },
+    { key: 'O', moveDown: true, insertedLine: 1 },
+    { key: 'O', moveDown: false, insertedLine: 0 },
+  ]) {
+    test(`${key} opens a new line in insert mode from line ${moveDown ? 2 : 1}`, async ({
+      page,
+    }) => {
+      await page.goto('/');
+      await enableVimMode(page);
+      await openTransformation(page);
+
+      const codeArea = editorCodeArea(page);
+      const lines = codeArea.locator('.view-line');
+      const originalLines = await lines.allTextContents();
+      const statusBar = page.getByTestId('vim-status-bar').first();
+
+      await codeArea.click();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('g');
+      await page.keyboard.press('g');
+      if (moveDown) {
+        await page.keyboard.press('j');
+      }
+
+      await page.keyboard.press(key);
+      await expect(statusBar).toContainText('--INSERT--');
+      await page.keyboard.type('vim-new-line');
+
+      await expect(lines.nth(insertedLine)).toHaveText('vim-new-line');
+      await expect(lines.nth(insertedLine + 1)).toHaveText(originalLines[insertedLine]);
+      await expect(lines.nth(insertedLine === 0 ? 1 : 0)).toHaveText(FIRST_LINE);
+
+      await page.keyboard.press('Escape');
+      await expect(statusBar).toContainText('--NORMAL--');
+
+      await closeWithoutSaving(page);
+    });
+  }
+
   test('vim status bar stays visible when vim is enabled on an open editor', async ({ page }) => {
     await page.goto('/');
     await openTransformation(page);
