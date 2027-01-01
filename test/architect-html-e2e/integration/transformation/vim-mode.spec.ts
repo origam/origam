@@ -40,6 +40,20 @@ function editorCodeArea(page: Page) {
   return page.getByTestId('code-editor').first().locator('.view-lines');
 }
 
+async function firstEditorLines(page: Page, count: number) {
+  return editorCodeArea(page)
+    .locator('.view-line')
+    .evaluateAll(
+      (lines, count) =>
+        // Monaco reuses DOM nodes, so DOM order can differ from displayed line order.
+        lines
+          .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+          .slice(0, count)
+          .map(line => (line.textContent ?? '').replace(/\s+/g, ' ').trim()),
+      count,
+    );
+}
+
 async function openTransformation(page: Page) {
   await page.getByTestId('tree-toggle-Business Logic').click();
   await page.getByTestId('tree-toggle-Transformations').click();
@@ -91,6 +105,44 @@ test.describe('Vim mode in the transformation editor (real backend)', () => {
 
     await closeWithoutSaving(page);
   });
+
+  for (const { key, moveDown, insertedLine } of [
+    { key: 'o', moveDown: false, insertedLine: 1 },
+    { key: 'O', moveDown: true, insertedLine: 1 },
+    { key: 'O', moveDown: false, insertedLine: 0 },
+  ]) {
+    test(`${key} opens a new line in insert mode from line ${moveDown ? 2 : 1}`, async ({
+      page,
+    }) => {
+      await page.goto('/');
+      await enableVimMode(page);
+      await openTransformation(page);
+
+      const codeArea = editorCodeArea(page);
+      const expectedLines = await firstEditorLines(page, 2);
+      expectedLines.splice(insertedLine, 0, 'vim-new-line');
+      const statusBar = page.getByTestId('vim-status-bar').first();
+
+      await codeArea.click();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('g');
+      await page.keyboard.press('g');
+      if (moveDown) {
+        await page.keyboard.press('j');
+      }
+
+      await page.keyboard.press(key);
+      await expect(statusBar).toContainText('--INSERT--');
+      await page.keyboard.type('vim-new-line');
+
+      await expect.poll(() => firstEditorLines(page, 3)).toEqual(expectedLines);
+
+      await page.keyboard.press('Escape');
+      await expect(statusBar).toContainText('--NORMAL--');
+
+      await closeWithoutSaving(page);
+    });
+  }
 
   test('vim status bar stays visible when vim is enabled on an open editor', async ({ page }) => {
     await page.goto('/');
