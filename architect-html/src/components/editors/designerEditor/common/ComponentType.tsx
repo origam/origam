@@ -63,6 +63,8 @@ export interface IComponentData {
 
 export function toComponentType(origamType: OrigamDataType): ComponentType {
   switch (origamType) {
+    case OrigamDataType.UniqueIdentifier:
+      return ComponentType.AsCombo;
     case OrigamDataType.Date:
       return ComponentType.AsDateBox;
     case OrigamDataType.String:
