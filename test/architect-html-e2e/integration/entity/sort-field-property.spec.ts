@@ -145,6 +145,7 @@ async function pickOption(page: Page, property: string, name: string): Promise<v
     .locator('body > ul > li')
     .filter({ hasText: new RegExp(`^${name}$`) })
     .click();
+  await input.press('Tab');
   const response = await pendingUpdate;
   expect(response.ok(), await response.text()).toBeTruthy();
   await expect(input).toHaveValue(name);

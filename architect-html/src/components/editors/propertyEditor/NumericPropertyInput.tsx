@@ -18,60 +18,51 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { EditorProperty } from '@editors/gridEditor/EditorProperty';
-import React, { useEffect, useRef, useState } from 'react';
+import { observer } from 'mobx-react-lite';
+import { useState } from 'react';
 
-const debounceMs = 300;
+export const NumericPropertyInput = observer(
+  ({
+    property,
+    onChange,
+    type,
+  }: {
+    property: EditorProperty;
+    onChange: (value: number | null) => void;
+    type: 'integer' | 'float';
+  }) => {
+    const [draft, setDraft] = useState<{ property: EditorProperty; value: string } | null>(null);
+    const storedText = property.value != null ? String(property.value) : '';
 
-export const NumericPropertyInput: React.FC<{
-  property: EditorProperty;
-  onChange: (value: number | null) => void;
-  type: 'integer' | 'float';
-}> = ({ property, onChange, type }) => {
-  const [inputValue, setInputValue] = useState<string>(
-    property.value != null ? String(property.value) : '',
-  );
-  const parseValue = (val: string): number | null => {
-    if (val.trim() === '') {
-      return null;
-    }
-    return type === 'integer' ? parseInt(val, 10) : parseFloat(val);
-  };
+    const commit = () => {
+      if (draft === null || draft.property !== property) {
+        return;
+      }
+      setDraft(null);
+      if (draft.value.trim() === '') {
+        return;
+      }
+      const value = type === 'integer' ? parseInt(draft.value, 10) : parseFloat(draft.value);
+      if (Number.isFinite(value) && value !== property.value) {
+        onChange(value);
+      }
+    };
 
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (document.activeElement === inputRef.current) {
-      return;
-    }
-    setInputValue(property.value != null ? String(property.value) : '');
-  }, [property.value]);
-
-  const debounceRef = useRef<number>(undefined);
-
-  function onValueChange(value: string) {
-    setInputValue(value);
-    window.clearTimeout(debounceRef.current);
-    debounceRef.current = window.setTimeout(() => {
-      onChange(parseValue(value));
-    }, debounceMs);
-  }
-
-  return (
-    <input
-      ref={inputRef}
-      type="number"
-      step={type === 'float' ? 'any' : '1'}
-      disabled={property.readOnly}
-      value={inputValue}
-      onChange={e => onValueChange(e.target.value)}
-      onBlur={() => {
-        window.clearTimeout(debounceRef.current);
-        if (inputValue.trim() === '') {
-          setInputValue(property.value != null ? String(property.value) : '');
-        } else if (parseValue(inputValue) !== property.value) {
-          onChange(parseValue(inputValue));
-        }
-      }}
-    />
-  );
-};
+    return (
+      <input
+        type="number"
+        step={type === 'float' ? 'any' : '1'}
+        disabled={property.readOnly}
+        data-test-id={`property-input-${property.name}`}
+        value={draft?.property === property ? draft.value : storedText}
+        onChange={e => setDraft({ property, value: e.target.value })}
+        onBlur={commit}
+        onKeyDown={e => {
+          if (!e.nativeEvent.isComposing && e.key === 'Enter') {
+            commit();
+          }
+        }}
+      />
+    );
+  },
+);

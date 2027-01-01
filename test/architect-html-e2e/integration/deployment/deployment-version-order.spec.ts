@@ -22,6 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expect, type Page, test } from '@support/fixtures';
 import { closeAiPanel } from '@support/aiPanel';
+import { fillProperty } from '@support/propertyEditor';
 import { modelDirectory, reloadBackend, resetBackend } from '@support/resetBackend';
 
 const versionDirectory = path.join(modelDirectory, 'Root Menu/DeploymentVersion/Root Menu');
@@ -87,12 +88,8 @@ test.describe('Deployment Version order in the model tree', () => {
     await page.getByTestId('tree-menu-new').getByText('New').click();
     await page.getByText('Deployment Version').click();
 
-    await page.getByRole('textbox', { name: 'NewDeploymentVersion' }).fill('1.10.0');
-    await page
-      .getByText('VersionString', { exact: true })
-      .locator('xpath=../..')
-      .getByRole('textbox')
-      .fill('1.10.0');
+    await fillProperty(page, 'Name', '1.10.0');
+    await fillProperty(page, 'VersionString', '1.10.0');
     await page.getByTestId('save-button').click();
     await expect(page.getByTestId('save-button-disabled')).toBeVisible();
 

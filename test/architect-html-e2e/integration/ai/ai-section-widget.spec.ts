@@ -32,7 +32,23 @@ const FIELD_CAPTION = 'Updated By';
 const SCRIPTED_ANSWER = 'The scripted model added the widget.';
 
 async function openArchitectWithSection(page: Page) {
-  await page.goto('/');
+  // Restored tabs and the AI input can appear while startup is still reloading
+  // the package. Wait for activation and its model tree before the AI reads it.
+  const [activationResponse, modelResponse] = await Promise.all([
+    page.waitForResponse(
+      response =>
+        new URL(response.url()).pathname === '/Package/SetActive' &&
+        response.request().method() === 'POST',
+    ),
+    page.waitForResponse(
+      response =>
+        new URL(response.url()).pathname === '/Model/GetTopNodes' &&
+        response.request().method() === 'GET',
+    ),
+    page.goto('/'),
+  ]);
+  expect(activationResponse.ok(), await activationResponse.text()).toBeTruthy();
+  expect(modelResponse.ok(), await modelResponse.text()).toBeTruthy();
   await expect(page.getByTestId('ai-input')).toBeVisible();
   await expect(page.locator('#root')).toContainText('Screen Section Editor: ArrayTest');
 }

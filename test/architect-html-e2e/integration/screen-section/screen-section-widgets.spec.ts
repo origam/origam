@@ -211,6 +211,160 @@ test.describe('Screen section widgets (real backend)', () => {
     expect(propertyValue(savedLabel, 'Text')).toBe('Hello');
   });
 
+  for (const commit of ['Enter', 'Tab', 'blur', 'Control+s', 'Meta+s'] as const) {
+    for (const propertyName of ['Text', 'Top'] as const) {
+      test(`${propertyName} stays local until confirmed by ${commit}`, async ({ page }) => {
+        await editor.openNew('AllDataTypes');
+        const label = await editor.dropWidget('Label');
+        await editor.select(label);
+        await editor.save();
+        const input = editor.propertyInput(propertyName);
+        const originalBounds = await editor.component(label).boundingBox();
+        const updates: string[] = [];
+        page.on('request', request => {
+          if (request.url().includes('/SectionEditor/Update')) {
+            updates.push(request.url());
+          }
+        });
+
+        await input.fill('');
+        const value = propertyName === 'Text' ? 'Hello world' : '137';
+        if (propertyName === 'Text') {
+          await input.pressSequentially('Hello ', { delay: 50 });
+          // Leave a trailing space long enough for an eager update to trim it.
+          await page.waitForTimeout(450);
+          await expect(input).toHaveValue('Hello ');
+          await input.pressSequentially('world', { delay: 50 });
+        } else {
+          await input.pressSequentially(value, { delay: 50 });
+        }
+        // Exceed the previous numeric debounce while the field is still focused.
+        await page.waitForTimeout(450);
+        await expect(input).toHaveValue(value);
+        expect(updates).toHaveLength(0);
+        expect(await editor.component(label).boundingBox()).toEqual(originalBounds);
+        if (propertyName === 'Text') {
+          await expect(editor.component(label)).not.toContainText(value);
+        }
+
+        const updated = page.waitForResponse(response =>
+          response.url().includes('/SectionEditor/Update'),
+        );
+        const isSave = commit === 'Control+s' || commit === 'Meta+s';
+        const saved = isSave
+          ? page.waitForResponse(response => response.url().includes('/SectionEditor/Save'))
+          : undefined;
+        if (commit === 'blur') {
+          await input.blur();
+        } else {
+          await input.press(commit);
+        }
+        const response = await updated;
+        expect(response.ok(), await response.text()).toBeTruthy();
+        if (saved) {
+          const saveResponse = await saved;
+          expect(saveResponse.ok(), await saveResponse.text()).toBeTruthy();
+        } else {
+          await editor.save();
+        }
+        expect(updates).toHaveLength(1);
+        await editor.reopen();
+        await editor.select(label);
+        await expect(editor.propertyInput(propertyName)).toHaveValue(value);
+        const savedLabel = await editor.readSavedWidget('Label');
+        expect(propertyValue(savedLabel, propertyName)).toBe(
+          propertyName === 'Text' ? value : Number(value),
+        );
+      });
+    }
+  }
+
+  for (const selection of ['mouse', 'keyboard'] as const) {
+    for (const commit of ['Enter', 'Tab', 'blur', 'Control+s', 'Meta+s'] as const) {
+      test(`reference selected by ${selection} stays local until ${commit}`, async ({ page }) => {
+        await editor.openNew('AllDataTypes');
+        const radioButton = await editor.dropWidget('RadioButton', 'Text1');
+        await editor.select(radioButton);
+        await editor.chooseProperty('ValueConstant', LENGTH_TEST_CONSTANT);
+        await editor.save();
+        const input = editor.propertyInput('ValueConstant');
+        const updates: string[] = [];
+        page.on('request', request => {
+          if (request.url().includes('/SectionEditor/Update')) updates.push(request.url());
+        });
+        await input.fill(REPORT_TEMPLATE_NAME_CONSTANT);
+        const option = page.getByRole('listitem').filter({ hasText: /^ReportTemplateName$/ });
+        await expect(option).toBeVisible();
+        if (selection === 'mouse') {
+          await option.click();
+          await expect(page.locator('body > ul')).toHaveCount(0);
+        } else {
+          await input.press('ArrowDown');
+        }
+        await page.waitForTimeout(450);
+        await expect(input).toBeFocused();
+        await expect(input).toHaveValue(REPORT_TEMPLATE_NAME_CONSTANT);
+        expect(updates).toHaveLength(0);
+        await expect(page.getByTestId('save-button-disabled')).toBeVisible();
+
+        const updated = page.waitForResponse(response =>
+          response.url().includes('/SectionEditor/Update'),
+        );
+        const isSave = commit === 'Control+s' || commit === 'Meta+s';
+        const saved = isSave
+          ? page.waitForResponse(response => response.url().includes('/SectionEditor/Save'))
+          : undefined;
+        if (commit === 'blur') {
+          await input.blur();
+        } else {
+          await input.press(commit);
+        }
+        const response = await updated;
+        expect(response.ok(), await response.text()).toBeTruthy();
+        if (saved) {
+          const saveResponse = await saved;
+          expect(saveResponse.ok(), await saveResponse.text()).toBeTruthy();
+        } else {
+          await editor.save();
+        }
+        expect(updates).toHaveLength(1);
+        await editor.reopen();
+        await editor.select(radioButton);
+        await expect(editor.propertyInput('ValueConstant')).toHaveValue(
+          REPORT_TEMPLATE_NAME_CONSTANT,
+        );
+        const savedRadioButton = await editor.readSavedWidget('RadioButton');
+        expect(propertyValue(savedRadioButton, 'ValueConstant')).toBe(
+          REPORT_TEMPLATE_NAME_CONSTANT_ID,
+        );
+      });
+    }
+  }
+
+  test('Escape cancels clearing a reference selected from the dropdown', async ({ page }) => {
+    await editor.openNew('AllDataTypes');
+    const radioButton = await editor.dropWidget('RadioButton', 'Text1');
+    await editor.select(radioButton);
+    await editor.chooseProperty('ValueConstant', REPORT_TEMPLATE_NAME_CONSTANT);
+    await editor.save();
+    const input = editor.propertyInput('ValueConstant');
+    const updates: string[] = [];
+    page.on('request', request => {
+      if (request.url().includes('/SectionEditor/Update')) updates.push(request.url());
+    });
+    await input.fill('');
+    await page
+      .getByRole('listitem')
+      .filter({ hasText: /^\(none\)$/ })
+      .click();
+    await expect(input).toHaveValue('');
+    await input.press('Escape');
+    await input.press('Tab');
+    await expect(input).toHaveValue(REPORT_TEMPLATE_NAME_CONSTANT);
+    expect(updates).toHaveLength(0);
+    await expect(page.getByTestId('save-button-disabled')).toBeVisible();
+  });
+
   test('GroupBox with a text box inside', async () => {
     await editor.openNew('AllDataTypes');
     const groupBox = await editor.dropWidget('GroupBox');
@@ -275,6 +429,7 @@ test.describe('Screen section widgets (real backend)', () => {
       response.url().includes('/SectionEditor/Update'),
     );
     await editor.propertyInput('Text').fill('Group');
+    await editor.propertyInput('Text').press('Enter');
     await expect(editor.component(groupBox)).toContainText('Group');
     releaseUpdate();
     await updated;

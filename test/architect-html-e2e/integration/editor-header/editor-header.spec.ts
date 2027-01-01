@@ -21,6 +21,7 @@ import { expect, test, type Locator, type Page } from '@support/fixtures';
 import { activatePackage } from '@support/activatePackage';
 import { closeAiPanel } from '@support/aiPanel';
 import { menuItem, openConstants, openContextMenu } from '@support/modelTree';
+import { fillProperty } from '@support/propertyEditor';
 import { resetBackend } from '@support/resetBackend';
 
 const DATA_CONSTANT_TYPE = 'Origam.Schema.EntityModel.DataConstant';
@@ -39,7 +40,7 @@ async function save(page: Page): Promise<void> {
 }
 
 async function renameInPropertyEditorAndSave(page: Page, newName: string): Promise<void> {
-  await page.getByTestId('property-input-Name').fill(newName);
+  await fillProperty(page, 'Name', newName);
   await save(page);
 }
 

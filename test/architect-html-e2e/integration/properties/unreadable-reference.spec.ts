@@ -203,6 +203,7 @@ test.describe('Reference that cannot be found (real backend)', () => {
     await awaitPropertyUpdate(page, async () => {
       await page.getByTestId('property-select-ArrayRelation-toggle').click();
       await dropdownOptions(page).filter({ hasText: '(none)' }).click();
+      await selectInput(page, 'ArrayRelation').press('Tab');
     });
 
     await expect(selectInput(page, 'ArrayValueField')).toBeEnabled();

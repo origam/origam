@@ -144,19 +144,22 @@ class ScreenEditor {
   }
 
   async setProperty(name: string, value: string): Promise<void> {
-    await this.awaitUpdate(() => this.propertyInput(name).fill(value));
+    await this.propertyInput(name).fill(value);
+    await this.awaitUpdate(() => this.propertyInput(name).press('Tab'));
   }
 
   async chooseProperty(name: string, option: string): Promise<void> {
     await this.page.getByTestId(`property-select-${name}-toggle`).click();
-    await this.awaitUpdate(() => this.pickOption(option));
+    await this.pickOption(option);
+    await this.awaitUpdate(() => this.propertyInput(name).press('Tab'));
   }
 
   async clearProperty(name: string): Promise<void> {
     await this.page.getByTestId(`property-select-${name}-toggle`).click();
     const noValueOption = this.page.getByRole('listitem').first();
     await expect(noValueOption).toHaveText(NO_VALUE_OPTION);
-    await this.awaitUpdate(() => noValueOption.click());
+    await noValueOption.click();
+    await this.awaitUpdate(() => this.propertyInput(name).press('Tab'));
   }
 
   propertyInput(name: string): Locator {

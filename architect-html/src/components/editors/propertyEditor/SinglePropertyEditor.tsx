@@ -139,6 +139,7 @@ const SinglePropertyEditor = observer(
             : (property.value ?? '');
         const select = (
           <FilterableSelect
+            deferCommit
             onOpen={() =>
               flow(function* () {
                 if (props.propertyManager.loadDropDownValues) {
@@ -215,18 +216,14 @@ const SinglePropertyEditor = observer(
       }
 
       return withCopyButton(
-        <input
-          type="text"
-          disabled={property.readOnly}
-          data-test-id={`property-input-${property.name}`}
-          value={property.value != null ? String(property.value) : ''}
-          onChange={e => {
+        <UntypedPropertyInput
+          property={property}
+          onChange={value => {
             const next = NO_WHITESPACE_PROPERTIES.has(property.name)
-              ? stripWhitespace(e.target.value)
-              : e.target.value;
+              ? stripWhitespace(value)
+              : value;
             onValueChange(property, next);
           }}
-          title={property.value != null ? property.value.toString() : ''}
         />,
       );
     };

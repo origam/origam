@@ -75,6 +75,7 @@ test.describe('Menu reference properties (real backend)', () => {
     await menuInput(page).fill('AllDataTypes_Edit1');
     const pendingUpdate = propertyUpdateResponse(page);
     await page.locator('body > ul > li').filter({ hasText: TARGET_PATH }).click();
+    await menuInput(page).press('Tab');
     const response = await pendingUpdate;
     expect(response.ok(), await response.text()).toBeTruthy();
     await expect(menuInput(page)).toHaveValue(TARGET_PATH);
@@ -88,12 +89,51 @@ test.describe('Menu reference properties (real backend)', () => {
     await expect(menuInput(page)).toHaveValue(TARGET_PATH);
   });
 
+  for (const shortcut of ['Control+s', 'Meta+s']) {
+    test(`${shortcut} confirms a reference and waits for validation before saving`, async ({
+      page,
+    }) => {
+      await openMenuAction(page);
+      await menuInput(page).fill('AllDataTypes_Edit1');
+      await page.locator('body > ul > li').filter({ hasText: TARGET_PATH }).click();
+      await expect(page.getByTestId('save-button-disabled')).toBeVisible();
+      let releaseUpdate = () => {};
+      const held = new Promise<void>(resolve => (releaseUpdate = resolve));
+      await page.route('**/PropertyEditor/Update', async route => {
+        await held;
+        await route.continue();
+      });
+      const saveRequests: string[] = [];
+      page.on('request', request => {
+        if (request.url().includes('/Tab/PersistChanges')) saveRequests.push(request.url());
+      });
+      const updated = page.waitForRequest(request =>
+        request.url().includes('/PropertyEditor/Update'),
+      );
+      const saved = page.waitForResponse(response => response.url().includes('/Tab/PersistChanges'));
+      try {
+        await menuInput(page).press(shortcut);
+        await updated;
+        await page.waitForTimeout(150);
+        expect(saveRequests).toHaveLength(0);
+      } finally {
+        releaseUpdate();
+      }
+      const response = await saved;
+      expect(response.ok(), await response.text()).toBeTruthy();
+      expect(saveRequests).toHaveLength(1);
+      await expect(page.getByTestId('save-button-disabled')).toBeVisible();
+      expect(savedMenuReference()).toContain(`/AllDataTypes_Edit1/${TARGET_MENU_ID}`);
+    });
+  }
+
   test('saves a cleared menu and keeps it empty after reloading the model', async ({ page, request }) => {
     await openMenuAction(page);
     await expect(menuInput(page)).toHaveValue(ORIGINAL_PATH);
     await menuInput(page).fill('');
     const pendingUpdate = propertyUpdateResponse(page);
     await page.locator('body > ul > li').filter({ hasText: /^\(none\)$/ }).click();
+    await menuInput(page).press('Tab');
     const response = await pendingUpdate;
     expect(response.ok(), await response.text()).toBeTruthy();
     await expect(menuInput(page)).toHaveValue('');

@@ -18,6 +18,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { expect, test } from '@support/fixtures';
+import { fillProperty } from '@support/propertyEditor';
 import { resetBackend } from '@support/resetBackend';
 
 test.describe('Database Entity creation (real backend)', () => {
@@ -40,7 +41,7 @@ test.describe('Database Entity creation (real backend)', () => {
       .getByText('Data Structure')
       .click();
     await page.getByRole('textbox', { name: 'NewDataStructure' }).click();
-    await page.getByRole('textbox', { name: 'NewDataStructure' }).fill('NewDataStructure44');
+    await fillProperty(page, 'Name', 'NewDataStructure44');
     await page.getByTestId('save-button').click();
     await expect(page.getByTestId('save-button-disabled')).toBeVisible();
     await expect(page.getByTestId('tree-node-NewDataStructure44')).toBeVisible();

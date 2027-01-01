@@ -55,6 +55,11 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   expect: { timeout: 15_000 },
+  use: {
+    ...sharedConfig.use,
+    // Missing controls and uncommitted edits should not consume the full test budget.
+    actionTimeout: 15_000,
+  },
   // Activating a package against a fresh database triggers a server-side deploy
   // (CI starts from an empty origam-demo), so allow generous per-test time.
   timeout: 120_000,

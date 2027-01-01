@@ -33,7 +33,7 @@ test.describe('Numeric property input (real backend)', () => {
     await activatePackage(request, 'Widgets');
   });
 
-  test('keeps the digits typed after the previous value was sent', async ({ page, request }) => {
+  test('keeps the digits typed after the previous value was confirmed', async ({ page, request }) => {
     const response = await request.post('/Tab/Open', { data: { schemaItemId: TEXT_FIELD_ID } });
     expect(response.ok(), await response.text()).toBeTruthy();
     await page.goto('/');
@@ -42,11 +42,14 @@ test.describe('Numeric property input (real backend)', () => {
     await expect(input).toHaveValue('50');
 
     await input.press('End');
-    await awaitPropertyUpdate(page, () => input.press('0'));
+    await input.press('0');
+    await awaitPropertyUpdate(page, () => input.press('Enter'));
     await expect(input).toHaveValue('500');
-    await awaitPropertyUpdate(page, () => input.press('0'));
+    await input.press('0');
+    await awaitPropertyUpdate(page, () => input.press('Enter'));
     await expect(input).toHaveValue('5000');
-    await awaitPropertyUpdate(page, () => input.press('Backspace'));
+    await input.press('Backspace');
+    await awaitPropertyUpdate(page, () => input.press('Enter'));
     await expect(input).toHaveValue('500');
   });
 });
