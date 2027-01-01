@@ -7,8 +7,53 @@ on:
     branches: [ master, 20* ]
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      integration: ${{ steps.filter.outputs.integration }}
+      architect: ${{ steps.filter.outputs.architect }}
+      chat: ${{ steps.filter.outputs.chat }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Filter changed paths
+        id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          base: ${{ github.ref }}
+          predicate-quantifier: some-with-excludes
+          filters: |
+            integration:
+              - 'frontend-html/**'
+              # Shared backend changes affect the runtime; Architect Server changes do not.
+              - 'backend/**'
+              - '!backend/Origam.Architect.Server/**'
+              - 'model-root/**'
+              - 'model-tests/**'
+              - 'docker/**'
+              - 'test/**'
+              - '!test/architect-html-e2e/**'
+              - '.github/workflows/integration-tests.yml'
+            architect:
+              - 'architect-html/**'
+              - 'backend/**'
+              - '!backend/Origam.Server/**'
+              - '!backend/Origam.ServerTests/**'
+              - '!backend/Origam.WorkflowTests/**'
+              - '.github/workflows/integration-tests.yml'
+            chat:
+              - 'chat-html/**'
+              - '.github/workflows/integration-tests.yml'
+
   build-frontend:
     name: build-frontend
+    needs: changes
+    if: needs.changes.outputs.integration == 'true'
     runs-on: windows-2025
     permissions:
       actions: read
@@ -66,6 +111,8 @@ jobs:
 
   build-chat:
     name: build-chat
+    needs: changes
+    if: needs.changes.outputs.chat == 'true'
     runs-on: windows-2025
     permissions:
       actions: read
@@ -111,6 +158,8 @@ jobs:
 
   build-html-architect:
     name: build-html-architect
+    needs: changes
+    if: needs.changes.outputs.architect == 'true'
     runs-on: windows-2025
     permissions:
       actions: read
@@ -155,6 +204,8 @@ jobs:
 
   build-architect-server:
     name: build-architect-server
+    needs: changes
+    if: needs.changes.outputs.architect == 'true'
     runs-on: windows-2025
     permissions:
       actions: read
@@ -189,6 +240,8 @@ jobs:
 
   build-server:
     name: build-server
+    needs: changes
+    if: needs.changes.outputs.integration == 'true'
     runs-on: windows-2025
     permissions:
       actions: read
@@ -405,9 +458,10 @@ jobs:
     name: cleanup-artifacts
     runs-on: ubuntu-latest
     needs:
+      - changes
       - integration-tests-mssql
       - integration-tests-postgres
-    if: always()
+    if: ${{ always() && needs.changes.outputs.integration == 'true' }}
     steps:
       - name: Delete artifacts
         uses: geekyeggo/delete-artifact@v6
