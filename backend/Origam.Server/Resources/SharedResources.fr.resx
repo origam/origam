@@ -360,6 +360,9 @@
   <data name="Reset" xml:space="preserve">
     <value>Réinitialiser</value>
   </data>
+  <data name="SignInWithEiam" xml:space="preserve">
+    <value>Se connecter avec eIAM</value>
+  </data>
   <data name="BrowserNotCompatible" xml:space="preserve">
     <value>Votre navigateur n'est pas compatible avec notre application. Veuillez installer la dernière version de l'un des navigateurs ci-dessous :</value>
   </data>

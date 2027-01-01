@@ -78,6 +78,14 @@
       "ClientId": "",
       "TenantId": ""
     },*/
+    // uncomment following section to enable eIAM Login
+    /*
+    "eIAMLogin": {
+      "Authority": "https://identity-eiam.eiam.admin.ch/realms/someRealm",
+      "ClientId": "",
+      "ClientSecret": "",
+      "MinimumQoa": 40
+    },*/
     "ClientApplicationTemplates": {
       "WebClient": {
         "RedirectUris": [

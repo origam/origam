@@ -48,6 +48,7 @@ public enum AuthenticationMethod
 public static class IdentityServerDefaults
 {
     public const string AzureAdScheme = "AzureAd";
+    public const string EiamScheme = "eIAM";
     public const string WindowsAdScheme = "Windows";
 }
 
@@ -58,6 +59,7 @@ public class OpenIddictConfig
     public GoogleLogin GoogleLogin { get; }
     public MicrosoftLogin MicrosoftLogin { get; }
     public AzureAdLogin AzureAdLogin { get; }
+    public EiamLogin EiamLogin { get; }
     public bool CookieSlidingExpiration { get; }
     public int CookieExpirationMinutes { get; }
     public int AccessTokenExpirationMinutes { get; }
@@ -162,6 +164,7 @@ public class OpenIddictConfig
         GoogleLogin = ConfigureGoogleLogin(openIddictSection);
         MicrosoftLogin = ConfigureMicrosoftLogin(openIddictSection);
         AzureAdLogin = ConfigureAzureAdLogin(openIddictSection);
+        EiamLogin = ConfigureEiamLogin(openIddictSection);
         var clientSection = openIddictSection.GetSectionOrThrow("ClientApplicationTemplates");
         ClientApplicationTemplates = new ClientApplicationTemplates
         {
@@ -359,6 +362,22 @@ public class OpenIddictConfig
         return null;
     }
 
+    private EiamLogin ConfigureEiamLogin(IConfigurationSection identityServerSection)
+    {
+        var eiamLoginSection = identityServerSection.GetSection("eIAMLogin");
+        if (eiamLoginSection.GetChildren().Any())
+        {
+            return new EiamLogin(eiamLoginSection)
+            {
+                Authority = eiamLoginSection.GetStringOrThrow("Authority"),
+                ClientId = eiamLoginSection.GetStringOrThrow("ClientId"),
+                ClientSecret = eiamLoginSection.GetStringOrThrow("ClientSecret"),
+                MinimumQoa = eiamLoginSection.GetValue<int?>("MinimumQoa"),
+            };
+        }
+        return null;
+    }
+
     public ExternalCallbackProcessingInfo GetExternalCallbackProcessingInfo(
         string authenticationScheme
     )
@@ -376,6 +395,10 @@ public class OpenIddictConfig
             case IdentityServerDefaults.AzureAdScheme:
             {
                 return AzureAdLogin;
+            }
+            case IdentityServerDefaults.EiamScheme:
+            {
+                return EiamLogin;
             }
             case IdentityServerDefaults.WindowsAdScheme:
             {
