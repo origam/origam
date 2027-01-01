@@ -426,15 +426,11 @@ internal class XsltPageRequestHandler : AbstractPageRequestHandler
         }
 
         return filterInput
-            .Ordering.Select(
-                (ordering, index) =>
-                    new Ordering(
-                        columnName: ordering.ColumnId,
-                        direction: ordering.Direction,
-                        lookupId: ordering.LookupId,
-                        sortOrder: index
-                    )
-            )
+            .Ordering.Select(ordering => new Ordering(
+                columnName: ordering.ColumnId,
+                direction: ordering.Direction,
+                lookupId: ordering.LookupId
+            ))
             .ToList();
     }
 

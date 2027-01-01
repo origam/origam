@@ -34,8 +34,8 @@ class OrderByCommandParserTests
     {
         List<Ordering> ordering = new List<Ordering>
         {
-            new Ordering("col1", "desc", 100),
-            new Ordering("col2", "asc", 101),
+            new Ordering("col1", "desc"),
+            new Ordering("col2", "asc"),
         };
         var sut = new OrderByCommandParser(orderingsInput: ordering);
         sut.SetColumnExpressionsIfMissing("col1", new[] { "[col1]" });
@@ -64,6 +64,6 @@ class OrderByCommandParserTests
         }
 
         string[] strings = orderingStr.Split(',');
-        return new List<Ordering> { new Ordering(strings[0], strings[1], 100) };
+        return new List<Ordering> { new Ordering(strings[0], strings[1]) };
     }
 }
