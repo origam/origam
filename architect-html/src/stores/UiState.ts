@@ -17,7 +17,6 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { DEFAULT_RESULT_FILTER } from '@modules/deploymentScriptsGenerator/DeploymentScriptsGeneratorModuleState';
 import { action, observable } from 'mobx';
 
 enum EStorageKeys {
@@ -61,15 +60,11 @@ const defaultSettings: TSettings = {
 export interface IDsGeneratorPersistedState {
   isOpen: boolean;
   selectedPlatform: string | null;
-  resultFilter: string;
-  selectedDeploymentVersionId: string | null;
 }
 
 const defaultDsGeneratorState: IDsGeneratorPersistedState = {
   isOpen: false,
   selectedPlatform: null,
-  resultFilter: DEFAULT_RESULT_FILTER,
-  selectedDeploymentVersionId: null,
 };
 
 export interface IModelCheckPersistedState {
@@ -128,7 +123,11 @@ export class UIState {
     const loadedDsGeneratorState = this.loadStateFromLocalStorage(
       EStorageKeys.DEPLOYMENT_SCRIPTS_GENERATOR_STATE,
     );
-    this.dsGeneratorState = { ...defaultDsGeneratorState, ...loadedDsGeneratorState };
+    this.dsGeneratorState = {
+      isOpen: loadedDsGeneratorState.isOpen ?? defaultDsGeneratorState.isOpen,
+      selectedPlatform:
+        loadedDsGeneratorState.selectedPlatform ?? defaultDsGeneratorState.selectedPlatform,
+    };
 
     const rawSidebarWidth = localStorage.getItem(EStorageKeys.SIDEBAR_WIDTH);
     if (rawSidebarWidth !== null) {
