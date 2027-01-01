@@ -619,15 +619,15 @@ async function optionText(page: Page, index: number): Promise<string> {
 
 async function pickOption(page: Page, select: Locator, index: number): Promise<void> {
   await select.getByRole('button', { name: 'Show options' }).click();
-  await awaitPropertyUpdate(page, () => dropDownOptions(page).nth(index).click());
+  await dropDownOptions(page).nth(index).click();
+  await awaitPropertyUpdate(page, () => select.locator('input').press('Tab'));
 }
 
 async function pickNamedOption(page: Page, select: Locator, text: string): Promise<void> {
   await select.getByRole('button', { name: 'Show options' }).click();
-  await awaitPropertyUpdate(page, () =>
-    dropDownOptions(page)
-      .filter({ hasText: new RegExp(`^\\s*${text}\\s*$`) })
-      .first()
-      .click(),
-  );
+  await dropDownOptions(page)
+    .filter({ hasText: new RegExp(`^\\s*${text}\\s*$`) })
+    .first()
+    .click();
+  await awaitPropertyUpdate(page, () => select.locator('input').press('Tab'));
 }

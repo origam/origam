@@ -41,7 +41,9 @@ export const UnsentValueDelayMs = 300;
 export class GridEditorState implements ITabState, IPropertyManager {
   @observable accessor properties: EditorProperty[];
   @observable accessor isSaving = false;
-  private propertyUpdates = new Set<Promise<IUpdatePropertiesResult>>();
+  @observable.shallow private accessor propertyUpdates = new Set<
+    Promise<IUpdatePropertiesResult>
+  >();
   @observable accessor isActive = false;
   @observable accessor _isDirty: boolean;
   @observable.ref private accessor unsentProperty: EditorProperty | undefined;
@@ -62,7 +64,7 @@ export class GridEditorState implements ITabState, IPropertyManager {
   @computed
   get isDirty() {
     const hasLocalChange = !!this.unsentProperty || this.isSendingUnsentValue;
-    return this._isDirty || hasLocalChange;
+    return this._isDirty || hasLocalChange || this.propertyUpdates.size > 0;
   }
 
   @computed
@@ -97,6 +99,7 @@ export class GridEditorState implements ITabState, IPropertyManager {
     try {
       this.isSaving = true;
       yield* this.sendUnsentValue();
+      yield Promise.all(this.propertyUpdates);
       if (this.validationErrors.length > 0) {
         throw new Error(T('Fix the errors to save', 'save_blocked_by_errors'));
       }

@@ -149,7 +149,8 @@ class ScreenEditor {
 
   async chooseProperty(name: string, option: string): Promise<void> {
     await this.page.getByTestId(`property-select-${name}-toggle`).click();
-    await this.awaitUpdate(() => this.pickOption(option));
+    await this.pickOption(option);
+    await this.awaitUpdate(() => this.propertyInput(name).press('Tab'));
   }
 
   async clearProperty(name: string): Promise<void> {

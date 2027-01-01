@@ -21,21 +21,20 @@ import { EditorProperty } from '@editors/gridEditor/EditorProperty.ts';
 import { observer } from 'mobx-react-lite';
 import { useState } from 'react';
 
-// The server parses the text by the data type of the value and would reject
-// a partially typed one, so the text is sent only when the editing ends.
+// Keep incomplete values local until the user confirms the edit.
 export const UntypedPropertyInput = observer(
   (props: { property: EditorProperty; onChange: (value: string) => void }) => {
     const { property, onChange } = props;
-    const [draft, setDraft] = useState<string | null>(null);
+    const [draft, setDraft] = useState<{ property: EditorProperty; value: string } | null>(null);
     const storedText = property.value != null ? String(property.value) : '';
 
     const commit = () => {
-      if (draft === null) {
+      if (draft === null || draft.property !== property) {
         return;
       }
       setDraft(null);
-      if (draft !== storedText) {
-        onChange(draft);
+      if (draft.value !== storedText) {
+        onChange(draft.value);
       }
     };
 
@@ -44,11 +43,11 @@ export const UntypedPropertyInput = observer(
         type="text"
         disabled={property.readOnly}
         data-test-id={`property-input-${property.name}`}
-        value={draft ?? storedText}
-        onChange={e => setDraft(e.target.value)}
+        value={draft?.property === property ? draft.value : storedText}
+        onChange={e => setDraft({ property, value: e.target.value })}
         onBlur={commit}
         onKeyDown={e => {
-          if (e.key === 'Enter') {
+          if (!e.nativeEvent.isComposing && e.key === 'Enter') {
             commit();
           }
         }}
