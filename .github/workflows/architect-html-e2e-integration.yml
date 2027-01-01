@@ -14,8 +14,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect Architect changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      architect: ${{ steps.filter.outputs.architect }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Filter changed paths
+        id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          base: ${{ github.ref }}
+          predicate-quantifier: some-with-excludes
+          filters: |
+            architect:
+              - 'architect-html/**'
+              # Include shared backend dependencies, but exclude runtime-only projects.
+              - 'backend/**'
+              - '!backend/Origam.Server/**'
+              - '!backend/Origam.ServerTests/**'
+              - '!backend/Origam.WorkflowTests/**'
+              - 'model-root/**'
+              - 'model-tests/**'
+              - 'test/architect-html-e2e/**'
+              - '.github/workflows/architect-html-e2e-integration.yml'
+
   e2e-shards:
     name: architect-html-e2e-integration (${{ matrix.shard }}/6)
+    needs: changes
+    if: needs.changes.outputs.architect == 'true'
     runs-on: windows-2025
     timeout-minutes: 45
     strategy:
@@ -208,7 +241,7 @@ jobs:
 
   e2e-integration:
     name: architect-html-e2e-integration
-    needs: e2e-shards
+    needs: [ changes, e2e-shards ]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -216,22 +249,32 @@ jobs:
       actions: read
       contents: read
     steps:
+      - name: Check change detection
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+        run: test "$CHANGES_RESULT" = success
+
       - name: Checkout repository
+        if: needs.changes.outputs.architect == 'true'
         uses: actions/checkout@v7
 
       - name: Setup node
+        if: needs.changes.outputs.architect == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: '22'
 
       - name: Enable Corepack
+        if: needs.changes.outputs.architect == 'true'
         run: corepack enable
 
       - name: Install e2e dependencies
+        if: needs.changes.outputs.architect == 'true'
         run: yarn install --immutable
         working-directory: test/architect-html-e2e
 
       - name: Download Playwright blob reports
+        if: needs.changes.outputs.architect == 'true'
         uses: actions/download-artifact@v8
         with:
           pattern: playwright-integration-blob-*
@@ -239,11 +282,12 @@ jobs:
           merge-multiple: true
 
       - name: Merge Playwright reports
+        if: needs.changes.outputs.architect == 'true'
         run: yarn playwright merge-reports --config=playwright.integration.config.ts --reporter=html ./blob-reports
         working-directory: test/architect-html-e2e
 
       - name: Upload Playwright report
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.changes.outputs.architect == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: playwright-integration-report
@@ -252,7 +296,7 @@ jobs:
           if-no-files-found: error
 
       - name: Check shard results
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.changes.outputs.architect == 'true' }}
         env:
           SHARD_RESULT: ${{ needs.e2e-shards.result }}
         run: test "$SHARD_RESULT" = success
