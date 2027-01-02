@@ -59,7 +59,7 @@ public class SchemaNodeRetriever(
         return node;
     }
 
-    private void RestoreRootProvider(ISchemaItem item)
+    public void RestoreRootProvider(ISchemaItem item)
     {
         ISchemaItem rootItem;
         try

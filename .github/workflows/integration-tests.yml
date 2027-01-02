@@ -381,6 +381,8 @@ jobs:
           cd test
           mkdir output
           docker compose --env-file envFileMsSql.env -f "docker-compose-mssql.yml" --profile test up --abort-on-container-exit --exit-code-from server-mssql
+        env:
+          ORIGAM_TEST_HTTPS_PORT: '0'
 
       - name: Clean up
         if: always()
@@ -437,6 +439,8 @@ jobs:
           cd test
           mkdir output
           docker compose --env-file envFilePostgres.env -f "docker-compose-postgresql.yml" --profile test up --abort-on-container-exit --exit-code-from server-postgres
+        env:
+          ORIGAM_TEST_HTTPS_PORT: '0'
 
       - name: Clean up
         if: always()

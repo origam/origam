@@ -32,6 +32,7 @@ namespace Origam.Architect.Server.Services;
 public class SearchService(
     IPersistenceService persistenceService,
     SchemaService schemaService,
+    SchemaNodeRetriever schemaNodeRetriever,
     ILogger<SearchService> logger
 )
 {
@@ -128,6 +129,7 @@ public class SearchService(
     {
         try
         {
+            schemaNodeRetriever.RestoreRootProvider(item);
             ISchemaItem root = SchemaItemTreePath.GetRoot(item);
             List<SchemaItemGroup> groups = GetGroupChain(root);
             return new SearchResult

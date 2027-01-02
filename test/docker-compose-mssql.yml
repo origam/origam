@@ -34,7 +34,7 @@ services:
       - CI=true
       - ORIGAM_E2E_HEADLESS=true
     ports:
-      - "443:443"
+      - "${ORIGAM_TEST_HTTPS_PORT:-443}:443"
     depends_on:
       database-server-mssql:
         condition: service_healthy
