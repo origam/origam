@@ -11,6 +11,12 @@
     <resheader name="writer">
         <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
     </resheader>
+    <data name="TreeBranchLoadFailed" xml:space="preserve">
+        <value>Nepodařilo se načíst větev stromu '{0}'. Sbalte ji a rozbalte ji pro další pokus.</value>
+    </data>
+    <data name="TreePackageChanged" xml:space="preserve">
+        <value>Během načítání stromu se změnil aktivní balíček. Zkuste strom znovu načíst.</value>
+    </data>
     <data name="DeploymentScripts_SelectItemIsNotDeploymentVersion" xml:space="preserve">
         <value>Vybraná položka není typu DeploymentVersion</value>
     </data>

@@ -17,6 +17,12 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
+export interface IExpandedChildrenResult {
+  id: string;
+  children: IApiTreeNode[];
+  error?: string;
+}
+
 export interface IArchitectApi {
   getOpenTabs(): Promise<IApiTabData[]>;
 
@@ -41,6 +47,12 @@ export interface IArchitectApi {
   getTopModelNodes(): Promise<IApiTreeNode[]>;
 
   getNodeChildren(node: INodeLoadData): Promise<IApiTreeNode[]>;
+
+  restoreExpandedChildren(args: {
+    packageId: string;
+    nodes: INodeLoadData[];
+    expandedNodeIds: string[];
+  }): Promise<IExpandedChildrenResult[]>;
 
   getMoveVerdicts(args: {
     source: INodeLoadData;

@@ -38,6 +38,7 @@ import {
   IModelVersionStatus,
   IMoveVerdict,
   INodeLoadData,
+  IExpandedChildrenResult,
   IPackage,
   IPackageReferencesInfo,
   IPackagesInfo,
@@ -121,6 +122,14 @@ export class ArchitectApi implements IArchitectApi {
         },
       })
     ).data;
+  }
+
+  async restoreExpandedChildren(args: {
+    packageId: string;
+    nodes: INodeLoadData[];
+    expandedNodeIds: string[];
+  }): Promise<IExpandedChildrenResult[]> {
+    return (await this.http.post('/Model/RestoreExpandedChildren', args)).data;
   }
 
   async getMoveVerdicts(args: {

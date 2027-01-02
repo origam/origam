@@ -72,6 +72,10 @@ namespace Origam.Architect.Server {
             }
         }
         
+        internal static string TreeBranchLoadFailed => ResourceManager.GetString("TreeBranchLoadFailed", resourceCulture);
+
+        internal static string TreePackageChanged => ResourceManager.GetString("TreePackageChanged", resourceCulture);
+
         /// <summary>
         ///   Looks up a localized string similar to Documentation.
         /// </summary>

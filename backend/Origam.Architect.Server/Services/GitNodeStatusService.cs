@@ -31,21 +31,19 @@ public class GitNodeStatusService
     private readonly string repoPath;
     private readonly string workingDirectory;
     private readonly bool gitSupported;
+    private readonly object cacheLock = new();
     private readonly ConcurrentDictionary<string, bool> dirtyCache = new();
 
-    public GitNodeStatusService()
+    public GitNodeStatusService(OrigamSettings settings)
     {
-        OrigamSettings settings = ConfigurationManager.GetActiveConfiguration();
         sourcePath = settings?.ModelSourceControlLocation;
         if (string.IsNullOrEmpty(sourcePath))
         {
-            gitSupported = false;
             return;
         }
         repoPath = Repository.Discover(sourcePath);
         if (repoPath == null)
         {
-            gitSupported = false;
             return;
         }
         using var repo = new Repository(repoPath);
@@ -55,64 +53,110 @@ public class GitNodeStatusService
 
     public bool IsFileDirty(IPersistent item)
     {
-        if (!gitSupported || item?.Files == null || item.Files.Count == 0)
+        if (!gitSupported || item?.Files is not { Count: > 0 } files)
         {
             return false;
         }
-        string cacheKey = NormalizePath(item.Files.First());
-        if (dirtyCache.TryGetValue(cacheKey, out bool status))
+        PrimeFileCache(files);
+        return files.Any(file =>
+            dirtyCache.TryGetValue(NormalizePath(file), out bool dirty) && dirty
+        );
+    }
+
+    public void PrimeCache(IEnumerable<IPersistent> items)
+    {
+        if (gitSupported)
         {
-            return status;
+            PrimeFileCache(items.SelectMany(item => item.Files ?? []));
         }
-        try
+    }
+
+    private void PrimeFileCache(IEnumerable<string> files)
+    {
+        lock (cacheLock)
         {
-            using var repo = new Repository(repoPath);
-            foreach (string file in item.Files)
+            var missingFiles = files
+                .Select(NormalizePath)
+                .Where(file => file != null && !dirtyCache.ContainsKey(file))
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+            if (missingFiles.Count == 0)
             {
-                string relativeFile = Path.IsPathRooted(file)
-                    ? Path.GetRelativePath(sourcePath, file)
-                    : file;
-                relativeFile = relativeFile.TrimStart(
-                    Path.DirectorySeparatorChar,
-                    Path.AltDirectorySeparatorChar
+                return;
+            }
+            try
+            {
+                var paths = missingFiles.ToDictionary(
+                    file => file,
+                    GetGitPath,
+                    StringComparer.Ordinal
                 );
-                string absolutePath = Path.Combine(sourcePath, relativeFile);
-                if (!File.Exists(absolutePath))
+                string[] pathSpec = paths.Values.Where(path => path != null).Distinct().ToArray();
+                var dirtyPaths = new HashSet<string>(
+                    OperatingSystem.IsWindows()
+                        ? StringComparer.OrdinalIgnoreCase
+                        : StringComparer.Ordinal
+                );
+                if (pathSpec.Length > 0)
                 {
-                    continue;
+                    using var repo = new Repository(repoPath);
+                    // A single status walk avoids reopening and refreshing the Git index for every row.
+                    RepositoryStatus status = repo.RetrieveStatus(
+                        new StatusOptions
+                        {
+                            PathSpec = pathSpec,
+                            DisablePathSpecMatch = true,
+                            IncludeIgnored = true,
+                            IncludeUntracked = true,
+                            RecurseUntrackedDirs = true,
+                            RecurseIgnoredDirs = true,
+                            DetectRenamesInIndex = false,
+                            DetectRenamesInWorkDir = false,
+                        }
+                    );
+                    foreach (StatusEntry entry in status)
+                    {
+                        if (
+                            entry.State != FileStatus.Unaltered
+                            && entry.State != FileStatus.Nonexistent
+                        )
+                        {
+                            dirtyPaths.Add(NormalizePath(entry.FilePath));
+                        }
+                    }
                 }
-                string relativeToRepo = Path.GetRelativePath(workingDirectory, absolutePath);
-                string gitPath = NormalizePath(relativeToRepo);
-                FileStatus fileStatus = repo.RetrieveStatus(gitPath);
-                if (fileStatus != FileStatus.Unaltered && fileStatus != FileStatus.Nonexistent)
+                foreach (var (file, gitPath) in paths)
                 {
-                    dirtyCache[cacheKey] = true;
-                    return true;
+                    dirtyCache[file] = gitPath != null && dirtyPaths.Contains(gitPath);
                 }
             }
+            catch (Exception exception)
+                when (exception
+                        is LibGit2SharpException
+                            or IOException
+                            or UnauthorizedAccessException
+                            or ArgumentException
+                            or InvalidOperationException
+                )
+            {
+                // Leave failed checks uncached so the next request can retry.
+            }
         }
-        catch (LibGit2SharpException)
-        {
-            return false;
-        }
-        catch (IOException)
-        {
-            return false;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return false;
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
-        catch (InvalidOperationException)
-        {
-            return false;
-        }
-        dirtyCache[cacheKey] = false;
-        return false;
+    }
+
+    private string GetGitPath(string file)
+    {
+        string relativeFile = Path.IsPathRooted(file)
+            ? Path.GetRelativePath(sourcePath, file)
+            : file;
+        relativeFile = relativeFile.TrimStart(
+            Path.DirectorySeparatorChar,
+            Path.AltDirectorySeparatorChar
+        );
+        string absolutePath = Path.Combine(sourcePath, relativeFile);
+        return File.Exists(absolutePath)
+            ? NormalizePath(Path.GetRelativePath(workingDirectory, absolutePath))
+            : null;
     }
 
     public void InvalidateCache(IEnumerable<string> files)
@@ -121,19 +165,22 @@ public class GitNodeStatusService
         {
             return;
         }
-        foreach (string file in files)
+        lock (cacheLock)
         {
-            dirtyCache.TryRemove(NormalizePath(file), out _);
+            foreach (string file in files)
+            {
+                dirtyCache.TryRemove(NormalizePath(file), out _);
+            }
         }
     }
 
     public void ClearCache()
     {
-        dirtyCache.Clear();
+        lock (cacheLock)
+        {
+            dirtyCache.Clear();
+        }
     }
 
-    private static string NormalizePath(string path)
-    {
-        return path?.Replace(oldChar: '\\', newChar: '/');
-    }
+    private static string NormalizePath(string path) => path?.Replace(oldChar: '\\', newChar: '/');
 }

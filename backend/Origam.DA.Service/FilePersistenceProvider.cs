@@ -461,11 +461,40 @@ public class FilePersistenceProvider : AbstractPersistenceProvider, IFilePersist
             .ToList();
     }
 
+    public bool HasUngroupedRootItems(string category)
+    {
+        return index
+            .GetListByCategory(category)
+            .Any(item =>
+                item.ParentId == Guid.Empty && item.OrigamFile.ParentFolderIds.GroupId == Guid.Empty
+            );
+    }
+
+    public bool HasRootGroupChildren(string category, Guid groupId)
+    {
+        return index
+            .GetByParentFolder(OrigamFile.GroupCategory, groupId)
+            .Any(item => item.Category == category || item.Category == OrigamFile.GroupCategory);
+    }
+
+    public List<ISchemaItem> RetrieveRootItemsInGroup(string category, Guid groupId)
+    {
+        return index
+            .GetByParentFolder(OrigamFile.GroupCategory, groupId)
+            .Where(item => item.Category == category)
+            .Select(item => RetrieveInstance(item))
+            .Cast<ISchemaItem>()
+            .ToList();
+    }
+
     public override List<T> RetrieveListByGroup<T>(Key primaryKey)
     {
         var category = CategoryFactory.Create(typeof(T));
         return index
             .GetByParentFolder(category, (Guid)primaryKey["Id"])
+            // Folder membership includes ordinary model items as well as subgroups.
+            // Filter group metadata before constructing unrelated root instances.
+            .Where(item => typeof(T) != typeof(SchemaItemGroup) || item.Category == category)
             .Select(objInfo => RetrieveInstance(objInfo))
             .Where(x => x is T)
             .Cast<T>()

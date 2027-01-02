@@ -31,7 +31,7 @@ import {
 import { IEditorNode } from '@components/editorTabView/EditorTabViewState';
 import { EditorData } from '@components/modelTree/EditorData';
 import { RootStore } from '@stores/RootStore';
-import { observable } from 'mobx';
+import { action, observable, when } from 'mobx';
 
 export class TreeNode implements IEditorNode {
   private architectApi: IArchitectApi;
@@ -70,7 +70,7 @@ export class TreeNode implements IEditorNode {
   id: string;
   origamId: string;
   nodeText: string;
-  childrenInitialized: boolean;
+  @observable accessor childrenInitialized: boolean;
   isNonPersistentItem: boolean;
   editorType: EditorSubType;
   @observable.shallow accessor children: TreeNode[] = [];
@@ -175,15 +175,15 @@ export class TreeNode implements IEditorNode {
     return !!this.role && this.role !== '*';
   }
 
-  *loadChildren(): Generator<Promise<IApiTreeNode[]>, void, IApiTreeNode[]> {
+  *loadChildren(): Generator<Promise<any>, void, any> {
     if (this.isLoading) {
+      yield when(() => !this.isLoading);
       return;
     }
     this.isLoading = true;
     try {
       const nodes = yield this.architectApi.getNodeChildren(this);
-      this.children = nodes.map(node => new TreeNode(node, this.rootStore, this));
-      this.childrenInitialized = true;
+      this.setChildren(nodes);
     } catch (error) {
       if (!this.childrenInitialized) {
         this.rootStore.uiState.setExpanded(this.id, false);
@@ -192,6 +192,13 @@ export class TreeNode implements IEditorNode {
     } finally {
       this.isLoading = false;
     }
+    yield* this.rootStore.modelTreeState.restoreExpandedChildren();
+  }
+
+  @action
+  setChildren(nodes: IApiTreeNode[]) {
+    this.children = nodes.map(node => new TreeNode(node, this.rootStore, this));
+    this.childrenInitialized = true;
   }
 
   *toggle() {
@@ -199,15 +206,22 @@ export class TreeNode implements IEditorNode {
       this.collapse();
     } else {
       this.rootStore.uiState.setExpanded(this.id, true);
+      if (!this.childrenInitialized) {
+        yield* this.loadChildren();
+      }
+      yield* this.rootStore.modelTreeState.restoreExpandedChildren();
     }
     yield;
   }
 
   private collapse() {
-    this.rootStore.uiState.setExpanded(this.id, false);
-    for (const child of this.children) {
-      child.collapse();
-    }
+    const nodeIds = new Set<string>();
+    const collect = (node: TreeNode) => {
+      nodeIds.add(node.id);
+      node.children.forEach(collect);
+    };
+    collect(this);
+    this.rootStore.uiState.collapseNodes(nodeIds);
   }
 
   *delete() {
@@ -233,6 +247,7 @@ export class TreeNode implements IEditorNode {
       }
       if (wasExpanded) {
         this.rootStore.uiState.setExpanded(renamedNode.id, true);
+        yield* this.rootStore.modelTreeState.restoreExpandedChildren();
       }
       this.rootStore.modelTreeState.highlightNode(renamedNode.id);
     }.bind(this);

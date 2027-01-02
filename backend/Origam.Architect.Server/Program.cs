@@ -84,6 +84,7 @@ public class Program
         builder.Services.AddSingleton<PropertyParser>();
         builder.Services.AddSingleton<TabService>();
         builder.Services.AddSingleton<TreeService>();
+        builder.Services.AddSingleton<TreeLoadingService>();
         builder.Services.AddSingleton<TabResponseFactory>();
         builder.Services.AddTransient<XsltService>();
         builder.Services.AddSingleton<SearchService>();

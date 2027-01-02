@@ -124,12 +124,6 @@ const ModelTreeNode = observer(({ node, level }: { node: TreeNode; level: number
   const autoExpandTimer = useRef<number | null>(null);
 
   useEffect(() => {
-    if (node.isExpanded && !node.childrenInitialized && node.children.length === 0) {
-      run({ generator: node.loadChildren.bind(node) });
-    }
-  }, [node.isExpanded, node.children, node, run]);
-
-  useEffect(() => {
     if (!node.isExpanded || !transfer.hasSource || transfer.hasVerdictsFor(node.children)) {
       return;
     }
@@ -268,6 +262,7 @@ const ModelTreeNode = observer(({ node, level }: { node: TreeNode; level: number
           if (!node.childrenInitialized) {
             yield* node.loadChildren.bind(node)();
           }
+          yield* modelTreeState.restoreExpandedChildren();
           yield* transfer.loadTargetVerdicts(node.children);
         },
       });
