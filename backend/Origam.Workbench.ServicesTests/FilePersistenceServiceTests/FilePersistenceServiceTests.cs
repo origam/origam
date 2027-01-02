@@ -45,6 +45,71 @@ public class FilePersistenceServiceTests : AbstractFileTestClass
     protected override TestContext TestContext => TestContext.CurrentContext;
 
     [Test]
+    public void ShouldDistinguishRootItemsFromNestedItems()
+    {
+        var persistence = InitializeFilePersistenceService(PathToTestDirectory);
+        try
+        {
+            var provider = (FilePersistenceProvider)persistence.SchemaProvider;
+            Assert.Multiple(() =>
+            {
+                Assert.That(
+                    provider.HasUngroupedRootItems(AbstractDataEntity.CategoryConst),
+                    Is.True
+                );
+                Assert.That(
+                    provider.HasUngroupedRootItems(AbstractDataEntityColumn.CategoryConst),
+                    Is.False
+                );
+                Assert.That(provider.HasUngroupedRootItems(category: "Unknown category"), Is.False);
+            });
+        }
+        finally
+        {
+            persistence.Dispose();
+        }
+    }
+
+    [Test]
+    public void ShouldReadGroupsWithoutMaterializingUnrelatedRootItems()
+    {
+        string path = Path.Combine(PathToTestDirectory, path2: "TestEntity.origam");
+        string original = File.ReadAllText(path);
+        File.WriteAllText(
+            path,
+            original.Replace(
+                oldValue: "asi:abstract=\"false\"",
+                newValue: "asi:abstract=\"invalid\""
+            )
+        );
+        FilePersistenceService persistence = null;
+        try
+        {
+            persistence = InitializeFilePersistenceService(PathToTestDirectory);
+            Assert.That(
+                persistence.SchemaProvider.RetrieveListByGroup<SchemaItemGroup>(
+                    new ModelElementKey(Guid.Empty)
+                ),
+                Is.Empty
+            );
+            var provider = (FilePersistenceProvider)persistence.SchemaProvider;
+            Assert.That(
+                provider.RetrieveRootItemsInGroup(
+                    Schema.WorkflowModel.Workflow.CategoryConst,
+                    Guid.Empty
+                ),
+                Has.Count.EqualTo(1)
+            );
+            Assert.That(provider.HasUngroupedRootItems(AbstractDataEntity.CategoryConst), Is.True);
+        }
+        finally
+        {
+            persistence?.Dispose();
+            File.WriteAllText(path, original);
+        }
+    }
+
+    [Test]
     public void ShouldReloadModelWhenChangesDetected()
     {
         string pathToTestDirectory = Path.Combine(

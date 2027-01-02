@@ -38,12 +38,18 @@ test.describe('Open referenced item from the property editor (real backend)', ()
     await resetBackend(request);
   });
 
-  test('Open button reveals the referenced item in a tab and in the tree', async ({ page }) => {
+  test('Open button reveals a referenced item from an unopened provider', async ({ page }) => {
     await openMatrixFields(page);
     await page.getByTestId('tree-node-refSource4DimensionEntityId').dblclick();
     await expect(page.getByTestId('tab-refSource4DimensionEntityId')).toBeVisible();
 
+    await expect(page.getByTestId('tree-toggle-Lookups')).toHaveText('▶');
+    const located = page.waitForResponse(response => response.url().includes('/Search/Locate?'));
     await page.getByTestId('property-open-DefaultLookup').click();
+    const location = await (await located).json();
+    expect(location.parentNodeIds).toContain(
+      'Origam.Schema.LookupModel.DataLookupSchemaItemProvider',
+    );
 
     await expect(page.getByTestId('tab-SourceDimensionEntity_ByTarget')).toHaveClass(/activeTab/);
     await expect(page.getByTestId('tree-toggle-Lookups')).toHaveText('▼');

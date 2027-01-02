@@ -17,10 +17,11 @@ You should have received a copy of the GNU General Public License
 along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 */
 
-import { action, observable } from 'mobx';
+import { action, computed, observable } from 'mobx';
 
 enum EStorageKeys {
   TREE_EXPANDED_NODES = 'treeExpandedNodes',
+  TREE_EXPANSION_STATE = 'treeExpansionState',
   SETTINGS = 'settings',
   DEPLOYMENT_SCRIPTS_GENERATOR_STATE = 'deploymentScriptsGeneratorState',
   SIDEBAR_WIDTH = 'sidebarWidth',
@@ -100,6 +101,9 @@ function clampDesignerToolboxWidth(value: number): number {
 }
 
 export class UIState {
+  private treePackageId: string | null = null;
+  private expandedNodesByPackage: Record<string, string[]> = {};
+  private hasLegacyExpansion = true;
   @observable accessor expandedNodes: string[] = [];
   @observable accessor settings: TSettings = { ...defaultSettings };
   @observable accessor dsGeneratorState: IDsGeneratorPersistedState = {
@@ -116,6 +120,7 @@ export class UIState {
 
   constructor() {
     this.expandedNodes = this.loadStateFromLocalStorage(EStorageKeys.TREE_EXPANDED_NODES);
+    this.loadTreeExpansionState();
 
     const loadedSettings = this.loadStateFromLocalStorage(EStorageKeys.SETTINGS);
     this.settings.isVimEnabled = loadedSettings.isVimEnabled;
@@ -202,18 +207,97 @@ export class UIState {
   }
 
   setExpanded(nodeId: string, expanded: boolean) {
+    if (this.isExpanded(nodeId) === expanded) {
+      return;
+    }
     if (expanded) {
-      if (!this.expandedNodes.includes(nodeId)) {
-        this.expandedNodes = [...this.expandedNodes, nodeId];
-      }
+      this.expandedNodes = [...this.expandedNodes, nodeId];
     } else {
       this.expandedNodes = this.expandedNodes.filter(x => x !== nodeId);
     }
-    localStorage.setItem(EStorageKeys.TREE_EXPANDED_NODES, JSON.stringify(this.expandedNodes));
+    this.persistExpandedNodes();
+  }
+
+  @action
+  selectTreePackage(packageId: string | undefined) {
+    const nextPackageId = packageId ?? null;
+    if (this.treePackageId === nextPackageId) {
+      return;
+    }
+    if (this.treePackageId) {
+      this.expandedNodesByPackage[this.treePackageId] = this.expandedNodes.slice();
+    }
+    const previous = this.expandedNodes;
+    const saved = nextPackageId ? this.expandedNodesByPackage[nextPackageId] : undefined;
+    this.expandedNodes = saved?.slice() ?? (this.hasLegacyExpansion ? previous : []);
+    this.treePackageId = nextPackageId;
+    this.hasLegacyExpansion = false;
+    const changed =
+      previous.length !== this.expandedNodes.length ||
+      previous.some((id, index) => id !== this.expandedNodes[index]);
+    this.persistExpandedNodes(changed);
+  }
+
+  @action
+  collapseNodes(nodeIds: ReadonlySet<string>) {
+    const remaining = this.expandedNodes.filter(id => !nodeIds.has(id));
+    if (remaining.length === this.expandedNodes.length) {
+      return;
+    }
+    this.expandedNodes = remaining;
+    this.persistExpandedNodes();
+  }
+
+  private persistExpandedNodes(writeLegacy = true) {
+    if (writeLegacy) {
+      localStorage.setItem(EStorageKeys.TREE_EXPANDED_NODES, JSON.stringify(this.expandedNodes));
+    }
+    if (this.treePackageId) {
+      this.expandedNodesByPackage[this.treePackageId] = this.expandedNodes.slice();
+    }
+    if (!this.hasLegacyExpansion) {
+      localStorage.setItem(
+        EStorageKeys.TREE_EXPANSION_STATE,
+        JSON.stringify({
+          version: 1,
+          activePackageId: this.treePackageId,
+          packages: this.expandedNodesByPackage,
+        }),
+      );
+    }
+  }
+
+  private loadTreeExpansionState() {
+    try {
+      const state = JSON.parse(localStorage.getItem(EStorageKeys.TREE_EXPANSION_STATE) ?? 'null');
+      if (
+        state?.version !== 1 ||
+        !state.packages ||
+        typeof state.packages !== 'object' ||
+        Array.isArray(state.packages)
+      ) {
+        return;
+      }
+      for (const [packageId, ids] of Object.entries(state.packages)) {
+        if (Array.isArray(ids) && ids.every(id => typeof id === 'string')) {
+          this.expandedNodesByPackage[packageId] = ids;
+        }
+      }
+      this.hasLegacyExpansion = false;
+      this.treePackageId = typeof state.activePackageId === 'string' ? state.activePackageId : null;
+      this.expandedNodes = this.expandedNodesByPackage[this.treePackageId ?? '']?.slice() ?? [];
+    } catch {
+      // Older installations can still restore the legacy expansion array.
+    }
   }
 
   isExpanded(nodeId: string) {
-    return this.expandedNodes.includes(nodeId);
+    return this.expandedNodeIds.has(nodeId);
+  }
+
+  @computed({ keepAlive: true })
+  get expandedNodeIds(): ReadonlySet<string> {
+    return new Set(this.expandedNodes);
   }
 
   loadStateFromLocalStorage<K extends keyof typeof STORAGE_DEFAULTS>(
@@ -243,7 +327,7 @@ export class UIState {
 
   clearExpandedNodes() {
     this.expandedNodes = [];
-    localStorage.setItem(EStorageKeys.TREE_EXPANDED_NODES, JSON.stringify(this.expandedNodes));
+    this.persistExpandedNodes();
   }
 
   @action

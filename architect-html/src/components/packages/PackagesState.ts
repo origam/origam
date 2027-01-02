@@ -32,7 +32,6 @@ export class PackagesState {
   @observable.shallow accessor packages: IPackage[] = [];
   @observable accessor activePackageId: string | undefined;
   @observable accessor selectedPackageId: string | undefined;
-  private activePackageChanged = false;
   private packagesLoading = false;
   private packageActivating = false;
 
@@ -61,7 +60,6 @@ export class PackagesState {
       this.packages = packagesInfo.packages ?? [];
       if (packagesInfo.activePackageId) {
         yield* this.setActivePackage(packagesInfo.activePackageId)();
-        this.activePackageChanged = true;
       }
     } finally {
       this.packagesLoading = false;
@@ -74,13 +72,15 @@ export class PackagesState {
       this.progressBarState.isWorking = true;
       try {
         yield this.architectApi.setActivePackage(packageId);
+        this.uiState.selectTreePackage(packageId);
         this.activePackageId = packageId;
         yield* this.reloadPackages();
-        yield* this.modelTreeState.loadPackageNodes();
         this.sideBarTabViewState.showModelTree();
+        yield* this.modelTreeState.loadPackageNodes({ restoreExpansion: false });
       } finally {
         this.progressBarState.isWorking = false;
       }
+      yield* this.modelTreeState.restoreExpandedChildren();
     }.bind(this);
   }
 
@@ -96,10 +96,6 @@ export class PackagesState {
           return;
         }
         yield* this.setActivePackage(packageId)();
-        if (this.activePackageChanged) {
-          this.uiState.clearExpandedNodes();
-        }
-        this.activePackageChanged = true;
       } finally {
         this.packageActivating = false;
       }
@@ -215,8 +211,7 @@ export class PackagesState {
       this.selectedPackageId = undefined;
     }
     if (this.activePackageId !== previousActivePackageId) {
-      this.uiState.clearExpandedNodes();
-      this.activePackageChanged = true;
+      this.uiState.selectTreePackage(this.activePackageId);
       yield* this.modelTreeState.loadPackageNodes();
     }
   }

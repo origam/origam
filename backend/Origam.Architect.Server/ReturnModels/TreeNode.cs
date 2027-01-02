@@ -22,6 +22,7 @@ along with ORIGAM. If not, see <http://www.gnu.org/licenses/>.
 using Origam.Architect.Server.Enums;
 using Origam.Architect.Server.Services;
 using Origam.DA.ObjectPersistence;
+using Origam.DA.Service;
 using Origam.Schema;
 using Origam.Schema.GuiModel;
 using Origam.UI;
@@ -90,7 +91,7 @@ public class TreeNodeFactory(
             Id = TreeNode.ToTreeNodeId(node),
             NodeText = TreeNode.ToNodeText(node),
             IsNonPersistentItem = node is NonpersistentSchemaItemNode,
-            HasChildNodes = node.HasChildNodes,
+            HasChildNodes = HasChildNodes(node),
             DefaultEditor = GetEditorType(node),
             IconUrl = nodeIconService.GetIconUrl(node),
             ItemType = node.GetType().FullName,
@@ -109,13 +110,48 @@ public class TreeNodeFactory(
 
     public List<TreeNode> CreateChildren(IBrowserNode2 node, int depth)
     {
-        return OrderForTree(
+        return CreateNodes(
+            OrderForTree(
                 node.ChildNodes()
                     .Cast<IBrowserNode2>()
                     .Where(childNode => childNode is not ISchemaItem item || item.IsPersisted)
-            )
-            .Select(childNode => CreateRecursive(childNode, depth))
-            .ToList();
+            ),
+            depth
+        );
+    }
+
+    public List<TreeNode> CreateNodes(IEnumerable<IBrowserNode2> nodes, int depth = 0)
+    {
+        var children = nodes.ToList();
+        gitNodeStatusService.PrimeCache(children.OfType<IPersistent>());
+        return children.Select(child => CreateRecursive(child, depth)).ToList();
+    }
+
+    private static bool HasChildNodes(IBrowserNode2 node)
+    {
+        if (
+            node
+                is SchemaItemGroup
+                {
+                    ParentItem: null,
+                    RootProvider: AbstractSchemaItemProvider rootProvider
+                } group
+            && group.PersistenceProvider is FilePersistenceProvider fileProvider
+        )
+        {
+            return fileProvider.HasRootGroupChildren(rootProvider.RootItemType, group.Id);
+        }
+        if (
+            node is AbstractSchemaItemProvider provider
+            && provider.PersistenceProvider is FilePersistenceProvider persistence
+        )
+        {
+            // Provider contents are lazy; use the file index to avoid materializing every
+            // unopened provider just to draw its expansion arrow on initial load.
+            return provider.ChildGroups.Count > 0
+                || persistence.HasUngroupedRootItems(provider.RootItemType);
+        }
+        return node.HasChildNodes;
     }
 
     public static IOrderedEnumerable<IBrowserNode2> OrderForTree(IEnumerable<IBrowserNode2> nodes)

@@ -46,7 +46,8 @@ public class ModelController(
     ModelGroupService modelGroupService,
     MenuItemService menuItemService,
     SchemaNodeRetriever schemaNodeRetriever,
-    NodeIconService nodeIconService
+    NodeIconService nodeIconService,
+    TreeLoadingService treeLoadingService
 ) : ControllerBase
 {
     private readonly IPersistenceProvider persistenceProvider = persistenceService.SchemaProvider;
@@ -98,7 +99,7 @@ public class ModelController(
 
         if (Guid.TryParse(id, out var guidId))
         {
-            var childNodes = GetChildren(guidId, isNonPersistentItem, nodeText);
+            var childNodes = treeLoadingService.GetChildren(guidId, isNonPersistentItem, nodeText);
             return Ok(childNodes);
         }
 
@@ -108,38 +109,26 @@ public class ModelController(
             return NotFound();
         }
 
-        List<TreeNode> nodes = GetProviderTopChildren(provider);
+        List<TreeNode> nodes = treeLoadingService.GetProviderTopChildren(provider);
         return Ok(nodes);
     }
 
-    private List<TreeNode> GetChildren(Guid id, bool isNonPersistentItem, string nodeText)
+    [HttpPost("RestoreExpandedChildren")]
+    public ActionResult<List<ExpandedChildrenResult>> RestoreExpandedChildren(
+        [Required] [FromBody] RestoreExpandedChildrenModel input,
+        CancellationToken cancellationToken
+    )
     {
-        IBrowserNode2 provider = schemaNodeRetriever.Retrieve<IBrowserNode2>(id);
-        if (isNonPersistentItem)
+        if (schemaService.ActiveExtension?.Id != input.PackageId)
         {
-            provider = new NonpersistentSchemaItemNode
-            {
-                NodeText = nodeText,
-                ParentNode = provider,
-            };
+            return Conflict(Strings.TreePackageChanged);
         }
-
-        return treeNodeFactory.CreateChildren(provider, depth: 0);
-    }
-
-    private List<TreeNode> GetProviderTopChildren(ISchemaItemProvider provider)
-    {
-        List<TreeNode> nodes = provider
-            .ChildGroups.Where(x => x.ParentGroup == null)
-            .OrderBy(x => x.NodeText)
-            .Select(treeNodeFactory.Create)
-            .Concat(
-                TreeNodeFactory
-                    .OrderForTree(provider.ChildItems.Where(x => x.Group == null))
-                    .Select(treeNodeFactory.Create)
-            )
-            .ToList();
-        return nodes;
+        List<ExpandedChildrenResult> results = treeLoadingService.Restore(input, cancellationToken);
+        if (schemaService.ActiveExtension?.Id != input.PackageId)
+        {
+            return Conflict(Strings.TreePackageChanged);
+        }
+        return Ok(results);
     }
 
     [HttpPost("DeleteSchemaItem")]
@@ -253,7 +242,7 @@ public class ModelController(
             NodeText = provider.NodeText,
             NodeLevelType = NodeLevelType.Provider,
         };
-        providerNode.Children = GetProviderTopChildren(provider);
+        providerNode.Children = treeLoadingService.GetProviderTopChildren(provider);
         return Ok(providerNode);
     }
 
